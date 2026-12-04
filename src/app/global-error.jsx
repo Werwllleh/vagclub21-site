@@ -46,29 +46,37 @@ export default function GlobalError({ error }) {
           </h1>
           <p style={{ fontSize: '15px', lineHeight: 1.55, color: '#556173', margin: '0 0 24px' }}>
             {isReloading
-              ? 'На сайте вышло обновление — подгружаем свежую версию.'
+              ? 'Подгружаем свежую версию сайта...'
               : chunkErr
                 ? 'На сайте вышло обновление. Нажмите «Обновить», чтобы загрузить актуальную версию.'
                 : 'Произошла временная ошибка. Попробуйте обновить страницу или вернуться на главную.'}
           </p>
           {!isReloading && (
             <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '10px' }}>
-              <button
-                type="button"
-                onClick={() => window.location.reload()}
-                style={{
-                  padding: '12px 22px',
-                  borderRadius: '9px',
-                  backgroundColor: '#004c9d',
-                  color: '#ffffff',
-                  fontSize: '15px',
-                  fontWeight: 600,
-                  border: '1px solid #004c9d',
-                  cursor: 'pointer',
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  setIsReloading(true);
+                  window.location.reload();
                 }}
+                style={{ margin: 0 }}
               >
-                Обновить
-              </button>
+                <button
+                  type="submit"
+                  style={{
+                    padding: '12px 22px',
+                    borderRadius: '9px',
+                    backgroundColor: '#004c9d',
+                    color: '#ffffff',
+                    fontSize: '15px',
+                    fontWeight: 600,
+                    border: '1px solid #004c9d',
+                    cursor: 'pointer',
+                  }}
+                >
+                  Обновить страницу
+                </button>
+              </form>
               <a
                 href="/"
                 style={{

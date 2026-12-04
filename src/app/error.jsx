@@ -63,7 +63,7 @@ const styles = {
   },
 };
 
-export default function RouteError({ error, reset }) {
+export default function RouteError({ error }) {
   const [isReloading, setIsReloading] = useState(false);
 
   useEffect(() => {
@@ -74,6 +74,11 @@ export default function RouteError({ error, reset }) {
 
   const chunkErr = isChunkLoadError(error);
 
+  const handleHardReload = () => {
+    setIsReloading(true);
+    window.location.reload();
+  };
+
   return (
     <div style={styles.wrap}>
       <div style={styles.card}>
@@ -82,26 +87,24 @@ export default function RouteError({ error, reset }) {
         </h1>
         <p style={styles.text}>
           {isReloading
-            ? 'На сайте вышло обновление — подгружаем свежую версию.'
+            ? 'Подгружаем свежую версию сайта...'
             : chunkErr
               ? 'На сайте вышло обновление. Обновите страницу, чтобы продолжить работу.'
               : 'Произошла временная ошибка при открытии страницы. Попробуйте обновить её.'}
         </p>
         {!isReloading && (
           <div style={styles.actions}>
-            <button
-              type="button"
-              style={styles.primaryBtn}
-              onClick={() => {
-                if (chunkErr) {
-                  window.location.reload();
-                } else {
-                  reset?.();
-                }
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                handleHardReload();
               }}
+              style={{ margin: 0 }}
             >
-              Обновить страницу
-            </button>
+              <button type="submit" style={styles.primaryBtn}>
+                Обновить страницу
+              </button>
+            </form>
             <a href="/" style={styles.secondaryBtn}>
               На главную
             </a>

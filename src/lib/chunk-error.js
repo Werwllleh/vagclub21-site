@@ -7,7 +7,7 @@ export function isChunkLoadError(error) {
   const message = String(error?.message || error || '');
   return (
     name === 'ChunkLoadError' ||
-    /ChunkLoadError|Loading chunk|Loading CSS chunk|Failed to fetch dynamically imported module|Importing a module script failed|CSS_CHUNK_LOAD_FAILED/i.test(
+    /ChunkLoadError|Loading chunk|Failed to load chunk|Loading CSS chunk|Failed to fetch dynamically imported module|Importing a module script failed|CSS_CHUNK_LOAD_FAILED|Could not find the module|Failed to fetch RSC|reading 'call'/i.test(
       message,
     )
   );
@@ -15,8 +15,9 @@ export function isChunkLoadError(error) {
 
 /**
  * При обновлении сайта на сервере у пользователей с открытой вкладкой
- * может возникнуть ChunkLoadError. Однократно перезагружаем страницу
- * с защитой от бесконечного цикла через sessionStorage (cooldown 30 сек).
+ * может возникнуть ChunkLoadError / рассинхрон чанков Turbopack.
+ * Однократно перезагружаем страницу с защитой от бесконечного цикла
+ * через sessionStorage (cooldown 30 сек).
  */
 export function tryAutoReloadOnChunkError(error) {
   if (typeof window === 'undefined' || !isChunkLoadError(error)) {
