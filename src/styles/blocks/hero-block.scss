@@ -3,13 +3,13 @@
 
 
 .hero-block {
-  min-height: max(46rem, calc(100dvh - 16rem));
+  min-height: max(40rem, calc(100dvh - 16rem - var(--marquee-height, 0px)));
   background-color: variables.$grey-light;
   display: flex;
   flex-direction: column;
 
   @include breakpoints.semiDesktop {
-    min-height: max(50rem, calc(100dvh - 9.8rem));
+    min-height: max(44rem, calc(100dvh - 9.8rem - var(--marquee-height, 0px)));
   }
 
   &__swiper {

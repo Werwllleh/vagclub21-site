@@ -1,5 +1,5 @@
 'use client'
-import React, {useEffect, useState} from 'react';
+import React, {useEffect, useRef, useState} from 'react';
 import styled, {keyframes} from 'styled-components';
 import {useMeet} from "@/hooks/useMeet";
 
@@ -20,7 +20,7 @@ const marqueeAnimate = keyframes`
 const MarqueeContainer = styled.div`
     background-color: #b90000;
     position: sticky;
-    z-index: 4;
+    z-index: 3;
     bottom: 0;
     left: 0;
     width: 100%;
@@ -34,7 +34,7 @@ const MarqueeTrack = styled.div`
   gap: clamp(2rem, 4vw, 5rem);
   padding-block: clamp(1rem, 4vw, 1.6rem);
   width: max-content;
-  animation: ${marqueeAnimate} 40s linear infinite;
+  animation: ${marqueeAnimate} 85s linear infinite;
   will-change: transform;
 `;
 
@@ -69,9 +69,34 @@ const Marquee = ({initialMeet = null}) => {
 
   const path = usePathname();
   const router = useRouter();
+  const marqueeRef = useRef(null);
 
-  if (isLoading || !meet || !isCurrent) return null;
-  if (path === '/meet') return null;
+  const isVisible = !isLoading && Boolean(meet) && isCurrent && path !== '/meet';
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (!isVisible || !marqueeRef.current) {
+      root.style.setProperty('--marquee-height', '0px');
+      return;
+    }
+
+    const updateHeight = () => {
+      if (!marqueeRef.current) return;
+      const h = Math.round(marqueeRef.current.getBoundingClientRect().height);
+      root.style.setProperty('--marquee-height', `${h}px`);
+    };
+
+    updateHeight();
+    const ro = new ResizeObserver(updateHeight);
+    ro.observe(marqueeRef.current);
+
+    return () => {
+      ro.disconnect();
+      root.style.setProperty('--marquee-height', '0px');
+    };
+  }, [isVisible]);
+
+  if (!isVisible) return null;
 
   const formattedDate = dayjs(meet?.date)
     .tz(meet?.date_tz, true)
@@ -84,9 +109,12 @@ const Marquee = ({initialMeet = null}) => {
   ));
 
   return (
-    <MarqueeContainer onClick={() => router.push('/meet', {
-      scroll: true
-    })}>
+    <MarqueeContainer
+      ref={marqueeRef}
+      onClick={() => router.push('/meet', {
+        scroll: true
+      })}
+    >
       <MarqueeTrack>
         {items}
         {items}

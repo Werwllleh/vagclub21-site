@@ -10,7 +10,7 @@ const SnowCanvas = styled.canvas`
   width: 100vw;
   height: 100vh;
   pointer-events: none;
-  z-index: 1;
+  z-index: 5;
 `;
 
 const PlowCanvas = styled.canvas`
@@ -21,7 +21,7 @@ const PlowCanvas = styled.canvas`
   width: 100vw;
   height: 12rem;
   pointer-events: none;
-  z-index: 3;
+  z-index: 5;
 `;
 
 const beaconPulse = keyframes`
@@ -51,7 +51,7 @@ const TractorWrap = styled.div`
   width: 15.2rem;
   height: 7.1rem;
   pointer-events: none;
-  z-index: 4;
+  z-index: 5;
   will-change: transform;
 
   @media (min-width: 768px) {
