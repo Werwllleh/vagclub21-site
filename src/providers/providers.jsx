@@ -20,6 +20,7 @@ import timezone from "dayjs/plugin/timezone";
 import Overlay from "@/components/overlay";
 import AppContent from "@/components/app-content";
 import AnimateCursor from "@/components/animate-cursor";
+import {tryAutoReloadOnChunkError} from "@/lib/chunk-error";
 
 dayjs.extend(timezone);
 dayjs.locale('ru');
@@ -114,6 +115,24 @@ const LenisScrollGuard = () => {
   return null;
 };
 
+const ChunkErrorListener = () => {
+  useEffect(() => {
+    const onError = (event) => {
+      tryAutoReloadOnChunkError(event?.error || event?.message);
+    };
+    const onRejection = (event) => {
+      tryAutoReloadOnChunkError(event?.reason);
+    };
+    window.addEventListener('error', onError);
+    window.addEventListener('unhandledrejection', onRejection);
+    return () => {
+      window.removeEventListener('error', onError);
+      window.removeEventListener('unhandledrejection', onRejection);
+    };
+  }, []);
+  return null;
+};
+
 const Providers = ({children, initialTechnicalWork = null}) => {
 
   const [queryClient] = useState(
@@ -140,6 +159,7 @@ const Providers = ({children, initialTechnicalWork = null}) => {
       >
         <LenisScrollGuard />
       </ReactLenis>
+      <ChunkErrorListener />
       <QueryClientProvider client={queryClient}>
         <LazyMotion features={domAnimation}>
           <ConfigProvider theme={theme}>
