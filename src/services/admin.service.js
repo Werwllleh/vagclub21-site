@@ -16,11 +16,48 @@ class AdminService {
     });
   }
 
-  // Список пользователей с ролями и компаниями; поиск по chatId/имени
+  // Список пользователей с ролями, авто и компаниями; поиск по chatId/имени/email/instagram
   async getUsers(search) {
     return instance.get(`${this.ADMIN}/users`, {
       params: search ? {search} : {},
     });
+  }
+
+  // Обновить данные пользователя / статус бана
+  async updateUser(chatId, payload) {
+    return instance.patch(`${this.ADMIN}/users/${encodeURIComponent(chatId)}`, payload);
+  }
+
+  // Обновить данные авто пользователя
+  async updateUserCar(chatId, carId, payload) {
+    return instance.patch(
+      `${this.ADMIN}/users/${encodeURIComponent(chatId)}/cars/${encodeURIComponent(carId)}`,
+      payload,
+    );
+  }
+
+  // Загрузить фото авто пользователя
+  async uploadUserCarImages(chatId, carId, files) {
+    const formData = new FormData();
+    const list = Array.isArray(files) ? files : [files];
+    list.forEach((file) => formData.append('files', file));
+    return instance.post(
+      `${this.ADMIN}/users/${encodeURIComponent(chatId)}/cars/${encodeURIComponent(carId)}/images`,
+      formData,
+      { headers: { 'Content-Type': 'multipart/form-data' } },
+    );
+  }
+
+  // Удалить фото авто пользователя
+  async deleteUserCarImage(chatId, carId, imageId) {
+    return instance.delete(
+      `${this.ADMIN}/users/${encodeURIComponent(chatId)}/cars/${encodeURIComponent(carId)}/images/${encodeURIComponent(imageId)}`,
+    );
+  }
+
+  // Удалить авто пользователя
+  async deleteUserCar(chatId, carId) {
+    return instance.delete(`${this.ADMIN}/users/${encodeURIComponent(chatId)}/cars/${encodeURIComponent(carId)}`);
   }
 
   // Назначить роль пользователю (только superadmin)

@@ -21,13 +21,16 @@ const profileCarCard = ({carId, data}) => {
   const queryClient = useQueryClient();
 
   const [isModalUpdateCarActive, setIsModalUpdateCarActive] = useState(false);
+  const [modalStep, setModalStep] = useState(1);
   const [isModalDeleteCarActive, setIsModalDeleteCarActive] = useState(false);
 
-  const openUpdateCarModal = () => {
-    setIsModalUpdateCarActive(true)
+  const openUpdateCarModal = (step = 1) => {
+    setModalStep(step);
+    setIsModalUpdateCarActive(true);
   }
   const closeUpdateCarModal = () => {
-    setIsModalUpdateCarActive(false)
+    setIsModalUpdateCarActive(false);
+    setModalStep(1);
   }
 
   const openDeleteCarModal = () => {
@@ -87,7 +90,7 @@ const profileCarCard = ({carId, data}) => {
                             loading="lazy"
                             decoding="async"
                             className="profile-car-card__image--bg"
-                            src={`/_next/image?url=${encodeURIComponent(`${API_URL}/image/${image.source}`)}&w=360&q=50`}
+                            src={`/_next/image?url=${encodeURIComponent(`${API_URL}/image/${image.source}`)}&w=360&q=75`}
                             alt=""
                           />
                         </div>
@@ -100,7 +103,7 @@ const profileCarCard = ({carId, data}) => {
           ) : (
             <div className="profile-car-card__no-photo">
               <Button
-                onClick={openUpdateCarModal}
+                onClick={() => openUpdateCarModal(2)}
                 className="btn l default"
                 size="medium"
               >
@@ -116,7 +119,7 @@ const profileCarCard = ({carId, data}) => {
             </div>
             <div className="profile-car-card__actions">
               <Button
-                onClick={openUpdateCarModal}
+                onClick={() => openUpdateCarModal(1)}
                 className="style-btn"
                 size="small"
               >
@@ -136,6 +139,7 @@ const profileCarCard = ({carId, data}) => {
       <Modal open={isModalUpdateCarActive} onCancel={closeUpdateCarModal} footer={false}>
         <CarForm
           type={'update'}
+          step={modalStep}
           carIndex={carId}
           onClose={closeUpdateCarModal}
           images={data?.carsImages}

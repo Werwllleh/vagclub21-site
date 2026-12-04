@@ -1,7 +1,5 @@
-import AdminPartners from "@/components/admin/admin-partners";
+import AdminPartnersHub from '@/components/admin/admin-partners-hub';
 
-const AdminPartnersPage = () => {
-  return <AdminPartners/>;
-};
-
-export default AdminPartnersPage;
+export default function AdminPartnersPage() {
+  return <AdminPartnersHub />;
+}

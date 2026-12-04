@@ -26,6 +26,7 @@ import toast from "react-hot-toast";
 import {TYPE} from "@/constants";
 import {useQueryClient} from "@tanstack/react-query";
 import {MaskedInput} from "antd-mask-input";
+import {compressImageFile} from "@/utils/compressImage";
 
 const Wrapper = styled.div`
     min-width: 65rem;
@@ -39,27 +40,48 @@ const Wrapper = styled.div`
 
 const FormWrap = styled(Form)`
     width: 100%;
+
+    @media (max-width: 768px) {
+        .ant-form-item {
+            margin-bottom: 1.2rem;
+        }
+
+        .ant-form-item-label {
+            padding-bottom: 0.3rem;
+        }
+    }
 `;
 
 const FormFields = styled.div`
     display: flex;
     flex-direction: column;
-    gap: 2.4rem;
-    max-height: 60rem;
+    gap: 2rem;
+    max-height: 68dvh;
     overflow-y: auto;
+
+    @media (max-width: 768px) {
+        gap: 1.2rem;
+        max-height: 70dvh;
+    }
 `;
 
 const FormSection = styled.section`
-    padding: 2.4rem;
-    border: 1px solid #e5e5e5;
+    padding: 2rem;
+    border: 1px solid #e6eaf0;
     border-radius: 1.2rem;
     background-color: #fff;
     display: flex;
     flex-direction: column;
-    gap: 1.6rem;
+    gap: 1.4rem;
+
+    @media (max-width: 768px) {
+        padding: 1.2rem;
+        gap: 1rem;
+        border-radius: 1rem;
+    }
 
     & > .ant-row {
-        gap: 1.6rem 0;
+        gap: 1.2rem 0;
     }
     
     button.remove {
@@ -68,8 +90,12 @@ const FormSection = styled.section`
 `;
 
 const FormSectionTitle = styled.h3`
-    font-size: 2rem;
+    font-size: 1.9rem;
     font-weight: 600;
+
+    @media (max-width: 768px) {
+        font-size: 1.55rem;
+    }
 `;
 
 const FormFooter = styled.div`
@@ -80,12 +106,16 @@ const FormFooter = styled.div`
     display: flex;
     justify-content: center;
 
-    margin-top: 3rem;
-    padding: 1.5rem;
+    margin-top: 2rem;
+    padding: 1.2rem 0 0;
 
-    background-color: rgba(255, 255, 255, 0.95);
-    border-top: 1px solid #e5e5e5;
-    backdrop-filter: blur(8px);
+    background-color: rgba(255, 255, 255, 0.96);
+    border-top: 1px solid #e6eaf0;
+
+    @media (max-width: 768px) {
+        margin-top: 1.2rem;
+        padding: 1rem 0 0;
+    }
 
     button {
         width: 100%;
@@ -403,8 +433,9 @@ const PartnerForm = ({type, onSuccess, onClose, values}) => {
     setLogoUploading(true);
 
     try {
+      const prepared = await compressImageFile(uploadFile, { maxSide: 1200, quality: 0.9 });
       const uploadedMedia =
-        await CmsService.uploadPartnerMedia(uploadFile);
+        await CmsService.uploadPartnerMedia(prepared);
 
       if (!uploadedMedia?.id) {
         throw new Error(
@@ -421,7 +452,7 @@ const PartnerForm = ({type, onSuccess, onClose, values}) => {
         error?.response?.data ?? error,
       );
 
-      toast.error('Не удалось загрузить логотип');
+      toast.error(error?.message || 'Не удалось загрузить логотип');
     } finally {
       setLogoUploading(false);
     }
@@ -433,8 +464,9 @@ const PartnerForm = ({type, onSuccess, onClose, values}) => {
     setGalleryUploading(true);
 
     try {
+      const prepared = await compressImageFile(uploadFile, { maxSide: 1920, quality: 0.88 });
       const uploadedMedia =
-        await CmsService.uploadPartnerMedia(uploadFile);
+        await CmsService.uploadPartnerMedia(prepared);
 
       if (!uploadedMedia?.id) {
         throw new Error(
@@ -455,7 +487,7 @@ const PartnerForm = ({type, onSuccess, onClose, values}) => {
       );
 
       toast.error(
-        'Не удалось загрузить фотографию',
+        error?.message || 'Не удалось загрузить фотографию',
       );
     } finally {
       setGalleryUploading(false);

@@ -1,28 +1,38 @@
 'use client'
-import {useTechnicalWorkStatus} from "@/hooks/useTechnicalWorkStatus";
+import { usePathname } from "next/navigation";
+import { useTechnicalWorkStatus } from "@/hooks/useTechnicalWorkStatus";
 import TechnicalWork from "./pages/_technical-work";
 import Loading from "@/components/loading";
 import SnowMode from "./snow-mode";
 import CookieAlert from "@/components/cookie-alert";
 
-const AppContent = ({children, initialTechnicalWork = null}) => {
-  const {isLoading, status} = useTechnicalWorkStatus(initialTechnicalWork)
+const BYPASS_TECHNICAL_WORK_PREFIXES = ['/admin', '/login'];
 
-  if (isLoading) {
-    return <Loading/>
-  }
+const AppContent = ({ children, initialTechnicalWork = null }) => {
+  const pathname = usePathname() || '';
+  const bypassTechnicalWork = BYPASS_TECHNICAL_WORK_PREFIXES.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+  );
 
-  if (!Boolean(status)) {
-    return <TechnicalWork/>
+  const { isLoading, status } = useTechnicalWorkStatus(initialTechnicalWork);
+
+  if (!bypassTechnicalWork) {
+    if (isLoading) {
+      return <Loading />;
+    }
+
+    if (!Boolean(status)) {
+      return <TechnicalWork />;
+    }
   }
 
   return (
     <>
       {children}
       <CookieAlert />
-      <SnowMode/>
+      <SnowMode />
     </>
-  )
-}
+  );
+};
 
 export default AppContent;

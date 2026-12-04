@@ -1,7 +1,7 @@
 'use client'
 import {useUser} from "@/hooks/useUser";
 import {Button, Modal} from "antd";
-import {useEffect, useState} from "react";
+import {useEffect, useRef, useState} from "react";
 import Loader from "@/components/loader";
 import UserForm from "@/components/user-form";
 import CarForm from "@/components/car-form";
@@ -19,7 +19,7 @@ import {usePathname, useRouter, useSearchParams} from "next/navigation";
 import AnimateSection from "@/components/blocks/animate-section";
 import PartnerBanner from "@/components/partners/partner-banner";
 import CarExpensesBanner from "@/components/car-expenses-banner";
-import scrollIntoView from "scroll-into-view-if-needed";
+import {PUBLIC_PAGES} from "@/config/pages/public.config";
 import ProfileCompanyCard from "@/components/profile/profile-company-card";
 import ProfileSecurity from "@/components/profile/profile-security";
 import {hasAdminAccess} from "@/config/roles";
@@ -237,15 +237,16 @@ const UserCompaniesList = styled.div`
     }
 `
 
-const ProfileContent = ({activeSection}) => {
+const ProfileContent = ({activeSection, initialUser = null}) => {
 
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
   const selectedSection = searchParams.get('section');
+  const currentSection = selectedSection ?? activeSection;
 
-  const {isLoading, user} = useUser();
+  const {isLoading, user} = useUser({ force: true, initialUser });
 
   // для admin/superadmin добавляем таб «Управление» → /admin
   const tabs = hasAdminAccess(user?.roles)
@@ -297,6 +298,25 @@ const ProfileContent = ({activeSection}) => {
   })
 
   useEffect(() => setMounted(true), []);
+
+  useEffect(() => {
+    if (mounted && !isLoading && !user && !isLoggingOut) {
+      router.replace(PUBLIC_PAGES.LOGIN);
+    }
+  }, [mounted, isLoading, user, isLoggingOut, router]);
+
+  const profileTabsRef = useRef(null);
+
+  useEffect(() => {
+    if (!mounted) return;
+    const container = profileTabsRef.current;
+    if (!container) return;
+    const activeBtn = container.querySelector('[data-active="true"]');
+    if (activeBtn && typeof activeBtn.scrollIntoView === 'function') {
+      activeBtn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+    }
+  }, [mounted, selectedSection]);
+
   if (!mounted) return null;
 
   return (
@@ -330,7 +350,7 @@ const ProfileContent = ({activeSection}) => {
                 </span>
                 ) : (
                   <span style={{backgroundColor: user?.data?.color}}>
-                  {user?.data?.name.substring(0, 2).toUpperCase()}
+                  {user?.data?.name?.substring(0, 2)?.toUpperCase() || ''}
                 </span>
                 )}
               </>
@@ -339,21 +359,18 @@ const ProfileContent = ({activeSection}) => {
         </ProfileHeader>
         <Container>
           <ProfileBody>
-            <ProfileTabs>
+            <ProfileTabs ref={profileTabsRef} data-lenis-prevent>
               <ul>
                 {tabs.map((item, index) => {
 
                   const param = item.link.replace('?section=', '')
                   const active = selectedSection ? selectedSection === param : index === 0;
 
-                  if (active) {
-
-                  }
-
                   return (
                     <li key={index}>
                       <TabButton
                         $active={active}
+                        data-active={active ? 'true' : 'false'}
                         onClick={(e) => {
                           router.push(item.link, {scroll: false})
                           e.currentTarget.scrollIntoView({
@@ -372,124 +389,113 @@ const ProfileContent = ({activeSection}) => {
               </ul>
             </ProfileTabs>
             <ProfileSection>
-              {(activeSection === null || activeSection === 'main') && (
-                <ProfileSectionInner>
-                  <H1>Профиль</H1>
-                  <UserProfile>
-                    {user && user?.data && (
-                      <UserForm type={'update'} initialValues={{
-                        name: user?.data?.name,
-                        instagram: user?.data?.instagram,
-                      }}/>
-                    )}
-                  </UserProfile>
-                  {user && user?.data && (
-                    <ProfileSecurity user={user} />
+              {isLoading && !user ? (
+                <Loader/>
+              ) : (
+                <>
+                  {(currentSection === null || currentSection === 'main') && (
+                    <ProfileSectionInner>
+                      <H1>Профиль</H1>
+                      <UserProfile>
+                        {user && user?.data && (
+                          <UserForm type={'update'} initialValues={{
+                            name: user?.data?.name,
+                            instagram: user?.data?.instagram,
+                          }}/>
+                        )}
+                      </UserProfile>
+                      {user && user?.data && (
+                        <ProfileSecurity user={user} />
+                      )}
+                      {user && user?.data && (
+                        <LogoutWrap>
+                          <Button
+                            onClick={handleLogout}
+                            loading={isLoggingOut}
+                            danger
+                            className="btn"
+                          >
+                            <LogoutOutlined/>
+                            Выйти из аккаунта
+                          </Button>
+                        </LogoutWrap>
+                      )}
+                    </ProfileSectionInner>
                   )}
-                  {user && user?.data && (
-                    <LogoutWrap>
-                      <Button
-                        onClick={handleLogout}
-                        loading={isLoggingOut}
-                        danger
-                        className="btn"
-                      >
-                        <LogoutOutlined/>
-                        Выйти из аккаунта
-                      </Button>
-                    </LogoutWrap>
+                  {currentSection === 'cars' && (
+                    <ProfileSectionInner>
+                      <H1>Ваши авто</H1>
+                      {user?.data?.cars && !!user.data.cars.length ? (
+                        <UserCars>
+                          <CarsList>
+                            {user.data.cars.map((car) => {
+                              return (
+                                <li key={car.id}>
+                                  <ProfileCarCard carId={car.id} data={car}/>
+                                </li>
+                              )
+                            })}
+                          </CarsList>
+                          <ExpensesBanner>
+                            <CarExpensesBanner />
+                          </ExpensesBanner>
+                          <CarAddButton
+                            onClick={openAddCarModal}
+                            type="primary"
+                            className="btn default"
+                          >
+                            <PlusOutlined/>
+                            Добавить авто
+                          </CarAddButton>
+                        </UserCars>
+                      ) : (
+                        <UserCars>
+                          <ProfileSectionDescription>
+                            <h2>Сейчас нет добавленных автомобилей</h2>
+                          </ProfileSectionDescription>
+                          <CarAddButton
+                            onClick={openAddCarModal}
+                            type="primary"
+                            className="btn default"
+                          >
+                            <PlusOutlined/>
+                            Добавить авто
+                          </CarAddButton>
+                        </UserCars>
+                      )}
+                    </ProfileSectionInner>
                   )}
-                </ProfileSectionInner>
-              )}
-              {activeSection === 'cars' && (
-                <ProfileSectionInner>
-                  <H1>Ваши авто</H1>
-                  {user?.data?.cars && !!user.data.cars.length && (
-                    <UserCars>
-                      <CarsList>
-                        {user.data.cars.map((car) => {
-                          return (
-                            <li key={car.id}>
-                              <ProfileCarCard carId={car.id} data={car}/>
-                            </li>
-                          )
-                        })}
-                      </CarsList>
-                      <ExpensesBanner>
-                        <CarExpensesBanner />
-                      </ExpensesBanner>
-                      <CarAddButton
-                        onClick={openAddCarModal}
-                        type="primary"
-                        className="btn default"
-                      >
-                        <PlusOutlined/>
-                        Добавить авто
-                      </CarAddButton>
-                    </UserCars>
+                  {currentSection === 'companies' && (
+                    <ProfileSectionInner>
+                      <H1>Компании{!!user?.companies?.length ? <sup>{user.companies.length}</sup> : ''}</H1>
+                      {!user?.companies?.length && (
+                        <ProfileSectionDescription>
+                          <h2>Еще нет добавленных компаний</h2>
+                        </ProfileSectionDescription>
+                      )}
+                      <UserCompanies>
+                        {!!user?.companies?.length && (
+                          <UserCompaniesList>
+                            <ul>
+                              {user.companies.map((company) => {
+                                return (
+                                  <li key={company.id}>
+                                    <ProfileCompanyCard company={company} />
+                                  </li>
+                                )
+                              })}
+                            </ul>
+                          </UserCompaniesList>
+                        )}
+                        <PartnerBanner/>
+                      </UserCompanies>
+                    </ProfileSectionInner>
                   )}
-                </ProfileSectionInner>
-              )}
-              {activeSection === 'companies' && (
-                <ProfileSectionInner>
-                  <H1>Компании{!!user?.companies.length ? <sup>{user.companies.length}</sup> : ''}</H1>
-                  {!user?.companies.length && (
-                    <ProfileSectionDescription>
-                      <h2>Еще нет добавленных компаний</h2>
-                    </ProfileSectionDescription>
-                  )}
-                  <UserCompanies>
-                    {!!user?.companies.length && (
-                      <UserCompaniesList>
-                        <ul>
-                          {user.companies.map((company) => {
-                            return (
-                              <li key={company.id}>
-                                <ProfileCompanyCard company={company} />
-                              </li>
-                            )
-                          })}
-                        </ul>
-                      </UserCompaniesList>
-                    )}
-                    <PartnerBanner/>
-                  </UserCompanies>
-                </ProfileSectionInner>
+                </>
               )}
             </ProfileSection>
           </ProfileBody>
         </Container>
-        <div className="profile">
-          <div className="container">
-            {isLoading && <Loader/>}
-            {!isLoading && user && Object.values(user).length && (
-              <div className="profile__body">
-                <div className="profile__top">
-                  <div className="profile__user">
-
-                  </div>
-                </div>
-                <div className="profile__bottom">
-                  {user.data.cars && user.data.cars.length ? (
-                    <div className="profile__cars">
-                    </div>
-                  ) : (
-                    <div className="profile__cars--empty">
-                      <p>Сейчас нет добавленных автомобилей</p>
-                      <Button
-                        onClick={openAddCarModal}
-                        type="primary"
-                        className="style-btn style-btn-primary"
-                      >
-                        Добавить авто
-                      </Button>
-                    </div>
-                  )}
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
       </ProfileWrap>
       <Modal className="profile-car-form" open={isModalAddCarActive} onCancel={closeAddCarModal} footer={false}>
         <CarForm type={'register'} onClose={closeAddCarModal}/>

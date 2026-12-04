@@ -2,7 +2,7 @@
 
 import {QueryClient, QueryClientProvider} from "@tanstack/react-query";
 import dynamic from "next/dynamic";
-import {useState} from "react";
+import {useEffect, useState} from "react";
 
 const ReactQueryDevtools = dynamic(
   () =>
@@ -13,7 +13,7 @@ import {domAnimation, LazyMotion} from "framer-motion";
 import {Toaster} from "react-hot-toast";
 import {ConfigProvider} from "antd";
 import {theme} from "@/styles/theme";
-import {ReactLenis} from "lenis/react";
+import {ReactLenis, useLenis} from "lenis/react";
 import 'dayjs/locale/ru';
 import dayjs from "dayjs";
 import timezone from "dayjs/plugin/timezone";
@@ -24,6 +24,95 @@ import AnimateCursor from "@/components/animate-cursor";
 dayjs.extend(timezone);
 dayjs.locale('ru');
 
+
+const LENIS_PREVENT_SELECTOR = [
+  '.ant-drawer',
+  '.ant-modal-wrap',
+  '.ant-modal-root',
+  '.ant-select-dropdown',
+  '.ant-picker-dropdown',
+  '.ant-image-preview-root',
+  '.ant-dropdown',
+  'textarea',
+  '[data-lenis-prevent]',
+].join(', ');
+
+const shouldPreventLenis = (node) => {
+  if (!node || typeof node.closest !== 'function') return false;
+  if (node.closest(LENIS_PREVENT_SELECTOR)) return true;
+
+  let current = node;
+  while (current && current !== document.body && current !== document.documentElement) {
+    if (current instanceof HTMLElement) {
+      const style = getComputedStyle(current);
+      const overflowY = style.overflowY;
+      if (
+        (overflowY === 'auto' || overflowY === 'scroll') &&
+        current.scrollHeight > current.clientHeight + 1
+      ) {
+        return true;
+      }
+    }
+    current = current.parentElement;
+  }
+
+  return false;
+};
+
+const hasActiveBlockingOverlay = () => {
+  if (typeof document === 'undefined') return false;
+  if (document.documentElement.classList.contains('block')) return true;
+  if (document.body.style.overflow === 'hidden') return true;
+  if (document.querySelector('.ant-drawer-open')) return true;
+  const modalWraps = document.querySelectorAll('.ant-modal-wrap, .ant-image-preview-wrap');
+  for (const el of modalWraps) {
+    if (getComputedStyle(el).display !== 'none') return true;
+  }
+  return false;
+};
+
+const LenisScrollGuard = () => {
+  const lenis = useLenis();
+
+  useEffect(() => {
+    if (!lenis) return;
+
+    const syncLock = () => {
+      // AntD scrollLocker добавляет width: calc(100% - 15px) к body,
+      // но html уже имеет scrollbar-gutter: stable — убираем двойную компенсацию.
+      if (document.body.style.width && document.body.style.width.startsWith('calc(100%')) {
+        document.body.style.width = '';
+      }
+
+      if (hasActiveBlockingOverlay()) {
+        lenis.stop();
+      } else {
+        lenis.start();
+      }
+    };
+
+    syncLock();
+
+    const observer = new MutationObserver(syncLock);
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['class', 'style'],
+    });
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['class', 'style'],
+    });
+
+    return () => {
+      observer.disconnect();
+      lenis.start();
+    };
+  }, [lenis]);
+
+  return null;
+};
 
 const Providers = ({children, initialTechnicalWork = null}) => {
 
@@ -42,9 +131,15 @@ const Providers = ({children, initialTechnicalWork = null}) => {
 
   return (
     <>
-      <ReactLenis root options={{
-        autoRaf: true,
-      }} />
+      <ReactLenis
+        root
+        options={{
+          autoRaf: true,
+          prevent: shouldPreventLenis,
+        }}
+      >
+        <LenisScrollGuard />
+      </ReactLenis>
       <QueryClientProvider client={queryClient}>
         <LazyMotion features={domAnimation}>
           <ConfigProvider theme={theme}>

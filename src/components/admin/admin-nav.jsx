@@ -41,7 +41,7 @@ const LINKS = [
 
 const AdminNav = () => {
   const pathname = usePathname();
-  const {user} = useUser();
+  const {user} = useUser({ force: true });
   const canManageRoles = isSuperadmin(user?.roles);
 
   return (

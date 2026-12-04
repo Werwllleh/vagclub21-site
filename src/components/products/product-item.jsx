@@ -19,24 +19,28 @@ const ProductItem = ({info}) => {
               loading="lazy"
               src={info.mainImage.url}
               alt={info.name || 'Товар'}
-              width={350}
-              height={350}
-              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 350px"
+              width={600}
+              height={600}
+              quality={90}
+              sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 420px"
               style={{width: '100%', height: '100%', objectFit: 'contain'}}
             />
           ) : null}
-          <Link href={link}/>
+          <Link href={link} aria-label={info.name || 'Товар'} />
         </div>
         <div className="product-item__info">
+          <span className={`product-item__stock${info?.inStock === false ? ' out-of-stock' : ''}`}>
+            {info?.inStock === false ? 'Нет в наличии' : 'В наличии'}
+          </span>
           <Link href={link} className="product-item__name">
             <h3>{info.name}</h3>
           </Link>
           {info?.pricing ? (
             <div className="product-item__price">
-              <span className="current">{info.pricing?.price}₽</span>
+              <span className="current">{info.pricing?.price} ₽</span>
               {info.pricing?.oldPrice ? (
                 <>
-                  <span className="old">{info.pricing.oldPrice}₽</span>
+                  <span className="old">{info.pricing.oldPrice} ₽</span>
                   <span className="percent">
                     -{Math.ceil(100 - (info.pricing.price / info.pricing.oldPrice) * 100)}%
                   </span>

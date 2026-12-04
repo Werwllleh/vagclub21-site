@@ -2,18 +2,23 @@
 @use "../../breakpoints";
 
 .product-label {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: variables.$borderRadius10;
-  padding: .85rem 1.5rem;
-  font-size: 1.4rem;
-  letter-spacing: -0.08rem;
-  font-weight: 500;
-  line-height: 1.25;
-  min-width: 8rem;
+  border-radius: 999px;
+  padding: 0.35rem 0.9rem;
+  font-size: 1.05rem;
+  letter-spacing: 0.02em;
+  font-weight: 600;
+  line-height: 1.2;
   z-index: 2;
   pointer-events: none;
+  white-space: nowrap;
+
+  @include breakpoints.tablet {
+    padding: 0.45rem 1.15rem;
+    font-size: 1.15rem;
+  }
 
   &.popular {
     background-color: variables.$positive;

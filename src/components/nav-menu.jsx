@@ -50,8 +50,9 @@ const NavSubMenu = styled.ul`
     left: 50%;
     width: 24rem;
     transform: translateX(-50%);
-    background-color: ${({$mobile}) => $mobile ? "transparent" : "rgba(255, 255, 255, 0.9)"};
-    backdrop-filter: ${({$mobile}) => $mobile ? "none" : "blur(1rem)"};
+    background-color: ${({$mobile}) => $mobile ? "transparent" : customTheme.color.white};
+    border: ${({$mobile}) => $mobile ? "none" : "1px solid rgba(24, 34, 50, 0.08)"};
+    box-shadow: ${({$mobile}) => $mobile ? "none" : "0 1.2rem 3rem rgba(24, 34, 50, 0.12)"};
     z-index: 6;
     display: flex;
     flex-direction: column;
@@ -94,7 +95,6 @@ const NavMenu = ({mobile, onLinkClick}) => {
   const open = (key) => {
     clearCloseTimer()
     setOpenKey(key)
-    !mobile && setOverlayActive(true)
   }
 
   const scheduleClose = (key) => {
@@ -112,8 +112,8 @@ const NavMenu = ({mobile, onLinkClick}) => {
   }
 
   useEffect(() => {
-    !mobile && setOverlayActive(Boolean(openKey))
-  }, [openKey, setOverlayActive])
+    setOverlayActive(false)
+  }, [setOverlayActive])
 
   useEffect(() => {
     return () => {

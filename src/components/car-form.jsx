@@ -7,24 +7,16 @@ import toast from "react-hot-toast";
 import {useRegisterCars} from "@/hooks/useRegisterCar";
 import {validateCarNumber} from "@/utils/patterns";
 import dayjs from "dayjs";
-import {DeleteOutlined, PlusOutlined} from "@ant-design/icons";
+import {DeleteOutlined, PlusOutlined, StarFilled, StarOutlined} from "@ant-design/icons";
 import CarService from "@/services/car.service";
 import UploadService from "@/services/upload.service";
-import {API_URL} from "@/constants";
 import {useQueryClient} from "@tanstack/react-query";
 import {deepEqual, getBase64} from "@/utils/utils";
+import {compressImageFile, isImageFile} from "@/utils/compressImage";
 
-
-// Import Swiper React components
-import {Swiper, SwiperSlide} from 'swiper/react';
-import {Pagination} from 'swiper/modules';
-// Import Swiper styles
-import 'swiper/css';
-import 'swiper/css/effect-fade';
-import 'swiper/css/pagination';
+const PUBLIC_SERVER_API = `${process.env.NEXT_PUBLIC_URL_SERVER || ''}/api`;
 
 const CarForm = ({carIndex, initialValues, type, step = 1, images = [], onClose}) => {
-
   const queryClient = useQueryClient();
 
   const {brands, models, isLoading} = useRegisterCars();
@@ -34,16 +26,21 @@ const CarForm = ({carIndex, initialValues, type, step = 1, images = [], onClose}
   const selectedModel = Form.useWatch('model', form);
 
   const [isSubmittingForm, setIsSubmittingForm] = useState(false);
+  const [carId, setCarId] = useState(carIndex || null);
+  const [carRegisterStep, setCarRegisterStep] = useState(step);
 
-  const [carId, setCarId] = useState(null)
-  const [carRegisterStep, setCarRegisterStep] = useState(step)
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [previewImage, setPreviewImage] = useState('');
+  const [fileList, setFileList] = useState([]);
+  const [uploadingImages, setUploadingImages] = useState(false);
+  const [uploadProgressText, setUploadProgressText] = useState('');
+  const [deletingImageSource, setDeletingImageSource] = useState(null);
+  const [settingMainSource, setSettingMainSource] = useState(null);
+  const [existingImages, setExistingImages] = useState(images || []);
 
-  const closeFormModal = () => {
-    onClose?.();
-    setCarRegisterStep(1);
-    form.resetFields();
-    // initialValues.reset();
-  }
+  useEffect(() => {
+    setExistingImages(Array.isArray(images) ? images : []);
+  }, [images]);
 
   useEffect(() => {
     if (carIndex) {
@@ -52,16 +49,19 @@ const CarForm = ({carIndex, initialValues, type, step = 1, images = [], onClose}
   }, [carIndex]);
 
   useEffect(() => {
-    setCarRegisterStep(step)
+    setCarRegisterStep(step);
   }, [step]);
 
-  const [previewOpen, setPreviewOpen] = useState(false);
-  const [previewImage, setPreviewImage] = useState('');
-  const [fileList, setFileList] = useState([]);
-  const [uploadingImages, setUploadingImages] = useState(false);
+  const closeFormModal = () => {
+    onClose?.();
+    setFileList([]);
+    setUploadProgressText('');
+    setCarRegisterStep(1);
+    form.resetFields();
+  };
 
-  const handlePreview = async file => {
-    if (!file.url && !file.preview) {
+  const handlePreview = async (file) => {
+    if (!file.url && !file.preview && file.originFileObj) {
       file.preview = await getBase64(file.originFileObj);
     }
     setPreviewImage(file.url || file.preview);
@@ -69,370 +69,457 @@ const CarForm = ({carIndex, initialValues, type, step = 1, images = [], onClose}
   };
 
   const handleChangeUpload = ({ fileList: newFileList }) => {
-    newFileList.forEach((file) => {
-      if (!file.url && !file.preview) {
-        file.preview = URL.createObjectURL(file.originFileObj || file);
+    const validFiles = [];
+    for (const file of newFileList) {
+      const raw = file.originFileObj || file;
+      if (raw && !isImageFile(raw)) {
+        toast.error(`Файл «${file.name || ''}» не является изображением`);
+        continue;
       }
-    });
-
-    setFileList(newFileList);
+      if (!file.url && !file.preview && file.originFileObj) {
+        try {
+          file.preview = URL.createObjectURL(file.originFileObj);
+        } catch {
+          // ignore preview error (e.g. HEIC)
+        }
+      }
+      validFiles.push(file);
+    }
+    setFileList(validFiles);
   };
 
   const beforeUpload = (file) => {
-    setFileList([...fileList, file]);
+    if (!isImageFile(file)) {
+      toast.error('Можно загружать только изображения');
+      return Upload.LIST_IGNORE;
+    }
     return false;
-  }
-
-  const handleRemoveUploadImage = async (file) => {
-
-    const index = fileList.indexOf(file);
-    const newFileList = fileList.slice();
-    newFileList.splice(index, 1);
-    setFileList(newFileList);
-  }
-
-  const deleteImage = async (file) => {
-    const res = await UploadService.deleteFile(file, "car");
-
-    if (res.status === 200) {
-      await queryClient.refetchQueries({queryKey: ['user']});
-      toast.success(res.data.message);
-    } else {
-      toast.error(res.data.message);
-    }
-  }
-
-  const normFile = e => {
-    if (Array.isArray(e)) {
-      return e;
-    }
-    return e?.fileList;
   };
 
+  const handleRemoveUploadImage = (file) => {
+    if (file.preview && file.preview.startsWith('blob:')) {
+      URL.revokeObjectURL(file.preview);
+    }
+    setFileList((prev) => prev.filter((item) => item.uid !== file.uid));
+  };
+
+  const deleteImage = async (source) => {
+    if (!source || deletingImageSource) return;
+    setDeletingImageSource(source);
+    try {
+      const res = await UploadService.deleteFile(source, "car");
+      if (res.status === 200) {
+        setExistingImages((prev) => prev.filter((img) => img.source !== source));
+        await queryClient.refetchQueries({queryKey: ['user']});
+        await queryClient.invalidateQueries({queryKey: ['user-cars']});
+        toast.success(res.data?.message || 'Фото удалено');
+      } else {
+        toast.error(res.data?.message || 'Не удалось удалить фото');
+      }
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Ошибка удаления фото');
+    } finally {
+      setDeletingImageSource(null);
+    }
+  };
+
+  const handleSetMainImage = async (image) => {
+    if (!carId || !image || settingMainSource) return;
+    setSettingMainSource(image.source);
+    try {
+      const res = await UploadService.setMainCarImage(carId, {
+        imageId: image.id,
+        source: image.source,
+      });
+      if (res.status === 200) {
+        setExistingImages((prev) => {
+          const updated = prev.map((item) => ({
+            ...item,
+            isMain: item.source === image.source,
+          }));
+          return updated.sort((a, b) => (b.isMain ? 1 : 0) - (a.isMain ? 1 : 0));
+        });
+        await queryClient.refetchQueries({queryKey: ['user']});
+        await queryClient.invalidateQueries({queryKey: ['user-cars']});
+        toast.success('Главное фото обновлено');
+      } else {
+        toast.error(res.data?.message || 'Не удалось обновить главное фото');
+      }
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Ошибка обновления главного фото');
+    } finally {
+      setSettingMainSource(null);
+    }
+  };
 
   useEffect(() => {
-
     if (selectedBrand && brands && models) {
-
       const selectedBrandModels = models[selectedBrand?.toUpperCase()];
-
       if (!selectedBrandModels) return;
 
       if (selectedModel) {
-        const findBrandModel = selectedBrandModels.find(model => model.value === selectedModel);
-
+        const findBrandModel = selectedBrandModels.find((model) => model.value === selectedModel);
         if (findBrandModel === undefined) {
           form.setFieldsValue({model: undefined});
         }
       }
     }
-
   }, [form, brands, models, selectedBrand, selectedModel]);
 
   const handleSaveImages = async () => {
     if (!fileList.length) return;
+    if (!carId) {
+      toast.error('Не удалось определить ID автомобиля');
+      return;
+    }
+
+    setUploadingImages(true);
+    let uploadedCount = 0;
+    const failedNames = [];
 
     try {
-      setUploadingImages(true);
+      const rawFiles = fileList
+        .map((file) => file.originFileObj || file)
+        .filter(Boolean);
 
-      const files = fileList.map((file) => file.originFileObj || file);
-
-      const response = await UploadService.uploadFiles("car", files, carId);
-
-      if (response.status === 200) {
-        toast.success("Файлы успешно загружены!");
-        closeFormModal()
-        await queryClient.refetchQueries({queryKey: ['user']});
-        setFileList([])
-
-        setTimeout(async () => {
-          form.resetFields();
-          setCarRegisterStep(1);
-        }, 300)
-      } else {
-        toast.error("Ошибка при загрузке файлов");
+      if (!rawFiles.length) {
+        toast.error("Файлы не выбраны");
+        return;
       }
-    } catch (err) {
-      console.error(err);
-      toast.error("Ошибка загрузки");
+
+      for (let i = 0; i < rawFiles.length; i += 1) {
+        const originalFile = rawFiles[i];
+        setUploadProgressText(`Загрузка ${i + 1} из ${rawFiles.length}...`);
+
+        try {
+          const prepared = await compressImageFile(originalFile, { maxSide: 1920, quality: 0.88 });
+          const response = await UploadService.uploadFiles("car", [prepared], carId);
+
+          if (response.status === 200) {
+            uploadedCount += 1;
+          } else {
+            failedNames.push(originalFile.name || `Фото #${i + 1}`);
+          }
+        } catch (err) {
+          console.error('Ошибка загрузки фото:', err);
+          failedNames.push(originalFile.name || `Фото #${i + 1}`);
+          const msg = err?.response?.data?.message || err?.message;
+          if (msg && rawFiles.length === 1) {
+            toast.error(msg);
+          }
+        }
+      }
+
+      if (uploadedCount > 0) {
+        await queryClient.refetchQueries({queryKey: ['user']});
+        await queryClient.invalidateQueries({queryKey: ['user-cars']});
+      }
+
+      if (failedNames.length === 0) {
+        toast.success(uploadedCount === 1 ? "Фото успешно загружено!" : `Загружено фото: ${uploadedCount}`);
+        closeFormModal();
+      } else if (uploadedCount > 0) {
+        toast.error(`Загружено ${uploadedCount}, не удалось: ${failedNames.join(', ')}`);
+        setFileList([]);
+      } else if (rawFiles.length > 1) {
+        toast.error('Не удалось загрузить фотографии. Попробуйте фото меньшего размера');
+      }
     } finally {
       setUploadingImages(false);
+      setUploadProgressText('');
     }
   };
 
   const submitForm = async (values) => {
-
     if (carRegisterStep === 1) {
-
-      if (!validateCarNumber.test(values.number.trim())) {
-        return toast.error('Номер авто некорректный')
+      const trimmedNumber = String(values.number || '').trim();
+      if (!validateCarNumber.test(trimmedNumber)) {
+        return toast.error('Номер авто некорректный');
       }
 
-      values.year = parseInt(values.year)
+      values.number = trimmedNumber;
+      values.year = parseInt(values.year, 10);
 
-      if (parseInt(values.year) < 1800 || parseInt(values.year) > dayjs().year()) {
-        return toast.error('Год некорректный')
+      if (Number.isNaN(values.year) || values.year < 1800 || values.year > dayjs().year()) {
+        return toast.error('Год некорректный');
       }
 
-      if (values.drive2 && values.drive2 !== '') {
-        if (!values.drive2.includes('www.drive2.ru')) {
-          return toast.error('Ссылка должна быть с Drive2')
+      if (values.drive2 && values.drive2.trim() !== '') {
+        if (!values.drive2.includes('drive2.ru')) {
+          return toast.error('Ссылка должна быть с Drive2');
         }
       }
 
       if (type === 'update' && carIndex && initialValues) {
-        const compare = deepEqual(values, initialValues)
-
+        const compare = deepEqual(values, initialValues);
         if (compare) {
-          return setCarRegisterStep(2)
-        } else {
-          try {
-            setIsSubmittingForm(true);
-            const res = await CarService.updateUserCar(carIndex, values);
+          return setCarRegisterStep(2);
+        }
 
-            if (res.status === 200) {
-              setIsSubmittingForm(false);
-              await queryClient.refetchQueries({queryKey: ['user']});
-              toast.success('Данные обновлены');
-              setCarRegisterStep(2);
-            }
-          } catch (error) {
-            setIsSubmittingForm(false);
-            if (error.response) {
-              toast.error(error.response.data?.message || 'Ошибка на сервере');
-            } else {
-              toast.error('Ошибка сети. Попробуйте позже');
-            }
+        try {
+          setIsSubmittingForm(true);
+          const res = await CarService.updateUserCar(carIndex, values);
+          if (res.status === 200) {
+            await queryClient.refetchQueries({queryKey: ['user']});
+            toast.success('Данные обновлены');
+            setCarRegisterStep(2);
           }
+        } catch (error) {
+          toast.error(error?.response?.data?.message || 'Ошибка на сервере');
+        } finally {
+          setIsSubmittingForm(false);
         }
       } else {
         try {
           setIsSubmittingForm(true);
           const res = await CarService.addCar(values);
-          setCarId(res.data?.carId)
-
-          if (res.status === 200) {
-            setIsSubmittingForm(false);
-            setCarRegisterStep(carRegisterStep + 1);
+          if (res.status === 200 && res.data?.carId) {
+            setCarId(res.data.carId);
+            setCarRegisterStep(2);
             await queryClient.refetchQueries({queryKey: ['user']});
-            toast.success('Автомобиль успешно добавлен');
+            toast.success('Автомобиль добавлен — теперь можно загрузить фото');
           } else {
-            setIsSubmittingForm(false);
             toast.error(res.data?.message || 'Ошибка при добавлении автомобиля');
           }
-
         } catch (error) {
+          const status = error?.response?.status || error?.status;
+          const serverCarId = error?.response?.data?.carId;
+          const serverMsg = error?.response?.data?.message;
+
+          if (status === 409 && serverCarId) {
+            setCarId(serverCarId);
+            toast.error(serverMsg || 'Этот номер уже зарегистрирован');
+            setCarRegisterStep(2);
+            return;
+          }
+
+          toast.error(serverMsg || 'Ошибка сети. Попробуйте позже');
+        } finally {
           setIsSubmittingForm(false);
-
-          setCarId(error.response.data?.carId)
-
-          if (error.status === 409) {
-            setIsSubmittingForm(false);
-            toast.error(error.response.data?.message);
-            return setCarRegisterStep(carRegisterStep + 1)
-          }
-
-          if (error.response) {
-            toast.error(error.response.data?.message || 'Ошибка на сервере');
-          } else {
-            toast.error('Ошибка сети. Попробуйте позже');
-          }
         }
       }
+      return;
     }
 
     if (carRegisterStep === 2) {
       if (!fileList.length) {
-        closeFormModal()
-        setTimeout(() => {
-          setCarRegisterStep(1)
-        }, 100)
+        closeFormModal();
       } else {
-        await handleSaveImages()
+        await handleSaveImages();
       }
     }
-  }
+  };
 
   const handleNumberChange = (e) => {
     const value = e.target.value.toUpperCase();
     form.setFieldsValue({ number: value });
   };
 
+  const isBusy = isSubmittingForm || uploadingImages;
+
   return (
     <div className="car-form">
+      <div className="car-form__header">
+        <span className="car-form__step">Шаг {carRegisterStep} из 2</span>
+        <h3 className="car-form__title">
+          {carRegisterStep === 1
+            ? (type === 'update' ? 'Редактировать авто' : 'Добавить авто')
+            : 'Фотографии авто'}
+        </h3>
+      </div>
+
       <Form
         form={form}
         className="car-form__form"
         layout="vertical"
         variant="filled"
-        disabled={isSubmittingForm}
+        disabled={isBusy}
         onFinish={submitForm}
         initialValues={initialValues}
         requiredMark={false}
       >
-        <div className="car-form__form--fields">
+        <div className="car-form__form--fields" data-lenis-prevent>
           {carRegisterStep === 1 && !isLoading && (
             <>
               <Form.Item
                 name="brand"
-                rules={[
-                  {
-                    required: true,
-                    message: 'Укажите бренд!',
-                  },
-                ]}
+                label="Марка"
+                rules={[{ required: true, message: 'Укажите бренд!' }]}
               >
-                <Select placeholder={'Выбери бренд'} options={brands}/>
+                <Select
+                  placeholder="Выберите марку"
+                  options={brands}
+                  showSearch
+                  filterOption={(input, option) =>
+                    String(option?.label ?? option?.value ?? '')
+                      .toLowerCase()
+                      .includes(input.toLowerCase())
+                  }
+                />
               </Form.Item>
               {selectedBrand && (
                 <Form.Item
                   name="model"
-                  rules={[
-                    {
-                      required: true,
-                      message: 'Укажите модель!',
-                    },
-                  ]}
+                  label="Модель"
+                  rules={[{ required: true, message: 'Укажите модель!' }]}
                 >
-                  <Select placeholder="Выбери модель" options={models[selectedBrand?.toUpperCase()]}/>
+                  <Select
+                    placeholder="Выберите модель"
+                    options={models[selectedBrand?.toUpperCase()]}
+                    showSearch
+                    filterOption={(input, option) =>
+                      String(option?.label ?? option?.value ?? '')
+                        .toLowerCase()
+                        .includes(input.toLowerCase())
+                    }
+                  />
                 </Form.Item>
               )}
-              <Form.Item
-                name="number"
-                rules={[
-                  {
-                    required: true,
-                    message: 'Укажите номер!',
-                  },
-                ]}
-              >
-                <Input
-                  placeholder="Номер авто"
-                  onChange={handleNumberChange}
-                  maxLength={9}
-                />
+              <div className="car-form__row-2">
+                <Form.Item
+                  name="number"
+                  label="Гос. номер"
+                  rules={[{ required: true, message: 'Укажите номер!' }]}
+                >
+                  <Input
+                    placeholder="А123ВС21"
+                    onChange={handleNumberChange}
+                    maxLength={9}
+                  />
+                </Form.Item>
+                <Form.Item
+                  name="year"
+                  label="Год выпуска"
+                  rules={[{ required: true, message: 'Укажите год!' }]}
+                >
+                  <Input type="tel" placeholder="2018" maxLength={4} />
+                </Form.Item>
+              </div>
+              <Form.Item name="drive2" label="Ссылка на DRIVE2">
+                <Input placeholder="https://www.drive2.ru/..." />
               </Form.Item>
-              <Form.Item
-                name="year"
-                rules={[
-                  {
-                    required: true,
-                    message: 'Укажите год выпуска!',
-                  },
-                ]}
-              >
-                <Input type="tel" placeholder="Год выпуска авто"/>
-              </Form.Item>
-              <Form.Item name="drive2">
-                <Input placeholder="Ссылка на Drive2"/>
-              </Form.Item>
-              <Form.Item name="note">
-                <TextArea placeholder="Примечание" autoSize={{minRows: 2, maxRows: 8}}/>
+              <Form.Item name="note" label="Примечание">
+                <TextArea placeholder="Пара слов про авто или доработки" autoSize={{minRows: 2, maxRows: 5}} />
               </Form.Item>
             </>
           )}
+
           {carRegisterStep === 2 && carId && (
             <>
               <div className="car-form__form--images">
-                <p>Добавить фото</p>
-                <Form.Item valuePropName="fileList" getValueFromEvent={normFile}>
-                  <>
-                    <Upload
-                      // customRequest={UploadService.upload("car", carId)}
-                      listType="picture-card"
-                      fileList={fileList}
-                      withCredentials={true}
-                      beforeUpload={beforeUpload}
-                      onPreview={handlePreview}
-                      onChange={handleChangeUpload}
-                      onRemove={handleRemoveUploadImage}
-                      multiple={true}
-                      maxCount={6}
+                <p className="car-form__hint">
+                  До 6 фото (JPG, PNG, WebP, HEIC). Большие снимки автоматически сжимаются перед отправкой.
+                </p>
+                <Upload
+                  listType="picture-card"
+                  accept="image/*,.heic,.heif"
+                  fileList={fileList}
+                  beforeUpload={beforeUpload}
+                  onPreview={handlePreview}
+                  onChange={handleChangeUpload}
+                  onRemove={handleRemoveUploadImage}
+                  multiple={true}
+                  maxCount={6}
+                  disabled={uploadingImages}
+                >
+                  {fileList.length < 6 && (
+                    <button
+                      style={{color: 'inherit', cursor: 'inherit', border: 0, background: 'none'}}
+                      type="button"
                     >
-                      <button
-                        style={{color: 'inherit', cursor: 'inherit', border: 0, background: 'none'}}
-                        type="button"
-                      >
-                        <PlusOutlined/>
-                        <div style={{marginTop: 8}}>Загрузить</div>
-                      </button>
-                    </Upload>
-                    {previewImage && (
-                      <Image
-                        wrapperStyle={{display: 'none'}}
-                        preview={{
-                          visible: previewOpen,
-                          onVisibleChange: visible => setPreviewOpen(visible),
-                          afterOpenChange: visible => !visible && setPreviewImage(''),
-                        }}
-                        src={previewImage}
-                      />
-                    )}
-                  </>
-                </Form.Item>
-              </div>
-              {!!images?.length && (
-                <div className="car-form__available-list">
-                  <p>Ваши фото</p>
-                  <Swiper
-                    modules={[Pagination]}
-                    spaceBetween={20}
-                    pagination={{
-                      enabled: true,
-                      clickable: true,
+                      <PlusOutlined />
+                      <div style={{marginTop: 6, fontSize: 12}}>Выбрать</div>
+                    </button>
+                  )}
+                </Upload>
+                {previewImage && (
+                  <Image
+                    wrapperStyle={{display: 'none'}}
+                    preview={{
+                      visible: previewOpen,
+                      onVisibleChange: (visible) => setPreviewOpen(visible),
+                      afterOpenChange: (visible) => !visible && setPreviewImage(''),
                     }}
-                    slidesPerView={"auto"}
-                  >
-                    {images.map(image => {
-                      return (
-                        <SwiperSlide key={image.id}>
-                          <div className="car-form__available-list--card">
-                            <div className="car-form__available-list--img">
-                              <Image
-                                src={`${API_URL}/image/${image.source}`}
-                              />
-                            </div>
-                            <div className="car-form__available-list--actions">
-                              <Button
-                                onClick={() => deleteImage(image.source)}
-                                type="primary"
-                                size={"small"}
-                                className="style-btn style-btn-default "
-                              >
-                                <DeleteOutlined/>
-                              </Button>
-                            </div>
-                          </div>
-                        </SwiperSlide>
-                      )
-                    })}
-                  </Swiper>
-                  <ul className="car-form__available-images--list">
-                    {images.map(image => (
-                      <li key={image.id}>
+                    src={previewImage}
+                  />
+                )}
+              </div>
 
-                      </li>
-                    ))}
-                  </ul>
+              {existingImages.length > 0 && (
+                <div className="car-form__available-list">
+                  <p>Загруженные фото ({existingImages.length})</p>
+                  <div className="car-form__existing-grid">
+                    {existingImages.map((image, idx) => {
+                      const hasExplicitMain = existingImages.some((i) => i.isMain);
+                      const isMain = hasExplicitMain ? Boolean(image.isMain) : idx === 0;
+                      return (
+                        <div
+                          key={image.id || image.source}
+                          className={`car-form__existing-item${isMain ? ' is-main' : ''}`}
+                        >
+                          <Image
+                            src={`${PUBLIC_SERVER_API}/image/${image.source}`}
+                            alt="Фото авто"
+                          />
+                          {isMain ? (
+                            <span className="car-form__main-badge">
+                              <StarFilled /> Главное
+                            </span>
+                          ) : (
+                            <button
+                              type="button"
+                              className="car-form__main-btn"
+                              onClick={() => handleSetMainImage(image)}
+                              disabled={settingMainSource === image.source}
+                              title="Сделать главным фото"
+                              aria-label="Сделать главным фото"
+                            >
+                              <StarOutlined />
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            className="car-form__existing-del"
+                            onClick={() => deleteImage(image.source)}
+                            disabled={deletingImageSource === image.source}
+                            aria-label="Удалить фото"
+                          >
+                            <DeleteOutlined />
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
               )}
             </>
           )}
         </div>
+
         <div className="car-form__form--footer">
           {carRegisterStep !== 1 && (
             <Button
               className="btn default m"
-              type="primary"
-              onClick={() => setCarRegisterStep(carRegisterStep - 1)}
+              type="default"
+              disabled={isBusy}
+              onClick={() => setCarRegisterStep(1)}
             >
               Назад
             </Button>
           )}
-          <Button className="btn primary m" type="primary" htmlType="submit">
-            {/*{type === 'update' ? 'Обновить' : 'Добавить'}*/}
+          <Button
+            className="btn primary m"
+            type="primary"
+            htmlType="submit"
+            loading={isBusy}
+            disabled={isBusy}
+          >
             {carRegisterStep === 1 && 'Далее'}
-            {carRegisterStep === 2 && 'Сохранить'}
+            {carRegisterStep === 2 && (
+              uploadingImages
+                ? (uploadProgressText || 'Загрузка...')
+                : (fileList.length ? `Загрузить (${fileList.length})` : 'Готово')
+            )}
           </Button>
         </div>
       </Form>

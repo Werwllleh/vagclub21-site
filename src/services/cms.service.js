@@ -56,6 +56,18 @@ class CmsService {
     return axiosCmsClassic.get(`/partner/labels`)
   }
 
+  async fetchBlogCategories() {
+    return axiosCmsClassic.get(`/blog_categories/c`)
+  }
+
+  async fetchBlogPosts(params = {}) {
+    return axiosCmsClassic.get(`/blog_posts/list`, { params })
+  }
+
+  async fetchBlogPost(slug) {
+    return axiosCmsClassic.get(`/blog_posts/i/${encodeURIComponent(slug)}`)
+  }
+
   async uploadPartnerMedia(uploadFile) {
     const file =
       uploadFile?.originFileObj instanceof File

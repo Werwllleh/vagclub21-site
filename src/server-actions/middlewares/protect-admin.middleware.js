@@ -1,13 +1,20 @@
-import {getTokensFromRequest} from '@/server-actions/utils/get-tokens-from-request'
+import {applySessionCookies, getTokensFromRequest} from '@/server-actions/utils/get-tokens-from-request'
 import {jwtVerifyServer} from '@/server-actions/utils/jwt-verify'
 import {nextRedirect} from '@/server-actions/utils/next-redirect'
 import {NextResponse} from "next/server";
 import {PUBLIC_PAGES} from "@/config/pages/public.config";
 import {getUserData} from "@/server-actions/utils/get-user-data";
-import {hasAdminAccess, isSuperadmin} from "@/config/roles";
+import {hasAdminAccess, isFullAdmin} from "@/config/roles";
 import {PROTECTED_PAGES} from "@/config/pages/protected.config";
 
-// Пропускает в /admin только пользователей с ролью ADMIN/SUPERADMIN.
+// Разделы, доступные только ADMIN и SUPERADMIN (не контент-менеджеру).
+const FULL_ADMIN_ONLY_PREFIXES = [
+  `${PROTECTED_PAGES.ADMIN}/users`,
+  `${PROTECTED_PAGES.ADMIN}/partners`,
+  `${PROTECTED_PAGES.ADMIN}/settings`,
+];
+
+// Пропускает в /admin только пользователей с ролью CONTENT_MANAGER / ADMIN / SUPERADMIN.
 // Аноним/без профиля → /login; авторизован без прав → на главную.
 export async function protectAdminPages(request) {
   try {
@@ -32,15 +39,25 @@ export async function protectAdminPages(request) {
       return nextRedirect('/', request.url);
     }
 
-    // Назначение ролей — только для супер-администратора
+    const pathname = request.nextUrl.pathname;
+
+    // Старый маршрут /admin/roles перенаправляем на /admin/users
+    if (pathname.startsWith(`${PROTECTED_PAGES.ADMIN}/roles`)) {
+      return nextRedirect(
+        isFullAdmin(userData.roles) ? `${PROTECTED_PAGES.ADMIN}/users` : PROTECTED_PAGES.ADMIN,
+        request.url,
+      );
+    }
+
+    // Разграничение прав: контент-менеджер не имеет доступа к пользователям, партнёрам и настройкам
     if (
-      request.nextUrl.pathname.startsWith(`${PROTECTED_PAGES.ADMIN}/roles`) &&
-      !isSuperadmin(userData.roles)
+      FULL_ADMIN_ONLY_PREFIXES.some((prefix) => pathname.startsWith(prefix)) &&
+      !isFullAdmin(userData.roles)
     ) {
       return nextRedirect(PROTECTED_PAGES.ADMIN, request.url);
     }
 
-    return NextResponse.next();
+    return applySessionCookies(NextResponse.next(), request, tokens);
   } catch (error) {
     console.error('Error in protectAdminPages:', error.message);
     return nextRedirect(PUBLIC_PAGES.LOGIN, request.url);

@@ -1,42 +1,54 @@
 "use client";
-import React, {useState} from 'react';
+import React, {useEffect, useState} from 'react';
 import {Button, Form, Input} from "antd";
 import UserService from "@/services/user.service";
 import toast from "react-hot-toast";
+import {useQueryClient} from "@tanstack/react-query";
 
 const UserForm = ({initialValues, type, setStep}) => {
 
   const [form] = Form.useForm();
+  const queryClient = useQueryClient();
 
   const [isSubmittingForm, setIsSubmittingForm] = useState(false);
+
+  useEffect(() => {
+    if (initialValues) {
+      form.setFieldsValue(initialValues);
+    }
+  }, [form, initialValues?.name, initialValues?.instagram]);
 
   const submitForm = async (values) => {
 
     setIsSubmittingForm(true);
 
-    if (type === 'create') {
-      const res = await UserService.createUser(values);
+    try {
+      if (type === 'create') {
+        const res = await UserService.createUser(values);
 
-      if (res.status === 200 || res.status === 409) {
-        setStep(2)
-        form.resetFields()
-        setIsSubmittingForm(false);
-      } else {
-        toast.error(res.data.message)
-        setIsSubmittingForm(false);
+        if (res.status === 200 || res.status === 409) {
+          await queryClient.invalidateQueries({queryKey: ['user']});
+          setStep(2);
+          form.resetFields();
+        } else {
+          toast.error(res.data?.message || 'Ошибка при создании пользователя');
+        }
       }
-    }
 
-    if (type === 'update') {
-      const res = await UserService.updateUser(values);
+      if (type === 'update') {
+        const res = await UserService.updateUser(values);
 
-      if (res.status === 200 || res.status === 409) {
-        setIsSubmittingForm(false);
-        toast.success(res.data.message)
-      } else {
-        setIsSubmittingForm(false);
-        toast.error(res.data.message)
+        if (res.status === 200 || res.status === 409) {
+          await queryClient.invalidateQueries({queryKey: ['user']});
+          toast.success(res.data?.message || 'Данные обновлены');
+        } else {
+          toast.error(res.data?.message || 'Ошибка при обновлении данных');
+        }
       }
+    } catch (err) {
+      toast.error(err?.response?.data?.message || err?.message || 'Ошибка запроса');
+    } finally {
+      setIsSubmittingForm(false);
     }
 
   }

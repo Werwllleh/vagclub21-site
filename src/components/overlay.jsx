@@ -18,9 +18,7 @@ const OverlayContainer =  styled.div `
       $active ? 'visible' : 'hidden'
     )};
     background: rgba(237, 237, 237, 0.7);
-    backdrop-filter: blur(.5rem);
     transition: opacity ${customTheme.transition.small},
-    backdrop-filter ${customTheme.transition.small},
     visibility ${customTheme.transition.small};
 `
 

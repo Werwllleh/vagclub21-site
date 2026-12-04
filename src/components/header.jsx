@@ -19,7 +19,7 @@ const HeaderContainer = styled.header`
     right: 0;
     margin-inline: auto;
     transform: ${({$headerIsVisible}) => ($headerIsVisible ? 'translateY(1rem)' : 'translateY(calc(-100% - 2rem))')};
-    max-width: 95%;
+    max-width: min(95%, 172rem);
     opacity: ${({$headerIsVisible}) => ($headerIsVisible ? 1 : 0)};
     visibility: ${({$headerIsVisible}) => ($headerIsVisible ? 'visible' : 'hidden')};
     width: 100%;
@@ -108,6 +108,7 @@ const Header = () => {
   const [mounted, setMounted] = useState(false)
   const [headerIsVisible, setHeaderIsVisible] = useState(false);
 
+  const headerRef = useRef(null);
   const mobileMenu = useRef(null);
 
   const mobileMenuInnerRef = useRef(null)
@@ -166,6 +167,30 @@ const Header = () => {
   }, [mobileMenuActive])
 
   useEffect(() => {
+    if (!mobileMenuActive) return;
+
+    const handlePointerDown = (event) => {
+      if (headerRef.current && !headerRef.current.contains(event.target)) {
+        setMobileMenuActive(false);
+      }
+    };
+
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        setMobileMenuActive(false);
+      }
+    };
+
+    document.addEventListener('pointerdown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [mobileMenuActive, setMobileMenuActive]);
+
+  useEffect(() => {
     const handleResize = () => {
       if (window.innerWidth > 768) {
         setMobileMenuActive(false)
@@ -181,6 +206,7 @@ const Header = () => {
 
   return (
     <HeaderContainer
+      ref={headerRef}
       $mounted={mounted}
       $headerIsVisible={headerIsVisible}
     >

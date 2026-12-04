@@ -1,0 +1,305 @@
+'use client';
+
+import { useState } from 'react';
+import styled from 'styled-components';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import dayjs from 'dayjs';
+import 'dayjs/locale/ru';
+import { RichText } from '@payloadcms/richtext-lexical/react';
+import {
+  CalendarOutlined,
+  CheckCircleOutlined,
+  ClockCircleOutlined,
+  EditOutlined,
+  EyeOutlined,
+} from '@ant-design/icons';
+import toast from 'react-hot-toast';
+import AnimateSection from '@/components/blocks/animate-section';
+import Container from '@/components/container';
+import BackButton from '@/components/back-button';
+import { customTheme } from '@/styles/theme';
+import { CMS_URL } from '@/constants';
+const PUBLIC_CMS_URL = process.env.NEXT_PUBLIC_URL_CMS || CMS_URL || '';
+import AdminCmsService from '@/services/admin-cms.service';
+
+dayjs.locale('ru');
+
+const PreviewBanner = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 1.2rem;
+  padding: 1.6rem 2rem;
+  margin-bottom: 2.4rem;
+  border-radius: ${customTheme.radius.r15};
+  background-color: #fff6e6;
+  border: 1px solid rgba(235, 105, 0, 0.35);
+  color: ${customTheme.color.primaryDark};
+
+  @media (min-width: ${customTheme.breakpoint.tablet}) {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+`;
+
+const PreviewInfo = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  font-size: 1.4rem;
+  font-weight: 500;
+
+  .anticon {
+    font-size: 2rem;
+    color: ${customTheme.color.orange};
+    flex-shrink: 0;
+  }
+`;
+
+const PreviewActions = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+`;
+
+const BannerLink = styled(Link)`
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 4rem;
+  padding: 0.7rem 1.4rem;
+  border-radius: ${customTheme.radius.r10};
+  background-color: ${customTheme.color.white};
+  border: 1px solid rgba(24, 34, 50, 0.16);
+  color: ${customTheme.color.primaryDark};
+  font-size: 1.3rem;
+  font-weight: 500;
+`;
+
+const PublishButton = styled.button`
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 4rem;
+  padding: 0.7rem 1.6rem;
+  border-radius: ${customTheme.radius.r10};
+  border: none;
+  background-color: ${customTheme.color.primary};
+  color: ${customTheme.color.white};
+  font-size: 1.3rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+`;
+
+const ArticleWrap = styled.article`
+  max-width: 92rem;
+  margin: 0 auto;
+`;
+
+const TopMeta = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 1.6rem;
+  margin-top: 2rem;
+  margin-bottom: 1.6rem;
+  font-size: 1.3rem;
+  color: ${customTheme.color.grey};
+`;
+
+const CategoryTag = styled(Link)`
+  padding: 0.5rem 1.4rem;
+  border-radius: ${customTheme.radius.r20};
+  background-color: ${customTheme.color.lightBlue};
+  color: ${customTheme.color.primary};
+  font-weight: 600;
+`;
+
+const ArticleTitle = styled.h1`
+  font-family: ${customTheme.font.primary};
+  font-size: clamp(2.4rem, 4.5vw, 4rem);
+  font-weight: 600;
+  color: ${customTheme.color.primaryDark};
+  line-height: 1.25;
+  margin: 0 0 1.6rem;
+`;
+
+const ArticleExcerpt = styled.p`
+  font-size: clamp(1.5rem, 2.2vw, 1.85rem);
+  color: ${customTheme.color.grey};
+  line-height: 1.6;
+  margin: 0 0 2.4rem;
+`;
+
+const CoverWrap = styled.div`
+  width: 100%;
+  border-radius: ${customTheme.radius.r20};
+  overflow: hidden;
+  margin-bottom: 3rem;
+  background-color: ${customTheme.color.lightBlue};
+
+  img {
+    width: 100%;
+    max-height: 56rem;
+    object-fit: cover;
+    display: block;
+  }
+`;
+
+const ContentCard = styled.div`
+  background-color: ${customTheme.color.white};
+  border-radius: ${customTheme.radius.r20};
+  padding: clamp(2rem, 4vw, 4rem);
+  border: 1px solid rgba(24, 34, 50, 0.06);
+  font-size: 1.6rem;
+  line-height: 1.75;
+`;
+
+const GallerySection = styled.div`
+  margin-top: 3rem;
+
+  h2 {
+    font-family: ${customTheme.font.primary};
+    font-size: 2rem;
+    color: ${customTheme.color.primaryDark};
+    margin: 0 0 1.6rem;
+  }
+`;
+
+const GalleryGrid = styled.div`
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.4rem;
+
+  @media (min-width: ${customTheme.breakpoint.mobile}) {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  img {
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    object-fit: cover;
+    border-radius: ${customTheme.radius.r15};
+    display: block;
+  }
+`;
+
+function getMediaSrc(media) {
+  if (!media?.url) return '';
+  if (media.url.startsWith('http://') || media.url.startsWith('https://')) return media.url;
+  return `${PUBLIC_CMS_URL}${media.url}`;
+}
+
+export default function BlogDetail({ post, isPreview = false }) {
+  const router = useRouter();
+  const [publishing, setPublishing] = useState(false);
+  const [status, setStatus] = useState(post?.status || 'published');
+
+  if (!post) return null;
+
+  const coverSrc = getMediaSrc(post.coverImage);
+  const category = typeof post.category === 'object' ? post.category : null;
+  const dateStr = dayjs(post.publishedAt || post.createdAt).format('D MMMM YYYY');
+  const gallery = Array.isArray(post.gallery) ? post.gallery.filter((img) => img?.url) : [];
+
+  const handlePublishNow = async () => {
+    setPublishing(true);
+    try {
+      await AdminCmsService.update('blog_posts', post.id, {
+        status: 'published',
+        publishedAt: post.publishedAt || new Date().toISOString(),
+      });
+      setStatus('published');
+      toast.success('Статья опубликована!');
+      router.replace(`/blog/${post.slug}`);
+      router.refresh();
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Не удалось опубликовать статью');
+    } finally {
+      setPublishing(false);
+    }
+  };
+
+  return (
+    <AnimateSection className="blog-detail ppt ppb">
+      <Container>
+        <ArticleWrap>
+          {(isPreview || status === 'draft') && (
+            <PreviewBanner>
+              <PreviewInfo>
+                <EyeOutlined />
+                <span>
+                  {status === 'draft'
+                    ? 'Режим предпросмотра черновика — статья скрыта от обычных посетителей'
+                    : 'Режим предпросмотра администратора'}
+                </span>
+              </PreviewInfo>
+              <PreviewActions>
+                <BannerLink href={`/admin/blog?edit=${post.id}`}>
+                  <EditOutlined /> Редактировать
+                </BannerLink>
+                {status === 'draft' && (
+                  <PublishButton type="button" onClick={handlePublishNow} disabled={publishing}>
+                    <CheckCircleOutlined /> {publishing ? 'Публикуем...' : 'Опубликовать'}
+                  </PublishButton>
+                )}
+              </PreviewActions>
+            </PreviewBanner>
+          )}
+
+          <BackButton href="/blog" />
+
+          <TopMeta>
+            {category?.title && (
+              <CategoryTag href={`/blog?category=${encodeURIComponent(category.slug)}`}>
+                {category.title}
+              </CategoryTag>
+            )}
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}>
+              <CalendarOutlined /> {dateStr}
+            </span>
+            {post.readingTime ? (
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}>
+                <ClockCircleOutlined /> {post.readingTime} мин чтения
+              </span>
+            ) : null}
+          </TopMeta>
+
+          <ArticleTitle>{post.title}</ArticleTitle>
+          {post.excerpt ? <ArticleExcerpt>{post.excerpt}</ArticleExcerpt> : null}
+
+          {coverSrc ? (
+            <CoverWrap>
+              <img src={coverSrc} alt={post.coverImage?.alt || post.title} />
+            </CoverWrap>
+          ) : null}
+
+          <ContentCard className="payload-richtext">
+            {post.content?.root ? (
+              <RichText data={post.content} />
+            ) : (
+              <p>Текст статьи пока пуст.</p>
+            )}
+          </ContentCard>
+
+          {gallery.length > 0 && (
+            <GallerySection>
+              <h2>Фотографии</h2>
+              <GalleryGrid>
+                {gallery.map((img) => (
+                  <img key={img.id} src={getMediaSrc(img)} alt={img.alt || post.title} loading="lazy" />
+                ))}
+              </GalleryGrid>
+            </GallerySection>
+          )}
+        </ArticleWrap>
+      </Container>
+    </AnimateSection>
+  );
+}

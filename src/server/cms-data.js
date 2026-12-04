@@ -71,6 +71,41 @@ export async function getCurrentYear() {
   return new Date().getFullYear();
 }
 
+export async function getBlogCategories(revalidate = REVALIDATE_FAST) {
+  return fetchCms('/blog_categories/c', revalidate);
+}
+
+export async function getBlogPosts({ category = '', page = 1, limit = 12 } = {}, revalidate = REVALIDATE_FAST) {
+  const params = new URLSearchParams();
+  if (category && category !== 'all') params.set('category', category);
+  params.set('page', String(page));
+  params.set('limit', String(limit));
+  return fetchCms(`/blog_posts/list?${params.toString()}`, revalidate);
+}
+
+export async function getBlogPostBySlug(slug, revalidate = REVALIDATE_FAST) {
+  return fetchCms(`/blog_posts/i/${encodeURIComponent(slug)}`, revalidate);
+}
+
+export async function getBlogPostForPreview(slug, accessToken) {
+  if (!accessToken) return null;
+  try {
+    const res = await fetch(
+      `${SERVER_API}/admin/cms/collections/blog_posts/${encodeURIComponent(slug)}?by=slug&depth=2`,
+      {
+        headers: {
+          Cookie: `accessToken=${encodeURIComponent(accessToken)}`,
+        },
+        cache: 'no-store',
+      },
+    );
+    if (!res.ok) return null;
+    return res.json();
+  } catch {
+    return null;
+  }
+}
+
 /* === Backend API (server.vagclub21) === */
 
 export async function getCarsList() {

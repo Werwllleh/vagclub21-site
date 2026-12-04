@@ -45,6 +45,7 @@ export const config = {
     '/register',
     '/quest',
     '/profile',
+    '/profile/:path*',
     '/partners',
     '/admin',
     '/admin/:path*'

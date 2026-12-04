@@ -1,4 +1,4 @@
-import {getTokensFromRequest} from '@/server-actions/utils/get-tokens-from-request'
+import {applySessionCookies, getTokensFromRequest} from '@/server-actions/utils/get-tokens-from-request'
 import {jwtVerifyServer} from '@/server-actions/utils/jwt-verify'
 import {nextRedirect} from '@/server-actions/utils/next-redirect'
 import {NextResponse} from "next/server";
@@ -24,12 +24,12 @@ export async function protectAuthPages(request) {
     const user = await getUserData(tokens.accessToken);
 
     // Проверяем, есть ли данные профиля
-    if (!user.user) {
+    if (!user?.user) {
       return nextRedirect(PUBLIC_PAGES.REGISTER, request.url);
     }
 
-    // Разрешаем доступ к защищенной странице
-    return NextResponse.next();
+    // Разрешаем доступ к защищенной странице и синхронизируем куки сессии
+    return applySessionCookies(NextResponse.next(), request, tokens);
   } catch (error) {
     console.error('Error in protectAuthPages:', error.message);
     return nextRedirect(PUBLIC_PAGES.LOGIN, request.url);

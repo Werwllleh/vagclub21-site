@@ -6,6 +6,16 @@ import Cookies from 'js-cookie';
 const SESSION_MARKER = 'auth';
 const cookieDomain = process.env.NEXT_PUBLIC_URL_COOKIE_DOMAIN;
 
+function getCookieDomainOption() {
+  if (typeof window === 'undefined' || !cookieDomain) return {};
+  const normalized = cookieDomain.replace(/^\./, '').toLowerCase();
+  const hostname = window.location.hostname.toLowerCase();
+  if (hostname === normalized || hostname.endsWith(`.${normalized}`)) {
+    return { domain: cookieDomain };
+  }
+  return {};
+}
+
 class AuthTokenService {
   notifyChange() {
     if (typeof window !== 'undefined') {
@@ -19,7 +29,7 @@ class AuthTokenService {
 
   setSession() {
     Cookies.set(SESSION_MARKER, '1', {
-      domain: cookieDomain,
+      ...getCookieDomainOption(),
       sameSite: 'lax',
       expires: 30, // 30 дней для долгой сессии
     });
@@ -27,7 +37,11 @@ class AuthTokenService {
   }
 
   clearSession() {
-    Cookies.remove(SESSION_MARKER, {domain: cookieDomain});
+    const domainOpt = getCookieDomainOption();
+    if (domainOpt.domain) {
+      Cookies.remove(SESSION_MARKER, domainOpt);
+    }
+    Cookies.remove(SESSION_MARKER);
     this.notifyChange();
   }
 }

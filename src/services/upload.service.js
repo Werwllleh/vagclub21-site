@@ -26,7 +26,7 @@ class UploadService {
 
         const response = await instance.post(`/upload`, formData, {
           headers: {
-            "Content-Type": "multipart/form-data",
+            "Content-Type": undefined,
           },
           withCredentials: true,
           onUploadProgress: (event) => {
@@ -55,7 +55,7 @@ class UploadService {
     if (partnerId) formData.append("partnerId", partnerId);
 
     return instance.post(`/upload`, formData, {
-      headers: { "Content-Type": "multipart/form-data" },
+      headers: { "Content-Type": undefined },
       withCredentials: true,
     });
   }
@@ -65,6 +65,14 @@ class UploadService {
       filename: filename,
       type: type
     })
+  }
+
+  async setMainCarImage(carId, { imageId, source } = {}) {
+    return instance.post(`/set-main-car-image`, {
+      carId,
+      imageId,
+      source,
+    });
   }
 }
 

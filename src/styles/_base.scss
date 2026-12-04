@@ -92,10 +92,17 @@ legend {
 }
 
 html {
+  scrollbar-gutter: stable;
 
   &.block {
     overflow-y: hidden;
   }
+}
+
+// Нейтрализация двойной компенсации скроллбара от Ant Design (useScrollLocker инжектирует
+// `html body { width: calc(100% - 17px); }`, хотя `html` уже резервирует место через scrollbar-gutter: stable).
+html:root body {
+  width: 100%;
 }
 
 body, html {
@@ -127,11 +134,15 @@ main {
   width: 100%;
   height: 100%;
   margin: 0 auto;
-  max-width: 147rem;
+  max-width: 172rem;
   padding-inline: 1.5rem;
 
   @include breakpoints.tablet {
     padding-inline: 3rem;
+  }
+
+  @include breakpoints.laptop {
+    padding-inline: 4rem;
   }
 }
 

@@ -9,18 +9,14 @@
   &__grid {
     margin-top: 3rem;
     display: grid;
-    grid-template-columns: 100%;
+    grid-template-columns: 1fr 1fr;
     align-items: stretch;
-    gap: 1rem;
-
-    @include breakpoints.mobile {
-      grid-template-columns: repeat(2, 1fr);
-    }
+    gap: 2rem 1rem;
 
     @include breakpoints.tablet {
-      grid-template-columns: repeat(auto-fill, minmax(30rem, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(33rem, 1fr));
+      gap: 2rem;
     }
-
 
     @include breakpoints.desktop {
       margin-top: 6rem;

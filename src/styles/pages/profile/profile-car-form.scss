@@ -4,8 +4,13 @@
 .profile-car-form {
 
   .ant-modal-container {
-    padding-block: 4rem 3rem;
-    padding-inline: 1.6rem;
+    padding-block: 3.2rem 1.8rem;
+    padding-inline: 1.4rem;
+
+    @include breakpoints.tablet {
+      padding-block: 3.6rem 2.4rem;
+      padding-inline: 2.4rem;
+    }
   }
 
   .ant-form-item-explain-error {

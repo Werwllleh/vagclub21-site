@@ -157,24 +157,33 @@ textarea.ant-input {
 .ant-modal {
 
   .ant-modal-close {
-    top: 5px;
-    inset-inline-end: 5px;
+    top: 0.8rem;
+    inset-inline-end: 0.8rem;
   }
 
   .ant-modal-container {
-    padding: 4rem 2rem 2rem;
+    padding: 3.4rem 1.4rem 1.6rem;
+
+    @include breakpoints.tablet {
+      padding: 3.6rem 2.4rem 2.4rem;
+    }
   }
 }
 
 .custom-modal {
   width: auto;
+  max-width: calc(100vw - 1.6rem);
 
   .ant-modal-close {
-    top: 5px;
-    inset-inline-end: 5px;
+    top: 0.8rem;
+    inset-inline-end: 0.8rem;
   }
   .ant-modal-container {
-    padding-top: 4rem;
+    padding: 3.4rem 1.2rem 1.4rem;
+
+    @include breakpoints.tablet {
+      padding: 3.8rem 2.4rem 2.2rem;
+    }
   }
   .ant-modal-footer {
     margin-top: 0;

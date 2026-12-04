@@ -56,9 +56,10 @@ const AboutContent = () => {
                   <Image
                     src={"/images/about/1.webp"}
                     alt="Встречи клуба"
-                    width={700}
-                    height={500}
-                    sizes="(max-width: 768px) 100vw, 500px"
+                    width={960}
+                    height={680}
+                    quality={90}
+                    sizes="(max-width: 768px) 100vw, 640px"
                     loading="lazy"
                   />
                 </div>
@@ -66,7 +67,7 @@ const AboutContent = () => {
                   <h5>Встречи</h5>
                   <p>Встречи клуба проходят в&nbsp;формате живого общения, участники обсуждают проблемы, решения,
                     делятся
-                    впечатлениями, узнают что-то новое.Встречи клуба&nbsp;&mdash; хорошая возможность познакомиться
+                    впечатлениями, узнают что-то новое. Встречи клуба&nbsp;&mdash; хорошая возможность познакомиться
                     с&nbsp;другими участниками клуба. Встречи проходят каждый месяц, о&nbsp;них мы&nbsp;заранее сообщаем
                     в&nbsp;наших социальных сетях.</p>
                 </div>
@@ -78,9 +79,10 @@ const AboutContent = () => {
                   <Image
                     src={"/images/about/2.webp"}
                     alt="Мероприятия клуба"
-                    width={700}
-                    height={500}
-                    sizes="(max-width: 768px) 100vw, 500px"
+                    width={960}
+                    height={680}
+                    quality={90}
+                    sizes="(max-width: 768px) 100vw, 640px"
                     loading="lazy"
                   />
                 </div>
@@ -89,18 +91,18 @@ const AboutContent = () => {
                   <p></p>
                   <ul>
                     <li>
-                      <p><b>Клубные выезды</b>&nbsp;&mdash; совместные поездки по&nbsp;живописным маршрутам</p>
+                      <p>Клубные выезды&nbsp;&mdash; совместные поездки по&nbsp;живописным маршрутам</p>
                     </li>
                     <li>
-                      <p><b>Технические семинары</b>&nbsp;&mdash; мастер‑классы от&nbsp;профессионалов
+                      <p>Технические семинары&nbsp;&mdash; мастер‑классы от&nbsp;профессионалов
                         по&nbsp;обслуживанию VAG</p>
                     </li>
                     <li>
-                      <p><b>Выставки</b>&nbsp;&mdash; возможность показать свой автомобиль и&nbsp;увидеть лучшие
+                      <p>Выставки&nbsp;&mdash; возможность показать свой автомобиль и&nbsp;увидеть лучшие
                         экземпляры</p>
                     </li>
                     <li>
-                      <p><b>Квесты</b>&nbsp;&mdash; командное прохождение испытаний с&nbsp;денежными призами</p>
+                      <p>Квесты&nbsp;&mdash; командное прохождение испытаний с&nbsp;денежными призами</p>
                     </li>
                   </ul>
                 </div>
@@ -112,9 +114,10 @@ const AboutContent = () => {
                   <Image
                     src={"/images/about/3.webp"}
                     alt="Квесты клуба"
-                    width={700}
-                    height={500}
-                    sizes="(max-width: 768px) 100vw, 500px"
+                    width={960}
+                    height={680}
+                    quality={90}
+                    sizes="(max-width: 768px) 100vw, 640px"
                     loading="lazy"
                   />
                 </div>

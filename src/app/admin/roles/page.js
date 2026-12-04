@@ -1,7 +1,5 @@
-import AdminRoles from "@/components/admin/admin-roles";
+import { redirect } from 'next/navigation';
 
-const AdminRolesPage = () => {
-  return <AdminRoles/>;
-};
-
-export default AdminRolesPage;
+export default function AdminRolesRedirectPage() {
+  redirect('/admin/users');
+}

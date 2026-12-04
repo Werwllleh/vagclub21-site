@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 380" fill="none">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="640" y2="380" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#f4f7fb"/>
+      <stop offset="100%" stop-color="#e8f0fa"/>
+    </linearGradient>
+    <linearGradient id="blueGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0064cc"/>
+      <stop offset="100%" stop-color="#004c9d"/>
+    </linearGradient>
+    <linearGradient id="darkGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#223147"/>
+      <stop offset="100%" stop-color="#182232"/>
+    </linearGradient>
+    <filter id="cardShadow" x="-10%" y="-10%" width="120%" height="130%">
+      <feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#182232" flood-opacity="0.1"/>
+    </filter>
+  </defs>
+
+  <rect width="640" height="380" rx="28" fill="url(#bgGrad)"/>
+
+  <!-- Decorative subtle grid circles -->
+  <circle cx="520" cy="76" r="88" fill="#004c9d" opacity="0.06"/>
+  <circle cx="116" cy="306" r="74" fill="#0064cc" opacity="0.07"/>
+
+  <!-- Editorial Magazine / Article Card -->
+  <g filter="url(#cardShadow)">
+    <rect x="86" y="54" width="290" height="218" rx="20" fill="#ffffff"/>
+    <rect x="108" y="76" width="110" height="24" rx="12" fill="#e8f0fa"/>
+    <rect x="122" y="85" width="82" height="6" rx="3" fill="#004c9d"/>
+
+    <!-- Article photo frame -->
+    <rect x="108" y="114" width="246" height="86" rx="14" fill="url(#blueGrad)"/>
+    <path d="M108 176 L168 144 L218 172 L272 134 L354 178 L354 200 L108 200 Z" fill="#182232" opacity="0.22"/>
+    <circle cx="148" cy="140" r="11" fill="#ffffff" opacity="0.88"/>
+
+    <!-- Text lines -->
+    <rect x="108" y="216" width="204" height="10" rx="5" fill="#182232" opacity="0.85"/>
+    <rect x="108" y="236" width="162" height="8" rx="4" fill="#737373" opacity="0.45"/>
+    <rect x="108" y="252" width="124" height="8" rx="4" fill="#737373" opacity="0.32"/>
+  </g>
+
+  <!-- Floating secondary note card -->
+  <g filter="url(#cardShadow)">
+    <rect x="396" y="72" width="156" height="114" rx="18" fill="#ffffff"/>
+    <circle cx="430" cy="106" r="16" fill="#e8f0fa"/>
+    <path d="M424 106 L429 111 L438 100" stroke="#004c9d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="456" y="96" width="74" height="8" rx="4" fill="#182232" opacity="0.8"/>
+    <rect x="456" y="112" width="52" height="6" rx="3" fill="#737373" opacity="0.4"/>
+    <rect x="416" y="140" width="114" height="7" rx="3.5" fill="#737373" opacity="0.3"/>
+    <rect x="416" y="156" width="88" height="7" rx="3.5" fill="#737373" opacity="0.25"/>
+  </g>
+
+  <!-- Stylized VAG Hatchback Silhouette -->
+  <g transform="translate(274, 206)">
+    <!-- Ground shadow -->
+    <ellipse cx="148" cy="108" rx="132" ry="12" fill="#182232" opacity="0.14"/>
+    <!-- Body -->
+    <path d="M26 78 C28 58 44 46 72 42 L114 18 C134 8 176 8 206 16 L248 40 C268 45 282 56 286 72 L288 86 C288 94 281 98 272 98 L36 98 C28 98 24 91 26 78 Z" fill="url(#darkGrad)"/>
+    <!-- Windows -->
+    <path d="M88 42 L120 22 C136 15 166 15 190 21 L224 42 Z" fill="#e8f0fa" opacity="0.92"/>
+    <line x1="156" y1="18" x2="150" y2="42" stroke="#182232" stroke-width="4"/>
+    <!-- Accent blue stripe -->
+    <path d="M46 66 L264 66" stroke="#0064cc" stroke-width="4.5" stroke-linecap="round"/>
+    <!-- Headlight & taillight -->
+    <rect x="266" y="58" width="16" height="9" rx="4" fill="#ffffff"/>
+    <rect x="30" y="58" width="14" height="9" rx="4" fill="#ff4646"/>
+    <!-- Wheels -->
+    <circle cx="86" cy="96" r="22" fill="#182232" stroke="#ffffff" stroke-width="4"/>
+    <circle cx="86" cy="96" r="9" fill="#004c9d"/>
+    <circle cx="226" cy="96" r="22" fill="#182232" stroke="#ffffff" stroke-width="4"/>
+    <circle cx="226" cy="96" r="9" fill="#004c9d"/>
+  </g>
+</svg>
