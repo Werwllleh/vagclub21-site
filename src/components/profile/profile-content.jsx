@@ -5,7 +5,10 @@ import {useEffect, useRef, useState} from "react";
 import Loader from "@/components/loader";
 import UserForm from "@/components/user-form";
 import CarForm from "@/components/car-form";
-import {PlusOutlined, LogoutOutlined} from "@ant-design/icons";
+import {CameraOutlined, DeleteOutlined, PlusOutlined, LogoutOutlined} from "@ant-design/icons";
+import UploadService from "@/services/upload.service";
+import {compressImageFile} from "@/utils/compressImage";
+import toast from "react-hot-toast";
 import {useQueryClient} from "@tanstack/react-query";
 import authService from "@/services/auth.service";
 import ProfileCarCard from "@/components/profile-car-card";
@@ -66,46 +69,100 @@ const ProfileBody = styled.div`
 `
 
 const ProfileAvatar = styled.div`
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 9rem;
-    height: 9rem;
-    overflow: hidden;
-    margin-top: -4.5rem;
+    width: 9.6rem;
+    height: 9.6rem;
+    margin-top: -4.8rem;
     margin-inline: auto;
-    pointer-events: none;
-    user-select: none;
 
     @media (min-width: ${customTheme.breakpoint.tablet}) {
-        width: 12rem;
-        height: 12rem;
+        width: 12.6rem;
+        height: 12.6rem;
         margin-top: -6.5rem;
     }
 
-    span {
+    & > span {
+        display: flex;
+        align-items: center;
+        justify-content: center;
         width: 100%;
         height: 100%;
         border-radius: 100%;
-        border: .75rem solid ${customTheme.color.white};
+        border: .65rem solid ${customTheme.color.white};
         background-color: ${customTheme.color.white};
+        overflow: hidden;
+        color: ${customTheme.color.white};
+        font-size: 2.8rem;
+        font-weight: 700;
+        box-shadow: 0 6px 20px rgba(24, 34, 50, 0.12);
     }
 
     img {
+        width: 100%;
+        height: 100%;
         border-radius: 100%;
         object-fit: cover;
         object-position: center;
     }
+`
 
-    & .loader {
+const AvatarUploadBtn = styled.label`
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    z-index: 2;
+    width: 3.4rem;
+    height: 3.4rem;
+    border-radius: 50%;
+    background-color: ${customTheme.color.primary};
+    color: ${customTheme.color.white};
+    border: 2.5px solid ${customTheme.color.white};
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+    cursor: pointer;
+    box-shadow: 0 4px 10px rgba(24, 34, 50, 0.22);
+    transition: background-color 0.2s ease, transform 0.2s ease;
 
-        &__text {
-            display: none;
-        }
+    &:hover {
+        background-color: ${customTheme.color.primaryLight};
+        transform: scale(1.06);
+    }
 
-        &__icon {
-                //background-color: ${customTheme.color.white};
-        }
+    input {
+        display: none;
+    }
+`
+
+const AvatarRemoveBtn = styled.button`
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    z-index: 2;
+    width: 3rem;
+    height: 3rem;
+    border-radius: 50%;
+    background-color: rgba(24, 34, 50, 0.82);
+    color: ${customTheme.color.white};
+    border: 2px solid ${customTheme.color.white};
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+
+    &:hover {
+        background-color: #e31e23;
+    }
+
+    &:disabled {
+        opacity: 0.5;
+        cursor: wait;
     }
 `
 
@@ -317,6 +374,45 @@ const ProfileContent = ({activeSection, initialUser = null}) => {
     }
   }, [mounted, selectedSection]);
 
+  const [avatarBusy, setAvatarBusy] = useState(false);
+
+  const handleAvatarChange = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || avatarBusy) return;
+    setAvatarBusy(true);
+    try {
+      const prepared = await compressImageFile(file, { maxSide: 640, quality: 0.9 });
+      const res = await UploadService.uploadFiles('avatar', [prepared]);
+      if (res.status === 200) {
+        await queryClient.refetchQueries({ queryKey: ['user'] });
+        toast.success('Аватар обновлён');
+      } else {
+        toast.error(res.data?.message || 'Не удалось обновить аватар');
+      }
+    } catch (err) {
+      toast.error(err?.response?.data?.message || err?.message || 'Ошибка загрузки аватара');
+    } finally {
+      setAvatarBusy(false);
+    }
+  };
+
+  const handleAvatarRemove = async () => {
+    if (avatarBusy) return;
+    setAvatarBusy(true);
+    try {
+      const res = await UploadService.deleteFile('avatar', 'avatar');
+      if (res.status === 200) {
+        await queryClient.refetchQueries({ queryKey: ['user'] });
+        toast.success('Аватар удалён');
+      }
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Не удалось удалить аватар');
+    } finally {
+      setAvatarBusy(false);
+    }
+  };
+
   if (!mounted) return null;
 
   return (
@@ -340,18 +436,39 @@ const ProfileContent = ({activeSection, initialUser = null}) => {
               <>
                 {user?.userPhoto ? (
                   <span>
-                  <Image
-                    src={user.userPhoto}
-                    alt={"avatar"}
-                    width={120}
-                    height={120}
-                    sizes="120px"
-                  />
-                </span>
+                    <img
+                      src={user.userPhoto}
+                      alt="Аватар пользователя"
+                    />
+                  </span>
                 ) : (
-                  <span style={{backgroundColor: user?.data?.color}}>
-                  {user?.data?.name?.substring(0, 2)?.toUpperCase() || ''}
-                </span>
+                  <span style={{backgroundColor: user?.data?.color || customTheme.color.primary}}>
+                    {user?.data?.name?.substring(0, 2)?.toUpperCase() || ''}
+                  </span>
+                )}
+                {user?.data && (
+                  <>
+                    <AvatarUploadBtn title="Загрузить свой аватар" aria-label="Загрузить свой аватар">
+                      <CameraOutlined />
+                      <input
+                        type="file"
+                        accept="image/*,.heic,.heif"
+                        onChange={handleAvatarChange}
+                        disabled={avatarBusy}
+                      />
+                    </AvatarUploadBtn>
+                    {user?.avatarSource === 'custom' && (
+                      <AvatarRemoveBtn
+                        type="button"
+                        onClick={handleAvatarRemove}
+                        disabled={avatarBusy}
+                        title="Удалить свой аватар"
+                        aria-label="Удалить свой аватар"
+                      >
+                        <DeleteOutlined />
+                      </AvatarRemoveBtn>
+                    )}
+                  </>
                 )}
               </>
             )}

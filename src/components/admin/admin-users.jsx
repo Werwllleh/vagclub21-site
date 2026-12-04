@@ -11,6 +11,7 @@ import {
   EditOutlined,
   LinkOutlined,
   SafetyCertificateOutlined,
+  ShopOutlined,
   StarFilled,
   StarOutlined,
   StopOutlined,
@@ -21,7 +22,9 @@ import toast from 'react-hot-toast';
 import { customTheme } from '@/styles/theme';
 import { API_URL } from '@/constants';
 import AdminService from '@/services/admin.service';
+import AdminCmsService from '@/services/admin-cms.service';
 import UploadService from '@/services/upload.service';
+import { resolveMediaUrl } from './media-picker';
 import { useUser } from '@/hooks/useUser';
 import { isSuperadmin, ROLE_LABELS, ROLES } from '@/config/roles';
 import {
@@ -185,6 +188,47 @@ const UploadCarPhotoLabel = styled.label`
 
 const PAGE_SIZE = 20;
 
+const PUBLIC_SERVER_API = `${process.env.NEXT_PUBLIC_URL_SERVER || ''}/api`;
+
+function resolveUserAvatar(avatar) {
+  if (!avatar) return null;
+  if (/^https?:\/\//i.test(avatar)) return avatar;
+  return `${PUBLIC_SERVER_API}/image/${avatar}`;
+}
+
+const UserAvatarThumb = styled.div`
+  width: 4.2rem;
+  height: 4.2rem;
+  border-radius: 50%;
+  flex-shrink: 0;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: ${({ $bg }) => $bg || '#004c9d'};
+  color: #ffffff;
+  font-size: 1.45rem;
+  font-weight: 700;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+`;
+
+const BindCompanyRow = styled.div`
+  display: flex;
+  gap: 0.8rem;
+  align-items: stretch;
+
+  select {
+    flex: 1;
+    min-width: 0;
+  }
+`;
+
 const PhotoMainBtn = styled.button`
   position: absolute;
   top: 0.5rem;
@@ -255,11 +299,14 @@ export default function AdminUsers() {
     name: '',
     email: '',
     instagram: '',
+    telegramUsername: '',
+    adminNote: '',
     color: '',
     banned: false,
     banReason: '',
     role: ROLES.USER,
   });
+  const [selectedCompanyId, setSelectedCompanyId] = useState('');
 
   const [carModalOpen, setCarModalOpen] = useState(false);
   const [editingCar, setEditingCar] = useState(null);
@@ -278,6 +325,19 @@ export default function AdminUsers() {
     queryFn: () => AdminService.getUsers(search.trim() || undefined),
     staleTime: 30_000,
   });
+
+  const { data: partnersListData } = useQuery({
+    queryKey: ['admin-cms-partners-all-for-bind'],
+    queryFn: () => AdminCmsService.list('partner', { limit: 200, depth: 1, sort: 'title' }),
+    staleTime: 60_000,
+  });
+
+  const allPartners = partnersListData?.docs || [];
+  const partnersById = useMemo(() => {
+    const map = new Map();
+    for (const p of allPartners) map.set(Number(p.id), p);
+    return map;
+  }, [allPartners]);
 
   const allUsers = data?.data?.users || [];
 
@@ -302,10 +362,13 @@ export default function AdminUsers() {
 
   const openEdit = (user) => {
     setEditingUser(user);
+    setSelectedCompanyId('');
     setForm({
       name: user.name || '',
       email: user.email || '',
       instagram: user.instagram || '',
+      telegramUsername: user.telegramUsername || '',
+      adminNote: user.adminNote || '',
       color: user.color || '',
       banned: Boolean(user.banned),
       banReason: user.banReason || '',
@@ -313,6 +376,37 @@ export default function AdminUsers() {
     });
     setDrawerOpen(true);
   };
+
+  const attachCompanyMutation = useMutation({
+    mutationFn: ({ chatId, companyId }) => AdminService.attachCompany(chatId, Number(companyId)),
+    onSuccess: (_, { companyId }) => {
+      const cid = Number(companyId);
+      toast.success('Компания привязана');
+      setSelectedCompanyId('');
+      setEditingUser((prev) =>
+        prev
+          ? { ...prev, companies: Array.from(new Set([...(prev.companies || []), cid])) }
+          : prev,
+      );
+      queryClient.invalidateQueries({ queryKey: ['admin-users-manage'] });
+    },
+    onError: (err) => toast.error(err?.response?.data?.error || 'Не удалось привязать компанию'),
+  });
+
+  const detachCompanyMutation = useMutation({
+    mutationFn: ({ chatId, companyId }) => AdminService.detachCompany(chatId, Number(companyId)),
+    onSuccess: (_, { companyId }) => {
+      const cid = Number(companyId);
+      toast.success('Компания отвязана');
+      setEditingUser((prev) =>
+        prev
+          ? { ...prev, companies: (prev.companies || []).filter((id) => Number(id) !== cid) }
+          : prev,
+      );
+      queryClient.invalidateQueries({ queryKey: ['admin-users-manage'] });
+    },
+    onError: (err) => toast.error(err?.response?.data?.error || 'Не удалось отвязать компанию'),
+  });
 
   const openEditCar = (car) => {
     setEditingCar(car);
@@ -333,6 +427,8 @@ export default function AdminUsers() {
         name: form.name,
         email: form.email,
         instagram: form.instagram,
+        telegramUsername: form.telegramUsername,
+        adminNote: form.adminNote,
         color: form.color,
         banned: form.banned,
         banReason: form.banReason,
@@ -503,12 +599,25 @@ export default function AdminUsers() {
             {visibleUsers.map((user) => {
               const isSuper = (user.roles || []).includes(ROLES.SUPERADMIN);
               const primaryRole = getPrimaryRole(user.roles);
+              const avatarUrl = resolveUserAvatar(user.avatar);
               return (
                 <ItemCard key={user.id}>
                   <ItemMain>
+                    <UserAvatarThumb $bg={user.color}>
+                      {avatarUrl ? (
+                        <img src={avatarUrl} alt={user.name || 'Аватар'} />
+                      ) : (
+                        (user.name || 'U').substring(0, 2).toUpperCase()
+                      )}
+                    </UserAvatarThumb>
                     <ItemMeta>
                       <ItemTitle>
                         {user.name || 'Без имени'}{' '}
+                        {user.telegramUsername && (
+                          <span style={{ fontWeight: 500, color: customTheme.color.primary, fontSize: '1.25rem' }}>
+                            @{user.telegramUsername}
+                          </span>
+                        )}{' '}
                         <span style={{ fontWeight: 400, color: customTheme.color.grey, fontSize: '1.25rem' }}>
                           #{user.chatId}
                         </span>
@@ -522,6 +631,7 @@ export default function AdminUsers() {
                         <StatusBadge $tone={primaryRole === ROLES.USER ? 'neutral' : 'info'}>
                           {ROLE_LABELS[primaryRole] || primaryRole}
                         </StatusBadge>
+                        {user.adminNote && <StatusBadge $tone="warning">{user.adminNote}</StatusBadge>}
                         <span><CarOutlined /> Авто: {user.carsCount ?? 0}</span>
                         {user.companies?.length > 0 && <span>Компаний: {user.companies.length}</span>}
                         {user.email && <span>{user.email}</span>}
@@ -615,10 +725,29 @@ export default function AdminUsers() {
 
             <FormGrid $cols={2}>
               <FormField>
+                <FieldLabel>Telegram (@username)</FieldLabel>
+                <TextInput
+                  value={form.telegramUsername}
+                  placeholder="username без @"
+                  onChange={(e) => setForm((f) => ({ ...f, telegramUsername: e.target.value }))}
+                />
+              </FormField>
+              <FormField>
                 <FieldLabel>Instagram</FieldLabel>
                 <TextInput
                   value={form.instagram}
                   onChange={(e) => setForm((f) => ({ ...f, instagram: e.target.value }))}
+                />
+              </FormField>
+            </FormGrid>
+
+            <FormGrid $cols={2}>
+              <FormField>
+                <FieldLabel>Заметка админа (видна только админам)</FieldLabel>
+                <TextInput
+                  value={form.adminNote}
+                  placeholder="Например: Владелец CarMaster 21"
+                  onChange={(e) => setForm((f) => ({ ...f, adminNote: e.target.value }))}
                 />
               </FormField>
               <FormField>
@@ -716,6 +845,79 @@ export default function AdminUsers() {
               ) : (
                 <span style={{ fontSize: '1.3rem', color: customTheme.color.grey }}>Автомобили не добавлены</span>
               )}
+            </CarsSection>
+
+            <CarsSection>
+              <FieldLabel>
+                <ShopOutlined /> Компании пользователя ({editingUser.companies?.length || 0})
+              </FieldLabel>
+              {editingUser.companies?.length > 0 ? (
+                editingUser.companies.map((companyId) => {
+                  const partner = partnersById.get(Number(companyId));
+                  const logoUrl = partner?.logo ? resolveMediaUrl(partner.logo) : null;
+                  return (
+                    <CarRow key={companyId}>
+                      <CarLeft>
+                        {logoUrl ? (
+                          <CarThumb src={logoUrl} alt={partner?.title || 'Компания'} style={{ objectFit: 'contain', background: '#fff', padding: '0.2rem' }} />
+                        ) : null}
+                        <CarInfo>
+                          <Link href={partner?.slug ? `/partner/${partner.slug}` : '/partners'} target="_blank">
+                            {partner?.title || `Компания #${companyId}`} <LinkOutlined />
+                          </Link>
+                          <span>ID #{companyId}{partner?.address ? ` · ${partner.address}` : ''}</span>
+                        </CarInfo>
+                      </CarLeft>
+                      <CarActions>
+                        <Popconfirm
+                          title="Отвязать компанию от пользователя?"
+                          okText="Отвязать"
+                          cancelText="Отмена"
+                          onConfirm={() =>
+                            detachCompanyMutation.mutate({ chatId: editingUser.chatId, companyId })
+                          }
+                        >
+                          <ActionButton type="button" $size="sm" $variant="danger">
+                            Отвязать
+                          </ActionButton>
+                        </Popconfirm>
+                      </CarActions>
+                    </CarRow>
+                  );
+                })
+              ) : (
+                <span style={{ fontSize: '1.3rem', color: customTheme.color.grey }}>Компании не привязаны</span>
+              )}
+
+              <BindCompanyRow>
+                <SelectInput
+                  value={selectedCompanyId}
+                  onChange={(e) => setSelectedCompanyId(e.target.value)}
+                >
+                  <option value="">— Выберите компанию для привязки —</option>
+                  {allPartners
+                    .filter((p) => !(editingUser.companies || []).map(Number).includes(Number(p.id)))
+                    .map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.title} (#{p.id})
+                      </option>
+                    ))}
+                </SelectInput>
+                <ActionButton
+                  type="button"
+                  $size="sm"
+                  $variant="primary"
+                  disabled={!selectedCompanyId || attachCompanyMutation.isPending}
+                  onClick={() =>
+                    attachCompanyMutation.mutate({
+                      chatId: editingUser.chatId,
+                      companyId: selectedCompanyId,
+                    })
+                  }
+                >
+                  <LinkOutlined /> Привязать
+                </ActionButton>
+              </BindCompanyRow>
             </CarsSection>
           </FormGrid>
         )}

@@ -32,7 +32,7 @@ const BannerWrapper = styled.div`
     position: relative;
     min-height: 32rem;
     overflow: hidden;
-    max-width: 100%;
+    max-width: 172rem;
     width: 100%;
     margin-inline: auto;
     border-radius: ${customTheme.radius.r15};

@@ -4,7 +4,7 @@ import {getPartners, getPartnerCategories} from "@/server/cms-data";
 import JsonLd from "@/components/seo/json-ld";
 import {generateBreadcrumbsJsonLd} from "@/lib/schema-org";
 
-const SHOW_DATA_PARTNERS_LIMIT = 8;
+const SHOW_DATA_PARTNERS_LIMIT = 10;
 
 export const metadata = {
   title: PUBLIC_PAGES.PARTNERS.SEO_TITLE,

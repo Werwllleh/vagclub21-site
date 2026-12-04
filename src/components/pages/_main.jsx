@@ -302,7 +302,7 @@ const MainPage = ({
             </div>
             <div className="home-meet__actions">
               <Link href="/meet" className="home-meet__btn home-meet__btn--primary">
-                {meetInfo.isUpcoming ? 'Подробнее и карта' : 'Страница встреч'}
+                {meetInfo.isUpcoming ? 'Подробнее' : 'Страница встреч'}
               </Link>
               <Link
                 href={SOCIAL.TELEGRAM}

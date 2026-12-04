@@ -303,11 +303,12 @@ export const ItemActions = styled.div`
 
 export const FormGrid = styled.div`
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.6rem;
+  min-width: 0;
 
   @media (min-width: ${customTheme.breakpoint.tablet}) {
-    grid-template-columns: ${({ $cols }) => ($cols === 2 ? 'repeat(2, 1fr)' : '1fr')};
+    grid-template-columns: ${({ $cols }) => ($cols === 2 ? 'repeat(2, minmax(0, 1fr))' : 'minmax(0, 1fr)')};
   }
 `;
 
@@ -315,6 +316,7 @@ export const FormField = styled.div`
   display: flex;
   flex-direction: column;
   gap: 0.6rem;
+  min-width: 0;
 `;
 
 export const FieldLabel = styled.label`

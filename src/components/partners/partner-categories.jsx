@@ -23,132 +23,157 @@ export const PCWrapper = styled.div`
     display: flex;
     flex-direction: column;
     height: 100%;
-    gap: 4rem 0;
+    gap: 1.6rem 0;
+`;
+
+const PCHeader = styled.div`
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+`;
+
+const PCHeadingGroup = styled.div`
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+`;
+
+const PCKicker = styled.span`
+    font-family: ${customTheme.font.primary};
+    font-size: 1.15rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #5c6878;
+`;
+
+const PCCountBadge = styled.span`
+    display: inline-flex;
+    align-items: center;
+    padding: 0.25rem 0.75rem;
+    border-radius: 999px;
+    background-color: #eaf2fc;
+    color: ${customTheme.color.primary};
+    font-family: ${customTheme.font.primary};
+    font-size: 1.1rem;
+    font-weight: 600;
+`;
+
+const PCResetLink = styled.button`
+    display: none;
+    font-family: ${customTheme.font.secondary};
+    font-size: 1.35rem;
+    font-weight: 600;
+    color: #c81e2b;
+    padding: 0.45rem 1.1rem;
+    border-radius: 999px;
+    background-color: #fff1f2;
+    border: 1px solid #fecdd3;
+    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+
+    &:hover {
+        background-color: #e31e23;
+        border-color: #e31e23;
+        color: ${customTheme.color.white};
+    }
+
+    @media (min-width: ${customTheme.breakpoint.tablet}) {
+        display: inline-flex;
+        align-items: center;
+    }
 `;
 
 export const PCList = styled.ul`
     display: flex;
     flex-wrap: wrap;
-    gap: 1.6rem;
+    gap: 0.8rem;
 
-    @media (min-width: ${customTheme.breakpoint.mobile}) {
-        gap: 1rem 2rem;
+    @media (min-width: ${customTheme.breakpoint.tablet}) {
+        gap: 0.9rem;
     }
 
     @media (max-width: ${customTheme.breakpoint.tablet}) {
-        max-height: calc(100vh - 18rem);
+        max-height: calc(100dvh - 20rem);
         overflow-y: auto;
+        padding-bottom: 1rem;
     }
 
     &::-webkit-scrollbar {
         display: none;
     }
-
-    li[data-reset] {
-        display: none;
-
-        @media (min-width: ${customTheme.breakpoint.tablet}) {
-            display: block;
-        }
-    }
 `;
 
 const PCItem = styled.button`
-    display: flex;
+    display: inline-flex;
     align-items: center;
     justify-content: center;
     max-width: max-content;
     white-space: nowrap;
-    border-radius: ${customTheme.radius.r7};
-    border-width: 1px;
-    border-style: solid;
-    border-color: ${({$loading}) => (
+    border-radius: 999px;
+    border: 1px solid ${({$active, $loading}) => (
             $loading
                     ? customTheme.color.greyLight
-                    : customTheme.color.primary
+                    : $active
+                            ? customTheme.color.primary
+                            : '#dce5f1'
     )};
-    background-color: ${({$loading}) => (
+    background-color: ${({$active, $loading}) => (
             $loading
                     ? customTheme.color.greyLight
-                    : customTheme.color.white
+                    : $active
+                            ? customTheme.color.primary
+                            : '#f4f7fb'
     )};
-    padding-block: 1rem;
-    padding-inline: 1.4rem;
-    font-size: clamp(1.3rem, 5vw, 1.6rem);
-    color: ${({$loading}) => (
+    padding: 0.85rem 1.4rem;
+    font-family: ${customTheme.font.secondary};
+    font-size: 1.35rem;
+    font-weight: 500;
+    color: ${({$active, $loading}) => (
             $loading
                     ? customTheme.color.grey
-                    : customTheme.color.primaryDark
+                    : $active
+                            ? customTheme.color.white
+                            : customTheme.color.primaryDark
     )};
-    line-height: 1;
+    line-height: 1.15;
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
 
     ${({$active}) => $active && css`
-        background-color: ${customTheme.color.primary};
-        color: ${customTheme.color.white};
-    `}
-    ${({$loading}) => $loading && css`
-        position: relative;
-        overflow: hidden;
-
-        &::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: -100%;
-            width: 100%;
-            height: 100%;
-            background: linear-gradient(
-                    90deg,
-                    transparent,
-                    rgba(255, 255, 255, 0.8),
-                    transparent
-            );
-            animation: shimmer 1.5s infinite;
-        }
-
-        @keyframes shimmer {
-            0% {
-                left: -100%;
-            }
-
-            100% {
-                left: 100%;
-            }
-        }
+        box-shadow: 0 4px 12px rgba(0, 76, 157, 0.22);
     `}
 
     &:hover {
-        @media (min-width: ${customTheme.breakpoint.mobile}) {
-            background-color: ${({$loading}) => (
-                    $loading
-                            ? customTheme.color.greyLight
-                            : customTheme.color.primary
-            )};
-
-            color: ${({$loading}) => (
-                    $loading
-                            ? customTheme.color.grey
-                            : customTheme.color.white
-            )};
+        @media (min-width: ${customTheme.breakpoint.tablet}) {
+            border-color: ${customTheme.color.primary};
+            background-color: ${({$active}) => ($active ? customTheme.color.primaryLight : '#eaf1fb')};
+            color: ${({$active}) => ($active ? customTheme.color.white : customTheme.color.primary)};
         }
     }
 
-
-    @media (min-width: ${customTheme.breakpoint.mobile}) {
-        font-size: clamp(1.4rem, 5vw, 1.6rem);
-        padding-block: 1.2rem;
-        padding-inline: 1.6rem;
+    @media (min-width: ${customTheme.breakpoint.tablet}) {
+        font-size: 1.4rem;
+        padding: 0.85rem 1.5rem;
     }
 
     &[data-reset] {
-        background-color: ${customTheme.color.grey};
-        border-color: ${customTheme.color.grey};
-        color: ${customTheme.color.white};
+        background-color: #fff1f2;
+        border-color: #fecdd3;
+        color: #c81e2b;
+        font-weight: 600;
+
+        &:hover {
+            background-color: #e31e23;
+            border-color: #e31e23;
+            color: ${customTheme.color.white};
+        }
     }
 
     &[data-show] {
         background-color: ${customTheme.color.primary};
+        border-color: ${customTheme.color.primary};
         color: ${customTheme.color.white};
+        font-weight: 600;
     }
 `;
 
@@ -360,6 +385,20 @@ const PartnerCategories = ({closeHandler, initialData = null}) => {
 
   return (
     <PCWrapper>
+      <PCHeader>
+        <PCHeadingGroup>
+          <PCKicker>Категории услуг</PCKicker>
+          {selectedCategories.length > 0 && (
+            <PCCountBadge>Выбрано: {selectedCategories.length}</PCCountBadge>
+          )}
+        </PCHeadingGroup>
+        {filterPartnersActive && (
+          <PCResetLink type="button" onClick={handleClearFilter}>
+            Сбросить фильтры
+          </PCResetLink>
+        )}
+      </PCHeader>
+
       <PCList
         data-lenis-prevent={
           isMobile ? true : undefined
@@ -380,18 +419,6 @@ const PartnerCategories = ({closeHandler, initialData = null}) => {
             </PCItem>
           </li>
         ))}
-
-        {filterPartnersActive && (
-          <li data-reset>
-            <PCItem
-              type="button"
-              data-reset
-              onClick={handleClearFilter}
-            >
-              Сбросить
-            </PCItem>
-          </li>
-        )}
       </PCList>
 
       {filterPartnersActive && (

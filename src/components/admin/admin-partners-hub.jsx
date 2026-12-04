@@ -1,8 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
+import styled from 'styled-components';
 import { Drawer, Modal, Popconfirm, Spin } from 'antd';
 import {
+  CarOutlined,
   CheckCircleOutlined,
   DeleteOutlined,
   EditOutlined,
@@ -10,10 +12,12 @@ import {
   PlusOutlined,
   ShopOutlined,
   TagOutlined,
+  UserOutlined,
 } from '@ant-design/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import AdminCmsService from '@/services/admin-cms.service';
+import AdminService from '@/services/admin.service';
 import AdminPartners from './admin-partners';
 import MediaPicker, { resolveMediaUrl } from './media-picker';
 import {
@@ -50,6 +54,118 @@ import {
 } from './admin-ui';
 
 const DISCOUNTS = ['', '5', '10', '15', '20', '25', '30', '35', '40', '45', '50', '60', '70', '80', '90', '100'];
+
+const PUBLIC_SERVER_API = `${process.env.NEXT_PUBLIC_URL_SERVER || ''}/api`;
+const CYR_TO_LAT = { А: 'A', В: 'B', Е: 'E', К: 'K', М: 'M', Н: 'H', О: 'O', Р: 'P', С: 'C', Т: 'T', У: 'Y', Х: 'X' };
+
+function normalizeSearch(str) {
+  return String(str || '')
+    .toUpperCase()
+    .replace(/[АВЕКМНОРСТУХ]/g, (ch) => CYR_TO_LAT[ch] || ch);
+}
+
+function resolveAvatarUrl(avatar) {
+  if (!avatar) return null;
+  if (/^https?:\/\//i.test(avatar)) return avatar;
+  return `${PUBLIC_SERVER_API}/image/${avatar}`;
+}
+
+const BindList = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  max-height: 52dvh;
+  overflow-y: auto;
+  margin-top: 1.2rem;
+`;
+
+const BindUserRow = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.2rem;
+  padding: 1rem 1.2rem;
+  border-radius: 1rem;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+
+  @media (max-width: 600px) {
+    flex-direction: column;
+    align-items: stretch;
+  }
+`;
+
+const BindUserLeft = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-width: 0;
+`;
+
+const BindAvatar = styled.div`
+  width: 4rem;
+  height: 4rem;
+  border-radius: 50%;
+  flex-shrink: 0;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: ${({ $bg }) => $bg || '#004c9d'};
+  color: #ffffff;
+  font-size: 1.35rem;
+  font-weight: 700;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+`;
+
+const BindUserInfo = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 0;
+
+  strong {
+    font-size: 1.4rem;
+    color: #0f172a;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  span {
+    font-size: 1.2rem;
+    color: #475569;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem;
+  }
+`;
+
+const BindCarMini = styled.div`
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: 0.5rem;
+  background: #ffffff;
+  border: 1px solid #dce5f2;
+  font-size: 1.15rem;
+  color: #182232;
+
+  img {
+    width: 2.6rem;
+    height: 2rem;
+    border-radius: 0.3rem;
+    object-fit: cover;
+  }
+`;
 
 const EMPTY_PARTNER = {
   id: null,
@@ -93,6 +209,81 @@ export default function AdminPartnersHub() {
 
   const [catModalOpen, setCatModalOpen] = useState(false);
   const [catForm, setCatForm] = useState({ id: null, title: '', slug: '' });
+
+  const [bindModalOpen, setBindModalOpen] = useState(false);
+  const [bindingPartner, setBindingPartner] = useState(null);
+  const [bindSearch, setBindSearch] = useState('');
+
+  const { data: usersData, isLoading: usersLoading } = useQuery({
+    queryKey: ['admin-users-for-partner-bind'],
+    queryFn: () => AdminService.getUsers(),
+    staleTime: 30_000,
+  });
+
+  const allUsers = usersData?.data?.users || [];
+
+  const ownersByCompanyId = useMemo(() => {
+    const map = new Map();
+    for (const u of allUsers) {
+      for (const cid of u.companies || []) {
+        const key = Number(cid);
+        if (!map.has(key)) map.set(key, []);
+        map.get(key).push(u);
+      }
+    }
+    return map;
+  }, [allUsers]);
+
+  const filteredBindUsers = useMemo(() => {
+    const q = bindSearch.trim();
+    if (!q) return allUsers.slice(0, 30);
+    const normQ = normalizeSearch(q.replace(/^@+/, ''));
+    return allUsers
+      .filter((u) => {
+        const haystack = [
+          u.name,
+          u.email,
+          u.instagram,
+          u.telegramUsername,
+          u.adminNote,
+          String(u.chatId || ''),
+          ...(u.cars || []).flatMap((c) => [c.brand, c.model, c.number]),
+        ]
+          .filter(Boolean)
+          .join(' ');
+        return normalizeSearch(haystack).includes(normQ);
+      })
+      .slice(0, 40);
+  }, [allUsers, bindSearch]);
+
+  const attachPartnerMutation = useMutation({
+    mutationFn: ({ chatId, companyId }) => AdminService.attachCompany(chatId, Number(companyId)),
+    onSuccess: () => {
+      toast.success('Компания привязана к пользователю');
+      setBindModalOpen(false);
+      setBindingPartner(null);
+      setBindSearch('');
+      queryClient.invalidateQueries({ queryKey: ['admin-users-for-partner-bind'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-users-manage'] });
+    },
+    onError: (err) => toast.error(err?.response?.data?.error || 'Не удалось привязать компанию'),
+  });
+
+  const detachPartnerMutation = useMutation({
+    mutationFn: ({ chatId, companyId }) => AdminService.detachCompany(chatId, Number(companyId)),
+    onSuccess: () => {
+      toast.success('Компания отвязана');
+      queryClient.invalidateQueries({ queryKey: ['admin-users-for-partner-bind'] });
+      queryClient.invalidateQueries({ queryKey: ['admin-users-manage'] });
+    },
+    onError: (err) => toast.error(err?.response?.data?.error || 'Не удалось отвязать компанию'),
+  });
+
+  const openBindModal = (partner) => {
+    setBindingPartner(partner);
+    setBindSearch('');
+    setBindModalOpen(true);
+  };
 
   const { data: categoriesData, isLoading: catsLoading } = useQuery({
     queryKey: ['admin-cms-partner-categories'],
@@ -380,6 +571,18 @@ export default function AdminPartnersHub() {
                             )}
                             {partner.verified && <StatusBadge $tone="info">Проверена</StatusBadge>}
                             {partner.discount && <span>Скидка {partner.discount}%</span>}
+                            {(() => {
+                              const owners = ownersByCompanyId.get(Number(partner.id)) || [];
+                              if (!owners.length) {
+                                return <StatusBadge $tone="neutral">Не привязана</StatusBadge>;
+                              }
+                              return owners.map((owner) => (
+                                <StatusBadge key={owner.chatId} $tone="info">
+                                  <UserOutlined /> {owner.name || `#${owner.chatId}`}
+                                  {owner.telegramUsername ? ` (@${owner.telegramUsername})` : ''}
+                                </StatusBadge>
+                              ));
+                            })()}
                           </ItemSub>
                         </ItemMeta>
                       </ItemMain>
@@ -394,6 +597,38 @@ export default function AdminPartnersHub() {
                             <CheckCircleOutlined /> Одобрить
                           </ActionButton>
                         )}
+                        {(() => {
+                          const owners = ownersByCompanyId.get(Number(partner.id)) || [];
+                          if (!owners.length) {
+                            return (
+                              <ActionButton
+                                type="button"
+                                $size="sm"
+                                $variant="primary"
+                                onClick={() => openBindModal(partner)}
+                              >
+                                <LinkOutlined /> Привязать
+                              </ActionButton>
+                            );
+                          }
+                          return (
+                            <Popconfirm
+                              title={`Отвязать «${partner.title}» от ${owners[0].name || '#' + owners[0].chatId}?`}
+                              okText="Отвязать"
+                              cancelText="Отмена"
+                              onConfirm={() =>
+                                detachPartnerMutation.mutate({
+                                  chatId: owners[0].chatId,
+                                  companyId: partner.id,
+                                })
+                              }
+                            >
+                              <ActionButton type="button" $size="sm">
+                                Отвязать
+                              </ActionButton>
+                            </Popconfirm>
+                          );
+                        })()}
                         <ActionButton type="button" $size="sm" onClick={() => openEditPartner(partner)}>
                           <EditOutlined /> Изменить
                         </ActionButton>
@@ -559,7 +794,7 @@ export default function AdminPartnersHub() {
 
           <FormField>
             <FieldLabel>Категории *</FieldLabel>
-            <FilterRow>
+            <FilterRow style={{ flexWrap: 'wrap', marginInline: 0, paddingInline: 0, overflowX: 'visible' }}>
               {categories.map((cat) => (
                 <FilterPill
                   key={cat.id}
@@ -710,6 +945,85 @@ export default function AdminPartnersHub() {
             />
           </FormField>
         </FormGrid>
+      </Modal>
+
+      <Modal
+        title={bindingPartner ? `Привязать «${bindingPartner.title}» к пользователю` : 'Привязать компанию'}
+        open={bindModalOpen}
+        onCancel={() => {
+          setBindModalOpen(false);
+          setBindingPartner(null);
+        }}
+        footer={false}
+        width={680}
+      >
+        <SearchInput
+          value={bindSearch}
+          onChange={(e) => setBindSearch(e.target.value)}
+          placeholder="Поиск по имени, @telegram, госномеру, авто, заметке или email..."
+          style={{ width: '100%' }}
+        />
+
+        {usersLoading ? (
+          <EmptyState><Spin /></EmptyState>
+        ) : filteredBindUsers.length === 0 ? (
+          <EmptyState>Пользователи не найдены</EmptyState>
+        ) : (
+          <BindList data-lenis-prevent>
+            {filteredBindUsers.map((user) => {
+              const avatarUrl = resolveAvatarUrl(user.avatar);
+              const firstCar = user.cars?.[0];
+              const firstCarImg = firstCar?.images?.[0]?.source;
+              return (
+                <BindUserRow key={user.id}>
+                  <BindUserLeft>
+                    <BindAvatar $bg={user.color}>
+                      {avatarUrl ? (
+                        <img src={avatarUrl} alt={user.name || 'Аватар'} />
+                      ) : (
+                        (user.name || 'U').substring(0, 2).toUpperCase()
+                      )}
+                    </BindAvatar>
+                    <BindUserInfo>
+                      <strong>
+                        {user.name || 'Без имени'}
+                        {user.telegramUsername && (
+                          <span style={{ color: '#004c9d', fontWeight: 500 }}>@{user.telegramUsername}</span>
+                        )}
+                        {user.adminNote && <StatusBadge $tone="warning">{user.adminNote}</StatusBadge>}
+                      </strong>
+                      <span>
+                        {firstCar && (
+                          <BindCarMini>
+                            {firstCarImg && <img src={`${PUBLIC_SERVER_API}/image/${firstCarImg}`} alt="" />}
+                            <CarOutlined />
+                            {firstCar.brand} {firstCar.model} {firstCar.number ? `· ${firstCar.number}` : ''}
+                          </BindCarMini>
+                        )}
+                        {user.email && <span>{user.email}</span>}
+                        <span>#{user.chatId}</span>
+                      </span>
+                    </BindUserInfo>
+                  </BindUserLeft>
+                  <ActionButton
+                    type="button"
+                    $size="sm"
+                    $variant="primary"
+                    disabled={attachPartnerMutation.isPending}
+                    onClick={() =>
+                      attachPartnerMutation.mutate({
+                        chatId: user.chatId,
+                        companyId: bindingPartner.id,
+                      })
+                    }
+                  >
+                    <LinkOutlined /> Привязать
+                  </ActionButton>
+                </BindUserRow>
+              );
+            })}
+          </BindList>
+        )}
       </Modal>
     </div>
   );

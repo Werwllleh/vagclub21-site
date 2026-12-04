@@ -36,25 +36,34 @@ const PartnersGrid = styled.div`
 `
 
 const PartnersCategoriesButton = styled.button`
-    display: flex;
+    display: inline-flex;
     align-items: center;
     justify-content: center;
     max-width: max-content;
-    gap: 0 .7rem;
-    font-size: 1.6rem;
+    gap: 0.8rem;
+    font-family: ${customTheme.font.secondary};
+    font-size: 1.45rem;
+    font-weight: 600;
     line-height: 1;
-    border-radius: ${customTheme.radius.r7};
-    padding-block: .2rem;
-    padding-inline: 1rem;
+    border-radius: 999px;
+    padding: 0.9rem 1.6rem;
+    color: ${customTheme.color.primaryDark};
     background-color: ${customTheme.color.white};
-    border: 1px solid ${customTheme.color.primary};
+    border: 1px solid #d5dfec;
+    box-shadow: 0 4px 12px rgba(24, 34, 50, 0.06);
+    transition: border-color 0.2s ease, background-color 0.2s ease;
 
-    span {
+    &:hover {
+        border-color: ${customTheme.color.primary};
+        background-color: #f4f7fb;
+    }
+
+    span.icon {
         display: flex;
         align-items: center;
         justify-content: center;
-        width: 3.2rem;
-        height: 3.2rem;
+        width: 2rem;
+        height: 2rem;
 
         svg {
             width: 100%;
@@ -63,17 +72,38 @@ const PartnersCategoriesButton = styled.button`
         }
     }
 
+    span.badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 2.1rem;
+        height: 2.1rem;
+        padding-inline: 0.6rem;
+        border-radius: 999px;
+        background-color: ${customTheme.color.primary};
+        color: ${customTheme.color.white};
+        font-family: ${customTheme.font.primary};
+        font-size: 1.1rem;
+        font-weight: 600;
+    }
+
     @media (min-width: ${customTheme.breakpoint.tablet}) {
         display: none;
     }
 `
 
 const PartnersCategoriesContainer = styled.div`
+    @media (min-width: ${customTheme.breakpoint.tablet}) {
+        background-color: ${customTheme.color.white};
+        border: 1px solid #e4eaf2;
+        border-radius: 1.4rem;
+        padding: 1.8rem 2.2rem;
+        box-shadow: 0 6px 20px rgba(24, 34, 50, 0.04);
+    }
 
     @media (max-width: ${customTheme.breakpoint.tablet}) {
         position: fixed;
-        padding-block: 7rem;
-        padding-inline: 1.5rem;
+        padding: 6.4rem 1.6rem 2rem;
         width: 100%;
         height: 100%;
         inset: 0;
@@ -88,17 +118,21 @@ const PartnersCategoriesContainer = styled.div`
 
 const PartnersCategoriesContainerClose = styled.button`
     position: absolute;
-    top: 1.5rem;
-    right: 1rem;
+    top: 1.6rem;
+    right: 1.4rem;
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 3rem;
-    height: 3rem;
+    width: 3.6rem;
+    height: 3.6rem;
+    border-radius: 50%;
+    background-color: #f4f7fb;
+    border: 1px solid #dfe7f2;
+    color: ${customTheme.color.primaryDark};
 
     svg {
-        width: 100%;
-        height: 100%;
+        width: 1.8rem;
+        height: 1.8rem;
     }
 
     @media (min-width: ${customTheme.breakpoint.tablet}) {
@@ -108,8 +142,6 @@ const PartnersCategoriesContainerClose = styled.button`
 
 const PartnerCategoriesTagsContainer = styled.div`
     height: 100%;
-    margin-inline: -1.5rem;
-    padding-inline: 1.5rem;
 `
 
 
@@ -177,7 +209,7 @@ const PartnersBanner = styled.div`
     margin-top: clamp(4rem, 5vw, 7rem);
 `
 
-const SHOW_DATA_PARTNERS_LIMIT = 8
+const SHOW_DATA_PARTNERS_LIMIT = 10
 
 const PartnersContent = ({initialPartners = null, initialPage = 1, initialCategories = null}) => {
 
@@ -227,12 +259,16 @@ const PartnersContent = ({initialPartners = null, initialPage = 1, initialCatego
         <H1>Партнеры клуба</H1>
         <PartnersGrid>
           <PartnersCategoriesButton
+            type="button"
             onClick={() => setIsFiltersActive(true)}
           >
-              <span>
-                <SvgIcon name="filters"/>
-              </span>
-            Фильтр
+            <span className="icon">
+              <SvgIcon name="filters"/>
+            </span>
+            Фильтры
+            {filterPartnersActive && searchParams.getAll('category').length > 0 && (
+              <span className="badge">{searchParams.getAll('category').length}</span>
+            )}
           </PartnersCategoriesButton>
           <PartnersCategoriesContainer $active={isFiltersActive}>
             <PartnersCategoriesContainerClose
@@ -299,7 +335,9 @@ const PartnersContent = ({initialPartners = null, initialPage = 1, initialCatego
         </PartnersGrid>
       </Container>
       <PartnersBanner>
-        <PartnerBanner/>
+        <Container>
+          <PartnerBanner/>
+        </Container>
       </PartnersBanner>
     </PartnersWrap>
   );
