@@ -379,7 +379,7 @@ const PartnerCategories = ({closeHandler, initialData = null}) => {
     setFilterPartnersLoading,
   ]);
 
-  if (isLoading || !isMounted) {
+  if (isLoading) {
     return <Loading/>;
   }
 
@@ -401,10 +401,10 @@ const PartnerCategories = ({closeHandler, initialData = null}) => {
 
       <PCList
         data-lenis-prevent={
-          isMobile ? true : undefined
+          isMounted && isMobile ? true : undefined
         }
       >
-        {partnerCategories.map((category) => (
+        {(partnerCategories || []).map((category) => (
           <li key={category.id}>
             <PCItem
               type="button"

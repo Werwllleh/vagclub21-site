@@ -249,9 +249,10 @@ const PartnersContent = ({initialPartners = null, initialPage = 1, initialCatego
 
   const {filterPartnersActive, filteredPartners, filterPartnersLoading} = usePartnersStore();
 
-  if (isLoading) {
-    return <Loading/>;
-  }
+  const activeCategoryCount = useMemo(() => {
+    const raw = searchParams.get('categories');
+    return raw ? raw.split(',').filter(Boolean).length : 0;
+  }, [searchParams]);
 
   return (
     <PartnersWrap className="page ppt ppb">
@@ -266,8 +267,8 @@ const PartnersContent = ({initialPartners = null, initialPage = 1, initialCatego
               <SvgIcon name="filters"/>
             </span>
             Фильтры
-            {filterPartnersActive && searchParams.getAll('category').length > 0 && (
-              <span className="badge">{searchParams.getAll('category').length}</span>
+            {activeCategoryCount > 0 && (
+              <span className="badge">{activeCategoryCount}</span>
             )}
           </PartnersCategoriesButton>
           <PartnersCategoriesContainer $active={isFiltersActive}>
@@ -306,7 +307,7 @@ const PartnersContent = ({initialPartners = null, initialPage = 1, initialCatego
                     </PartnersEmpty>
                   )
                 ) : (
-                  partnerData?.partners?.length && (
+                  partnerData?.partners?.length > 0 && (
                     <>
                       <ul>
                         {partnerData.partners.map((partner) => {

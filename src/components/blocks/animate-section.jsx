@@ -7,13 +7,10 @@ const AnimateSection = ({className, children, initial = {opacity: 0}, whileInVie
       className={className}
       initial={{
         opacity: 0,
-        // y: 40
       }}
       whileInView={{opacity: 1, y: 0}}
-      // initial={initial}
-      // whileInView={whileInView}
-      viewport={{once: true, amount: 0.15}}
-      transition={{duration: 0.85, ease: "easeInOut"}}
+      viewport={{once: true, amount: "some"}}
+      transition={{duration: 0.35, ease: "easeOut"}}
     >
       {children}
     </motion.section>
