@@ -1,20 +1,7 @@
-'use client'
-import {motion} from "motion/react";
+'use client';
 
-const AnimateSection = ({className, children, initial = {opacity: 0}, whileInView = {opacity: 1}}) => {
-  return (
-    <motion.section
-      className={className}
-      initial={{
-        opacity: 0,
-      }}
-      whileInView={{opacity: 1, y: 0}}
-      viewport={{once: true, amount: "some"}}
-      transition={{duration: 0.35, ease: "easeOut"}}
-    >
-      {children}
-    </motion.section>
-  );
+const AnimateSection = ({ className, children }) => {
+  return <section className={className}>{children}</section>;
 };
 
 export default AnimateSection;

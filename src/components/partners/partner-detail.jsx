@@ -264,7 +264,7 @@ const PartnerContacts = styled.div`
     padding-inline: 2rem;
     background-color: ${customTheme.color.white};
 
-    & > h3 {
+    & > h2 {
         font-size: clamp(1.5rem, 5vw, 2rem);
         font-weight: 500;
     }
@@ -284,7 +284,7 @@ const PartnerContactsColumn = styled.div`
     flex-direction: column;
     gap: 1.6rem;
 
-    & > h4 {
+    & > h3 {
         font-size: 1.3rem;
         color: ${customTheme.color.black};
         opacity: .8;
@@ -534,7 +534,13 @@ const PartnerDetail = ({partnerData}) => {
             >
               {partnerData.gallery.map((slide, index) => (
                 <SwiperSlide key={slide?.id}>
-                  <Image loading={index === 0 ? "eager" : "lazy"} src={slide?.url} alt={slide?.alt} width={1920} height={500} />
+                  <Image
+                    loading={index === 0 ? "eager" : "lazy"}
+                    src={slide?.url}
+                    alt={slide?.alt || `${partnerData?.title || 'Партнёр VAGClub21'} — фото ${index + 1}`}
+                    width={1920}
+                    height={500}
+                  />
                 </SwiperSlide>
               ))}
             </Swiper>
@@ -573,7 +579,7 @@ const PartnerDetail = ({partnerData}) => {
               {partnerData?.address && (
                 <PartnerInfoAddress>
                   {partnerData?.contacts?.yandexMaps ? (
-                    <Link href={partnerData?.contacts?.yandexMaps} target={"_blank"}>
+                    <Link href={partnerData?.contacts?.yandexMaps} target="_blank" rel="noopener noreferrer">
                       | {partnerData.address}
                     </Link>) : (
                     <p>
@@ -586,11 +592,11 @@ const PartnerDetail = ({partnerData}) => {
           <PartnerFooter>
             {partnerData?.contacts && (
               <PartnerContacts>
-                <h3>Контакты</h3>
+                <h2>Контакты</h2>
                 <PartnerContactsColumns>
                   {!!partnerData.contacts?.phones?.length && (
                     <PartnerContactsColumn>
-                      <h4>Позвонить</h4>
+                      <h3>Позвонить</h3>
                       <ul>
                         {partnerData.contacts.phones.map((phone) => (
                           <li key={phone.id}>
@@ -607,11 +613,11 @@ const PartnerDetail = ({partnerData}) => {
                   )}
                   {(partnerData.contacts?.telegram || partnerData.contacts?.instagram || partnerData.contacts?.max || partnerData.contacts?.vk || partnerData.contacts?.avito || partnerData.contacts?.site) && (
                     <PartnerContactsColumn className="socials">
-                      <h4>Всегда на связи</h4>
+                      <h3>Всегда на связи</h3>
                       <ul>
                         {partnerData.contacts?.telegram && (
                           <li>
-                            <Link href={partnerData.contacts.telegram} target={`_blank`}>
+                            <Link href={partnerData.contacts.telegram} target="_blank" rel="noopener noreferrer" aria-label={`Telegram ${partnerData.title || ''}`.trim()}>
                             <span>
                               <SvgIcon name="telegram"/>
                             </span>
@@ -620,7 +626,7 @@ const PartnerDetail = ({partnerData}) => {
                         )}
                         {partnerData.contacts?.instagram && (
                           <li>
-                            <Link href={partnerData.contacts.instagram} target={`_blank`}>
+                            <Link href={partnerData.contacts.instagram} target="_blank" rel="noopener noreferrer" aria-label={`Instagram ${partnerData.title || ''}`.trim()}>
                             <span>
                               <SvgIcon name="instagram"/>
                             </span>
@@ -629,7 +635,7 @@ const PartnerDetail = ({partnerData}) => {
                         )}
                         {partnerData.contacts?.vk && (
                           <li>
-                            <Link href={partnerData.contacts.vk} target={`_blank`}>
+                            <Link href={partnerData.contacts.vk} target="_blank" rel="noopener noreferrer" aria-label={`ВКонтакте ${partnerData.title || ''}`.trim()}>
                             <span>
                               <SvgIcon name="vk"/>
                             </span>
@@ -638,7 +644,7 @@ const PartnerDetail = ({partnerData}) => {
                         )}
                         {partnerData.contacts?.max && (
                           <li>
-                            <Link href={partnerData.contacts.max} target={`_blank`}>
+                            <Link href={partnerData.contacts.max} target="_blank" rel="noopener noreferrer" aria-label={`MAX ${partnerData.title || ''}`.trim()}>
                             <span>
                               <SvgIcon name="max_messenger"/>
                             </span>
@@ -647,7 +653,7 @@ const PartnerDetail = ({partnerData}) => {
                         )}
                         {partnerData.contacts?.avito && (
                           <li>
-                            <Link href={partnerData.contacts.avito} target={`_blank`}>
+                            <Link href={partnerData.contacts.avito} target="_blank" rel="noopener noreferrer" aria-label={`Авито ${partnerData.title || ''}`.trim()}>
                             <span>
                               <SvgIcon name="avito"/>
                             </span>
@@ -656,7 +662,7 @@ const PartnerDetail = ({partnerData}) => {
                         )}
                         {partnerData.contacts?.site && (
                           <li>
-                            <Link href={partnerData.contacts.site} target={`_blank`}>
+                            <Link href={partnerData.contacts.site} target="_blank" rel="noopener noreferrer" aria-label={`Сайт ${partnerData.title || ''}`.trim()}>
                             <span>
                               <SvgIcon name="site"/>
                             </span>
@@ -668,7 +674,7 @@ const PartnerDetail = ({partnerData}) => {
                   )}
                   {!!partnerData.contacts?.emails?.length && (
                     <PartnerContactsColumn>
-                      <h4>Написать на почту</h4>
+                      <h3>Написать на почту</h3>
                       <ul>
                         {partnerData.contacts.emails.map((email) => (
                           <li key={email.id}>

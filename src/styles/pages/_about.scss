@@ -7,7 +7,6 @@
   &__title {}
 
   &__description {
-    opacity: 0;
     margin-top: 3rem;
     max-width: 90%;
 
@@ -136,7 +135,7 @@
         padding-block: 5rem;
       }
 
-      h5 {
+      h2 {
         font-weight: 500;
         font-size: 2rem;
         line-height: 1.25;
@@ -151,7 +150,8 @@
         }
       }
 
-      h5 + p {
+      h2 + p,
+      h2 + ul {
         margin-top: 1.2rem;
 
         @include breakpoints.tablet {

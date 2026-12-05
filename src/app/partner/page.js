@@ -1,7 +1,7 @@
-import {redirect} from "next/navigation";
+import { permanentRedirect } from 'next/navigation';
 
 const Page = () => {
-  redirect('/partners');
+  permanentRedirect('/partners');
 };
 
 export default Page;

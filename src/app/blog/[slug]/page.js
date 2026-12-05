@@ -1,6 +1,6 @@
 import { cookies } from 'next/headers';
 import { notFound } from 'next/navigation';
-import { generateBreadcrumbsJsonLd } from '@/lib/schema-org';
+import { generateArticleJsonLd, generateBreadcrumbsJsonLd } from '@/lib/schema-org';
 import JsonLd from '@/components/seo/json-ld';
 import BlogDetail from '@/components/blog/blog-detail';
 import { getBlogPostBySlug, getBlogPostForPreview } from '@/server/cms-data';
@@ -33,18 +33,39 @@ export async function generateMetadata({ params, searchParams }) {
 
   if (!post) {
     return {
-      title: 'Статья не найдена | VAGClub21',
+      title: 'Статья не найдена',
       robots: { index: false, follow: false },
     };
   }
 
-  const title = post.seo?.title || `${post.title} — Блог VAGClub21`;
+  const title = post.seo?.title || `${post.title} — Блог`;
   const description = post.seo?.description || post.excerpt || post.title;
+  const imageUrl =
+    post.coverImage?.url || post.cover?.url || 'https://vagclub21.ru/images/og-main.jpg';
 
   return {
     title,
     description,
     alternates: { canonical: `/blog/${post.slug}` },
+    openGraph: {
+      type: 'article',
+      locale: 'ru_RU',
+      url: `https://vagclub21.ru/blog/${post.slug}`,
+      siteName: 'VAGClub21',
+      title,
+      description,
+      ...(post.publishedAt || post.createdAt
+        ? { publishedTime: post.publishedAt || post.createdAt }
+        : {}),
+      ...(post.updatedAt ? { modifiedTime: post.updatedAt } : {}),
+      images: [{ url: imageUrl, width: 1200, height: 630, alt: post.title }],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title,
+      description,
+      images: [imageUrl],
+    },
     ...(isPreview || post.status === 'draft' ? { robots: { index: false, follow: false } } : {}),
   };
 }
@@ -63,13 +84,16 @@ export default async function BlogDetailPage({ params, searchParams }) {
   return (
     <>
       {!isPreview && post.status === 'published' && (
-        <JsonLd
-          data={generateBreadcrumbsJsonLd([
-            { name: 'Главная', url: '/' },
-            { name: 'Блог', url: '/blog' },
-            { name: post.title, url: `/blog/${post.slug}` },
-          ])}
-        />
+        <>
+          <JsonLd data={generateArticleJsonLd(post)} />
+          <JsonLd
+            data={generateBreadcrumbsJsonLd([
+              { name: 'Главная', url: '/' },
+              { name: 'Блог', url: '/blog' },
+              { name: post.title, url: `/blog/${post.slug}` },
+            ])}
+          />
+        </>
       )}
       <BlogDetail post={post} isPreview={isPreview} />
     </>

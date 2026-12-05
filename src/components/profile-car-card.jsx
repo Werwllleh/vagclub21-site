@@ -85,6 +85,7 @@ const profileCarCard = ({carId, data}) => {
                         <div className="profile-car-card__image">
                           <Image
                             src={`${API_URL}/image/${image.source}`}
+                            alt={`${data?.brand || ''} ${data?.model || ''}`.trim() || 'Автомобиль участника'}
                           />
                           <img
                             loading="lazy"
@@ -122,6 +123,7 @@ const profileCarCard = ({carId, data}) => {
                 onClick={() => openUpdateCarModal(1)}
                 className="style-btn"
                 size="small"
+                aria-label="Редактировать автомобиль"
               >
                 <EditOutlined/>
               </Button>
@@ -129,6 +131,7 @@ const profileCarCard = ({carId, data}) => {
                 onClick={openDeleteCarModal}
                 className="style-btn delete"
                 size="small"
+                aria-label="Удалить автомобиль"
               >
                 <DeleteOutlined />
               </Button>

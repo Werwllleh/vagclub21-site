@@ -1,22 +1,22 @@
-"use client"
-import {useEffect, useRef, useState} from 'react'
-import {menuList} from '@/data/content'
-import styled from "styled-components";
-import {customTheme} from "@/styles/theme";
-import {useUiStore} from "@/store/ui.store";
-import Link from "next/link";
-import {useUser} from "@/hooks/useUser";
-import {usePathname} from "next/navigation";
+"use client";
+import { useEffect, useRef, useState } from 'react';
+import { menuList } from '@/data/content';
+import styled from 'styled-components';
+import { customTheme } from '@/styles/theme';
+import { useUiStore } from '@/store/ui.store';
+import Link from 'next/link';
 
-const CLOSE_DELAY = 140
+const CLOSE_DELAY = 140;
 
-const NavMenuContainer = styled.nav``
+const NavMenuContainer = styled.nav``;
+
 const NavMenuList = styled.ul`
     display: flex;
-    align-items: ${({$mobile}) => $mobile ? "flex-start" : "center"};
-    flex-direction: ${({$mobile}) => $mobile ? "column" : "row"};
-    gap: ${({$mobile}) => $mobile ? "0.5rem" : "0"} clamp(1rem, 5vw, 2rem);
-`
+    align-items: center;
+    flex-direction: row;
+    gap: 0 clamp(1rem, 5vw, 2rem);
+`;
+
 const NavMenuItem = styled.li`
     position: relative;
 
@@ -42,91 +42,80 @@ const NavMenuItem = styled.li`
             }
         }
     }
-`
+`;
 
 const NavSubMenu = styled.ul`
-    position: ${({$mobile}) => $mobile ? "relative" : "absolute"};
+    position: absolute;
     top: 100%;
     left: 50%;
     width: 24rem;
     transform: translateX(-50%);
-    background-color: ${({$mobile}) => $mobile ? "transparent" : customTheme.color.white};
-    border: ${({$mobile}) => $mobile ? "none" : "1px solid rgba(24, 34, 50, 0.08)"};
-    box-shadow: ${({$mobile}) => $mobile ? "none" : "0 1.2rem 3rem rgba(24, 34, 50, 0.12)"};
+    background-color: ${customTheme.color.white};
+    border: 1px solid rgba(24, 34, 50, 0.08);
+    box-shadow: 0 1.2rem 3rem rgba(24, 34, 50, 0.12);
     z-index: 6;
     display: flex;
     flex-direction: column;
     gap: .5rem 0;
-    padding-block: ${({$mobile}) => $mobile ? "0" : "1rem"};
+    padding-block: 1rem;
     padding-inline: 1.5rem;
     border-radius: ${customTheme.radius.r15};
     overflow: hidden;
 
-    ${({$isOpen, $mobile}) => {
-        const visible = $mobile || $isOpen
-
-        return `
-          opacity: ${visible ? 1 : 0};
-          visibility: ${visible ? 'visible' : 'hidden'};
-          pointer-events: ${visible ? 'auto' : 'none'};
-        `
-    }}
+    opacity: ${({ $isOpen }) => ($isOpen ? 1 : 0)};
+    visibility: ${({ $isOpen }) => ($isOpen ? 'visible' : 'hidden')};
+    pointer-events: ${({ $isOpen }) => ($isOpen ? 'auto' : 'none')};
 
     transition: visibility ${customTheme.transition.small},
     opacity ${customTheme.transition.small};
-`
+`;
 
-
-const NavMenu = ({mobile, onLinkClick}) => {
-
-  const setOverlayActive = useUiStore((state) => state.setOverlayActive)
-
-  const closeTimerRef = useRef(null)
-
-  const [openKey, setOpenKey] = useState(null)
+const NavMenu = ({ onLinkClick }) => {
+  const setOverlayActive = useUiStore((state) => state.setOverlayActive);
+  const closeTimerRef = useRef(null);
+  const [openKey, setOpenKey] = useState(null);
 
   const clearCloseTimer = () => {
     if (closeTimerRef.current) {
-      clearTimeout(closeTimerRef.current)
-      closeTimerRef.current = null
+      clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
     }
-  }
+  };
 
   const open = (key) => {
-    clearCloseTimer()
-    setOpenKey(key)
-  }
+    clearCloseTimer();
+    setOpenKey(key);
+  };
 
   const scheduleClose = (key) => {
-    clearCloseTimer()
-
+    clearCloseTimer();
     closeTimerRef.current = setTimeout(() => {
-      setOpenKey((current) => (current === key ? null : current))
-    }, CLOSE_DELAY)
-  }
+      setOpenKey((current) => (current === key ? null : current));
+    }, CLOSE_DELAY);
+  };
 
   const closeNow = () => {
-    clearCloseTimer()
-    setOpenKey(null)
-    setOverlayActive(false)
-  }
+    clearCloseTimer();
+    setOpenKey(null);
+    setOverlayActive(false);
+  };
 
   useEffect(() => {
-    setOverlayActive(false)
-  }, [setOverlayActive])
+    setOverlayActive(false);
+  }, [setOverlayActive]);
 
   useEffect(() => {
     return () => {
-      clearCloseTimer()
-    }
-  }, [])
+      clearCloseTimer();
+    };
+  }, []);
 
   return (
-    <NavMenuContainer>
-      <NavMenuList $mobile={mobile}>
+    <NavMenuContainer aria-label="Основная навигация">
+      <NavMenuList>
         {menuList.map((item) => {
-          const hasChildren = Boolean(item.children?.length)
-          const isOpen = openKey === item.key
+          const hasChildren = Boolean(item.children?.length);
+          const isOpen = openKey === item.key;
 
           return (
             <NavMenuItem
@@ -136,19 +125,19 @@ const NavMenu = ({mobile, onLinkClick}) => {
               onFocus={() => hasChildren && open(item.key)}
               onBlur={(e) => {
                 if (!e.currentTarget.contains(e.relatedTarget)) {
-                  hasChildren && scheduleClose(item.key)
+                  hasChildren && scheduleClose(item.key);
                 }
               }}
             >
               {item.path ? (
                 <Link
                   href={item.path}
-                  onClick={() => item.path && onLinkClick()}
+                  onClick={() => item.path && onLinkClick?.()}
                 >
                   {item.label}
                 </Link>
               ) : (
-                <span>
+                <span tabIndex={0}>
                   {item.label}
                 </span>
               )}
@@ -156,39 +145,42 @@ const NavMenu = ({mobile, onLinkClick}) => {
               {hasChildren && (
                 <NavSubMenu
                   $isOpen={isOpen}
-                  $mobile={mobile}
                   role="menu"
                   aria-hidden={!isOpen}
                   onMouseEnter={clearCloseTimer}
                   onMouseLeave={() => scheduleClose(item.key)}
                 >
-                  {item.children.map((subItem) => (
-                    <NavMenuItem
-                      key={subItem.key}
-                      role="none"
-                    >
-                      <Link
-                        href={subItem.path}
-                        role="menuitem"
-                        tabIndex={isOpen ? 0 : -1}
-                        target={subItem.target ?? ""}
-                        onClick={() => {
-                          closeNow()
-                          onLinkClick?.()
-                        }}
+                  {item.children.map((subItem) => {
+                    const isExternal = subItem.target === '_blank';
+                    return (
+                      <NavMenuItem
+                        key={subItem.key}
+                        role="none"
                       >
-                        {subItem.label}
-                      </Link>
-                    </NavMenuItem>
-                  ))}
+                        <Link
+                          href={subItem.path}
+                          role="menuitem"
+                          tabIndex={isOpen ? 0 : -1}
+                          target={subItem.target || undefined}
+                          rel={isExternal ? 'noopener noreferrer' : undefined}
+                          onClick={() => {
+                            closeNow();
+                            onLinkClick?.();
+                          }}
+                        >
+                          {subItem.label}
+                        </Link>
+                      </NavMenuItem>
+                    );
+                  })}
                 </NavSubMenu>
               )}
             </NavMenuItem>
-          )
+          );
         })}
       </NavMenuList>
     </NavMenuContainer>
-  )
-}
+  );
+};
 
-export default NavMenu
+export default NavMenu;

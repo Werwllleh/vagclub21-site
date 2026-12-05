@@ -111,7 +111,7 @@ const TechnicalWork = () => {
           <TWSocials>
             <TWSocialItem
               target="_blank"
-              rel="noopener norefferer"
+              rel="noopener noreferrer"
               href={SOCIAL.TELEGRAM}
               onClick={() => ymReach(YM_METHOD.REACH_GOAL, YM_ACTION.TELEGRAM_GROUP)}
             >
@@ -122,7 +122,7 @@ const TechnicalWork = () => {
             </TWSocialItem>
             <TWSocialItem
               target="_blank"
-              rel="noopener norefferer"
+              rel="noopener noreferrer"
               href={SOCIAL.INSTAGRAM}
               onClick={() => ymReach(YM_METHOD.REACH_GOAL, YM_ACTION.INSTAGRAM)}
             >
@@ -139,7 +139,7 @@ const TechnicalWork = () => {
           width={1600}
           height={864}
           src="/images/not_available.webp"
-          alt="Техниеские работы"
+          alt="Технические работы"
           placeholder="blur"
           blurDataURL={placeholderBlur}
         />

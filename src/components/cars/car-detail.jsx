@@ -322,6 +322,14 @@ const CarTitle = styled.h1`
     color: ${customTheme.color.primaryDark};
 `
 
+const CarTitleDetail = styled.span`
+    font-weight: 500;
+    font-size: 0.62em;
+    color: #5c6878;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+`
+
 const PlateWrap = styled.div`
     display: flex;
     align-items: center;
@@ -676,7 +684,16 @@ const CarDetail = ({carData}) => {
                   <KickerText>{brandFormatted || 'VAG'}</KickerText>
                   {carData?.year && <YearBadge>{carData.year} г.</YearBadge>}
                 </BrandKicker>
-                <CarTitle>{fullName || 'Автомобиль клуба'}</CarTitle>
+                <CarTitle>
+                  {fullName || 'Автомобиль клуба'}
+                  {carData?.number ? (
+                    <CarTitleDetail> · {carData.number}</CarTitleDetail>
+                  ) : carData?.year ? (
+                    <CarTitleDetail> ({carData.year})</CarTitleDetail>
+                  ) : carData?.id ? (
+                    <CarTitleDetail> #{carData.id}</CarTitleDetail>
+                  ) : null}
+                </CarTitle>
               </HeaderBlock>
 
               {plate && (

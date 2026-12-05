@@ -225,6 +225,7 @@ const EmptyBox = styled.div`
   align-items: center;
   gap: 2rem;
 
+  h2,
   h3 {
     font-family: ${customTheme.font.primary};
     font-size: clamp(1.8rem, 3vw, 2.6rem);
@@ -379,7 +380,7 @@ export default function Blog({ initialCategories = [], initialPosts = {}, initia
 
         {loading && posts.length === 0 ? (
           <EmptyBox>
-            <h3>Загружаем статьи...</h3>
+            <h2>Загружаем статьи...</h2>
           </EmptyBox>
         ) : posts.length === 0 ? (
           <EmptyBox>
@@ -389,7 +390,7 @@ export default function Blog({ initialCategories = [], initialPosts = {}, initia
               width={640}
               height={380}
             />
-            <h3>{isCompletelyEmpty || (initialPosts?.totalDocs ?? 0) === 0 ? 'Скоро наполним клубный блог' : 'В этой тематике пока нет публикаций'}</h3>
+            <h2>{isCompletelyEmpty || (initialPosts?.totalDocs ?? 0) === 0 ? 'Скоро наполним клубный блог' : 'В этой тематике пока нет публикаций'}</h2>
             {!isCompletelyEmpty && (initialPosts?.totalDocs ?? 0) > 0 && (
               <p>Выберите другую тематику выше или загляните чуть позже.</p>
             )}

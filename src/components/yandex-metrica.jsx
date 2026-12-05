@@ -51,7 +51,7 @@ const YandexMetrica = () => {
         <div>
           <img
             src={`https://mc.yandex.ru/watch/${Number(process.env.NEXT_PUBLIC_YMETRIKA)}`}
-            style={{position: "absolute", left: "-9999px;"}}
+            style={{position: "absolute", left: "-9999px"}}
             alt=""
           />
         </div>

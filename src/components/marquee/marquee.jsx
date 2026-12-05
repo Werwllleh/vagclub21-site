@@ -5,7 +5,8 @@ import {useMeet} from "@/hooks/useMeet";
 
 import dayjs from "dayjs";
 import {customTheme} from "@/styles/theme";
-import {usePathname, useRouter} from "next/navigation";
+import Link from "next/link";
+import {usePathname} from "next/navigation";
 
 const marqueeAnimate = keyframes`
   from {
@@ -17,7 +18,8 @@ const marqueeAnimate = keyframes`
   }
 `;
 
-const MarqueeContainer = styled.div`
+const MarqueeContainer = styled(Link)`
+    display: block;
     background-color: #b90000;
     position: sticky;
     z-index: 3;
@@ -68,7 +70,6 @@ const Marquee = ({initialMeet = null}) => {
   }, [meetDate, meetTimezone]);
 
   const path = usePathname();
-  const router = useRouter();
   const marqueeRef = useRef(null);
 
   const isVisible = !isLoading && Boolean(meet) && isCurrent && path !== '/meet';
@@ -103,7 +104,13 @@ const Marquee = ({initialMeet = null}) => {
     .format('DD MMMM YYYY HH:mm');
 
   const items = Array.from({ length: 10 }, (_, index) => (
-    <MarqueeItem key={index}>
+    <MarqueeItem key={`a-${index}`} aria-hidden={index > 0 ? 'true' : undefined}>
+      {formattedDate}
+    </MarqueeItem>
+  ));
+
+  const duplicateItems = Array.from({ length: 10 }, (_, index) => (
+    <MarqueeItem key={`b-${index}`} aria-hidden="true">
       {formattedDate}
     </MarqueeItem>
   ));
@@ -111,13 +118,12 @@ const Marquee = ({initialMeet = null}) => {
   return (
     <MarqueeContainer
       ref={marqueeRef}
-      onClick={() => router.push('/meet', {
-        scroll: true
-      })}
+      href="/meet"
+      aria-label={`Ближайшая встреча клуба: ${formattedDate}`}
     >
       <MarqueeTrack>
         {items}
-        {items}
+        {duplicateItems}
       </MarqueeTrack>
     </MarqueeContainer>
   );

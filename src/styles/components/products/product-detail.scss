@@ -30,6 +30,7 @@
       gap: 3.6rem;
     }
 
+    h2,
     h5 {
       font-weight: 600;
       font-size: clamp(1.6rem, 3vw, 2rem);
@@ -362,7 +363,8 @@
     border: 1px solid rgba(24, 34, 50, 0.08);
     box-shadow: 0 0.8rem 2.4rem rgba(24, 34, 50, 0.04);
 
-    h5 {
+    & > h2,
+    & > h5 {
       font-weight: 600;
       font-size: clamp(1.8rem, 3vw, 2.2rem);
       color: variables.$colorPrimaryDark;

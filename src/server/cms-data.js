@@ -108,8 +108,14 @@ export async function getBlogPostForPreview(slug, accessToken) {
 
 /* === Backend API (server.vagclub21) === */
 
-export async function getCarsList() {
-  const res = await fetch(`${SERVER_API}/cars`, {next: {revalidate: REVALIDATE_CONTENT}});
+export async function getCarsList({ page, limit, number } = {}) {
+  const params = new URLSearchParams();
+  if (page != null) params.set('page', String(page));
+  if (limit != null) params.set('limit', String(limit));
+  if (number) params.set('number', String(number));
+  const qs = params.toString();
+  const url = qs ? `${SERVER_API}/cars?${qs}` : `${SERVER_API}/cars`;
+  const res = await fetch(url, {next: {revalidate: REVALIDATE_CONTENT}});
 
   if (!res.ok) {
     throw new Error(`Server request failed: /cars → ${res.status}`);

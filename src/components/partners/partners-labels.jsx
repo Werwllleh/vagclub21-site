@@ -107,13 +107,17 @@ const PartnersLabels = ({initialData = null}) => {
         >
           {duplicatedLabels.map((item, index) => (
             <SwiperSlide key={`${item.id}-${index}`}>
-              <PartnersLabelsItem href={`/partner/${item.slug}`} scroll={true}>
+              <PartnersLabelsItem
+                href={`/partner/${item.slug}`}
+                scroll={true}
+                aria-label={item.title || 'Партнёр VAGClub21'}
+              >
                 {item?.logo?.url && (
                   <Image
                     loading="lazy"
                     unoptimized
                     src={item.logo.url}
-                    alt={item.logo.alt || ''}
+                    alt={item.logo.alt || item.title || 'Партнёр VAGClub21'}
                     width={item.logo.width || 120}
                     height={item.logo.height || 60}
                   />

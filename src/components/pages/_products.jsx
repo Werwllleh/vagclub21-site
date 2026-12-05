@@ -22,7 +22,7 @@ const ProductsPage = ({initialData = null}) => {
             </div>
             {!!data.products.length && (
               <div className="products-all-list">
-                <p className="products-all-list__title h3">Все товары</p>
+                <h2 className="products-all-list__title h3">Все товары</h2>
                 <div className="products-all-list__grid">
                   {data?.products?.map((item) => (
                     <ProductItem key={item.id} info={item}/>

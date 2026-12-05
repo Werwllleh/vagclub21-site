@@ -63,7 +63,7 @@ const CookieInfo = styled.div`
     flex-direction: column;
 `
 
-const CookieTitle = styled.h3`
+const CookieTitle = styled.p`
     font-weight: 500;
     font-size: 1.4rem;
 

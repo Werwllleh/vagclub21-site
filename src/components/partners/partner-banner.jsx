@@ -58,7 +58,7 @@ const BannerInfo = styled.div`
     }
 
 
-    h5 {
+    h2 {
         color: ${customTheme.color.white};
         font-size: clamp(2.2rem, 3vw, 3.2rem);
         font-weight: 600;
@@ -159,7 +159,7 @@ const PartnerBanner = () => {
       <BannerWrapper>
         <Container>
           <BannerInfo>
-            <h5>Присоединяйтесь к&nbsp;партнерам VAGCLUB21</h5>
+            <h2>Присоединяйтесь к&nbsp;партнерам VAGCLUB21</h2>
             <p>Присоединяйтесь к&nbsp;программе партнёрства: размещайте информацию о&nbsp;вашем автосервисе, магазине
               запчастей, автомойке и&nbsp;других услугах, получайте новых клиентов от&nbsp;автовладельцев
               сообщества.</p>

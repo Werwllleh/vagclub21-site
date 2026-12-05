@@ -22,14 +22,19 @@ const ProductList = ({type, initialData = null}) => {
           <AnimateSection>
             <div className="product-list__body">
               <H1>
-                {data.type === PRODUCT_TYPE.STICKERS && 'Наклейки'}
-                {data.type === PRODUCT_TYPE.FLAVOURS && 'Ароматизаторы'}
-                {data.type === PRODUCT_TYPE.MERCH && 'Одежда'}
-                {data.type === PRODUCT_TYPE.FRAMES && 'Номерные рамки'}
+                {data.type === PRODUCT_TYPE.STICKERS
+                  ? 'Наклейки'
+                  : data.type === PRODUCT_TYPE.FLAVOURS
+                    ? 'Ароматизаторы'
+                    : data.type === PRODUCT_TYPE.MERCH
+                      ? 'Одежда'
+                      : data.type === PRODUCT_TYPE.FRAMES
+                        ? 'Номерные рамки'
+                        : 'Атрибутика'}
               </H1>
               {!!data.items?.length ? (
                 <div className="product-list__grid">
-                  {data.items.map((item) => <ProductItem key={item.id} info={item}/>)}
+                  {data.items.map((item) => <ProductItem key={item.id} info={item} headingTag="h2"/>)}
                 </div>
               ) : (
                 <div className="product-list__empty">

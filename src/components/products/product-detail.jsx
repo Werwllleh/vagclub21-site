@@ -154,7 +154,7 @@ const ProductDetail = ({ slug, initialData = null }) => {
                       {product.characteristics.map((characteristic) => (
                         <div key={characteristic.id} className="characteristic">
                           {characteristic?.category ? (
-                            <h5 className="characteristic__title">{characteristic.category}</h5>
+                            <h2 className="characteristic__title">{characteristic.category}</h2>
                           ) : null}
                           {characteristic?.values ? (
                             <ul className="characteristic__list">
@@ -177,9 +177,20 @@ const ProductDetail = ({ slug, initialData = null }) => {
               {product.description && (
                 <div className="product-detail__bottom">
                   <div className="product-detail__description white-block">
-                    <h5>Описание</h5>
+                    <h2>Описание</h2>
                     <div className="payload-richtext">
-                      <RichText data={product.description} />
+                      <RichText
+                        data={product.description}
+                        converters={({ defaultConverters }) => ({
+                          ...defaultConverters,
+                          heading: ({ node, nodesToJSX }) => {
+                            const children = nodesToJSX({ nodes: node.children });
+                            // Нормализуем заголовки из CMS (h1/h5/h6 -> h3), чтобы не нарушать иерархию h1 -> h2 -> h3
+                            const Tag = node.tag === 'h4' ? 'h4' : 'h3';
+                            return <Tag>{children}</Tag>;
+                          },
+                        })}
+                      />
                     </div>
                   </div>
                 </div>

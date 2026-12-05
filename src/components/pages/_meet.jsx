@@ -21,12 +21,12 @@ dayjs.extend(utc);
 dayjs.extend(timezone);
 
 
-const Meet = ({meetData}) => {
+const Meet = ({meetData, initialIsCurrent = false}) => {
 
   // useMeet ждёт формат {data: {meet}} — оборачиваем серверный JSON
   const {meet, isLoading, meetDate, meetTimezone} = useMeet(meetData ? {data: meetData} : undefined);
 
-  const [isCurrent, setIsCurrent] = useState(false);
+  const [isCurrent, setIsCurrent] = useState(initialIsCurrent);
   const [isMounted, setIsMounted] = useState(false);
 
   useEffect(() => {
@@ -55,13 +55,13 @@ const Meet = ({meetData}) => {
               <div className="meet-info">
                 {meet?.description && (
                   <div className="meet-info__description">
-                    <h4 className="meet-info__group-title">Описание:</h4>
+                    <h3 className="meet-info__group-title">Описание:</h3>
                     <RichText data={meet.description}/>
                   </div>
                 )}
                 {meet?.address && (
                   <div className="meet-info__address">
-                    <h4 className="meet-info__group-title">Место встречи:</h4>
+                    <h3 className="meet-info__group-title">Место встречи:</h3>
                     {!meet?.address_link ? (
                       <p>{meet.address}</p>) : (
                       <Link
@@ -74,13 +74,13 @@ const Meet = ({meetData}) => {
                 )}
                 {meet?.date && (
                   <div className="meet-info__date">
-                    <h4 className="meet-info__group-title">Дата встречи:</h4>
-                    <span>
+                    <h3 className="meet-info__group-title">Дата встречи:</h3>
+                    <time dateTime={meet.date}>
                       {dayjs(meet?.date)
                         .tz(meet?.date_tz, true)
                         .format('DD MMMM YYYY HH:mm')
                       }
-                    </span>
+                    </time>
                   </div>
                 )}
               </div>

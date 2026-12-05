@@ -6,7 +6,7 @@ import Link from "next/link";
 import {customTheme} from "@/styles/theme";
 import SvgIcon from "@/components/svg-icon";
 
-const PartnerCardLabel = styled.label`
+const PartnerCardLabel = styled.span`
     position: absolute;
     z-index: 2;
     top: -1.25rem;
@@ -87,7 +87,7 @@ const PartnerCardLogo = styled.div`
     }
 `
 
-const PartnerCardButton = styled.button`
+const PartnerCardButton = styled.span`
     margin-block: 1rem 0;
     margin-inline: auto;
     border-radius: ${customTheme.radius.r7};
@@ -152,7 +152,7 @@ const PartnerCardInfo = styled.div`
     gap: 2rem;
 `
 
-const PartnerCardTitle = styled.h3`
+const PartnerCardTitle = styled.h2`
     font-size: clamp(1.25rem, 5vw, 2.2rem);
     color: ${customTheme.color.primaryDark};
     font-weight: 500;
@@ -225,7 +225,7 @@ const PartnerCard = ({partner}) => {
             <Image
               loading="lazy"
               src={partner?.logo.url}
-              alt={partner?.logo?.alt || 'logo'}
+              alt={partner?.logo?.alt || partner?.title || 'Логотип партнёра'}
               width={partner?.logo?.width || 200}
               height={partner?.logo?.height || 200}
               sizes="(max-width: 768px) 120px, 200px"

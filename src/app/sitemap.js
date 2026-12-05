@@ -1,70 +1,84 @@
-import {getPartners, getProductsList, getCarsList} from "@/server/cms-data";
+import { getPartners, getProductsList, getCarsList, getBlogPosts } from '@/server/cms-data';
 
 const BASE_URL = 'https://vagclub21.ru';
 
 export default async function sitemap() {
-  const now = new Date();
-
-  // 1. Статические разделы сайта
+  // 1. Статические разделы сайта (без фиктивного lastModified: new Date())
   const staticPages = [
-    { url: `${BASE_URL}/`, lastModified: now, changeFrequency: 'daily', priority: 1.0 },
-    { url: `${BASE_URL}/cars`, lastModified: now, changeFrequency: 'daily', priority: 0.9 },
-    { url: `${BASE_URL}/products`, lastModified: now, changeFrequency: 'weekly', priority: 0.9 },
-    { url: `${BASE_URL}/partners`, lastModified: now, changeFrequency: 'weekly', priority: 0.9 },
-    { url: `${BASE_URL}/meet`, lastModified: now, changeFrequency: 'daily', priority: 0.8 },
-    { url: `${BASE_URL}/about`, lastModified: now, changeFrequency: 'monthly', priority: 0.7 },
-    { url: `${BASE_URL}/blog`, lastModified: now, changeFrequency: 'weekly', priority: 0.6 },
-    { url: `${BASE_URL}/contacts`, lastModified: now, changeFrequency: 'monthly', priority: 0.5 },
-    { url: `${BASE_URL}/policy`, lastModified: now, changeFrequency: 'yearly', priority: 0.2 },
+    { url: `${BASE_URL}/`, changeFrequency: 'daily', priority: 1.0 },
+    { url: `${BASE_URL}/cars`, changeFrequency: 'daily', priority: 0.9 },
+    { url: `${BASE_URL}/products`, changeFrequency: 'weekly', priority: 0.9 },
+    { url: `${BASE_URL}/partners`, changeFrequency: 'weekly', priority: 0.9 },
+    { url: `${BASE_URL}/meet`, changeFrequency: 'daily', priority: 0.8 },
+    { url: `${BASE_URL}/about`, changeFrequency: 'monthly', priority: 0.7 },
+    { url: `${BASE_URL}/blog`, changeFrequency: 'weekly', priority: 0.7 },
+    { url: `${BASE_URL}/contacts`, changeFrequency: 'monthly', priority: 0.5 },
+    { url: `${BASE_URL}/policy`, changeFrequency: 'yearly', priority: 0.2 },
   ];
 
   // 2. Параллельный сбор данных из CMS и Backend API
-  const [partnersRes, productsRes, carsRes] = await Promise.all([
-    getPartners({page: 1, limit: 200}).catch(() => null),
+  const [partnersRes, productsRes, carsRes, blogRes] = await Promise.all([
+    getPartners({ page: 1, limit: 200 }).catch(() => null),
     getProductsList().catch(() => null),
     getCarsList().catch(() => null),
+    getBlogPosts({ page: 1, limit: 200 }).catch(() => null),
   ]);
 
-  // 3. Категории товаров (/products/[type])
-  const productDocs = (productsRes?.docs ?? []).filter(p => p?.slug && p?.type);
-  const uniqueTypes = [...new Set(productDocs.map(p => p.type))];
-  const productCategoryPages = uniqueTypes.map(type => ({
+  // 3. Категории товаров (/products/[type]) — только для активных товаров
+  const productDocs = (productsRes?.docs ?? []).filter(
+    (p) => p?.slug && p?.type && p?.active !== false,
+  );
+  const uniqueTypes = [...new Set(productDocs.map((p) => p.type))];
+  const productCategoryPages = uniqueTypes.map((type) => ({
     url: `${BASE_URL}/products/${type}`,
-    lastModified: now,
     changeFrequency: 'weekly',
     priority: 0.8,
   }));
 
   // 4. Карточки товаров (/products/[type]/[slug])
-  const productPages = productDocs.map(p => ({
+  const productPages = productDocs.map((p) => ({
     url: `${BASE_URL}/products/${p.type}/${p.slug}`,
-    lastModified: p.updatedAt ? new Date(p.updatedAt) : now,
+    ...(p.updatedAt ? { lastModified: new Date(p.updatedAt) } : {}),
     changeFrequency: 'weekly',
     priority: 0.7,
   }));
 
   // 5. Партнеры (/partner/[slug])
-  const partnerPages = (partnersRes?.partners ?? []).filter(p => p?.slug).map(p => ({
-    url: `${BASE_URL}/partner/${p.slug}`,
-    lastModified: p.updatedAt ? new Date(p.updatedAt) : now,
-    changeFrequency: 'weekly',
-    priority: 0.8,
-  }));
+  const partnerPages = (partnersRes?.partners ?? [])
+    .filter((p) => p?.slug)
+    .map((p) => ({
+      url: `${BASE_URL}/partner/${p.slug}`,
+      ...(p.updatedAt ? { lastModified: new Date(p.updatedAt) } : {}),
+      changeFrequency: 'weekly',
+      priority: 0.8,
+    }));
 
   // 6. Карточки клубных автомобилей (/cars/[slug])
   const carPages = (carsRes?.data ?? [])
-    .filter(car => car?.id && car?.brand)
-    .map(car => {
+    .filter((car) => car?.id && car?.brand)
+    .map((car) => {
       const brandLetter = car.brand?.substring(0, 1) ?? '';
       const modelLetter = car.model?.substring(0, 1) ?? '';
       const slug = `${brandLetter}${modelLetter}_${car.id}`;
       return {
         url: `${BASE_URL}/cars/${slug}`,
-        lastModified: car.updatedAt ? new Date(car.updatedAt) : now,
+        ...(car.updatedAt ? { lastModified: new Date(car.updatedAt) } : {}),
         changeFrequency: 'weekly',
         priority: 0.7,
       };
     });
+
+  // 7. Опубликованные статьи блога (/blog/[slug])
+  const blogPages = (blogRes?.docs ?? [])
+    .filter((post) => post?.slug && post?.status !== 'draft')
+    .map((post) => ({
+      url: `${BASE_URL}/blog/${post.slug}`,
+      ...(post.updatedAt || post.publishedAt
+        ? { lastModified: new Date(post.updatedAt || post.publishedAt) }
+        : {}),
+      changeFrequency: 'monthly',
+      priority: 0.7,
+    }));
 
   return [
     ...staticPages,
@@ -72,5 +86,6 @@ export default async function sitemap() {
     ...productPages,
     ...partnerPages,
     ...carPages,
+    ...blogPages,
   ];
 }

@@ -21,7 +21,12 @@ const Drive2Icon = ({url}) => {
   if (!url) return null;
 
   return (
-    <Drive2 href={url} target="_blank">
+    <Drive2
+      href={url}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label="Бортовой журнал на Drive2"
+    >
       <SvgIcon name={"drive2"}/>
     </Drive2>
   );

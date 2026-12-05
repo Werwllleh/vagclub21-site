@@ -3,63 +3,99 @@
 
 .burger {
   position: relative;
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  width: 2.8rem;
-  height: 1.6rem;
-  transition-duration: 1s;
+  justify-content: center;
+  width: 4.4rem;
+  height: 4.4rem;
+  border-radius: 1.1rem;
+  background-color: variables.$light-blue;
+  border: 1px solid #dfe7f2;
   cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.22s ease, border-color 0.22s ease, transform 0.16s ease;
 
-  span {
-    height: .2rem;
-    width: 100%;
-    background-color: variables.$colorPrimary;
+  &__lines {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    justify-content: center;
+    width: 2rem;
+    height: 1.4rem;
+  }
+
+  &__line {
     position: absolute;
-    transition-duration: .25s;
-    transition-delay: .25s;
+    right: 0;
+    display: block;
+    height: 0.2rem;
+    border-radius: 99px;
+    background-color: variables.$colorPrimaryDark;
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+      width 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.2s ease,
+      background-color 0.22s ease;
 
-    &::before,
-    &::after {
-      position: absolute;
-      left: 0;
-      height: .2rem;
-      width: 100%;
+    &--top {
+      top: 0;
+      width: 2rem;
+    }
+
+    &--mid {
+      top: 50%;
+      width: 1.4rem;
+      transform: translateY(-50%);
       background-color: variables.$colorPrimary;
-      content: "";
-      transition-duration: .25s;
-      transition: transform .25s, top .25s .25s;
     }
 
-    &::before {
-      top: -.5rem;
+    &--bot {
+      bottom: 0;
+      width: 2rem;
     }
+  }
 
-    &::after {
-      top: .5rem;
+  @media (hover: hover) {
+    &:hover {
+      background-color: #e9f1fb;
+      border-color: rgba(0, 76, 157, 0.45);
+
+      .burger__line--mid {
+        width: 2rem;
+      }
     }
+  }
 
+  &:active {
+    transform: scale(0.95);
+  }
+
+  &:focus-visible {
+    outline: 2px solid variables.$colorPrimary;
+    outline-offset: 2px;
   }
 
   &.active {
+    background-color: variables.$colorPrimary;
+    border-color: variables.$colorPrimary;
 
-    span {
-      transition-duration: 0.1s;
-      transition-delay: .25s;
-      background: transparent;
+    .burger__line {
+      background-color: variables.$white;
 
-      &::before,
-      &::after {
-        top: 0;
+      &--top {
+        top: 50%;
+        transform: translateY(-50%) rotate(45deg);
       }
 
-      &::before {
-        transition: top .25s, transform .25s .25s;
-        transform: rotateZ(-45deg);
+      &--mid {
+        opacity: 0;
+        width: 0;
       }
 
-      &::after {
-        transition: top 0.4s, transform .25s .25s;
-        transform: rotateZ(45deg);
+      &--bot {
+        bottom: auto;
+        top: 50%;
+        transform: translateY(-50%) rotate(-45deg);
       }
     }
   }

@@ -11,7 +11,7 @@ const Page = () => {
     <div className="page ppt ppb">
       <div className="container">
         <div className="login-page">
-          <AuthForm redirectOnSuccess={true} />
+          <AuthForm redirectOnSuccess={true} asPageTitle={true} />
         </div>
       </div>
     </div>

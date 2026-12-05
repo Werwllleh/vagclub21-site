@@ -109,7 +109,11 @@ const CarCard = ({car, non_gallery = false, cardIndex}) => {
         </div>
         <div className="car-card__info"></div>
       </div>
-      <Link className="car-card__link" href={link}/>
+      <Link
+        className="car-card__link"
+        href={link}
+        aria-label={`${car?.brand || ''} ${car?.model || ''}${car?.number ? ` ${car.number}` : ''}`.trim() || 'Автомобиль клуба'}
+      />
     </div>
   )
 };

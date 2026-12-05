@@ -313,6 +313,7 @@
   &__name {
     display: block;
 
+    h2,
     h3 {
       font-size: clamp(1.25rem, 3.2vw, 1.65rem);
       font-weight: 600;

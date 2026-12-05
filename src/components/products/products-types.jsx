@@ -33,10 +33,14 @@ const ProductTypes = () => {
                   </div>
                 )}
                 {product.title && (
-                  <h5 className="product-types__title">{product.title}</h5>
+                  <h2 className="product-types__title">{product.title}</h2>
                 )}
                 {product.active ? (
-                  <Link className="product-types__link" href={`/products${product.url}`}/>
+                  <Link
+                    className="product-types__link"
+                    href={`/products${product.url}`}
+                    aria-label={product.title || 'Категория атрибутики'}
+                  />
                 ) : (
                   <div className="product-types__bg">
                     <span>{product.label}</span>

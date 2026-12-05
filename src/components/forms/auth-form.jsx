@@ -178,6 +178,7 @@ const AuthForm = ({
   onClose,
   redirectTo = PROTECTED_PAGES.PROFILE,
   redirectOnSuccess,
+  asPageTitle = false,
 }) => {
   const shouldRedirect = redirectOnSuccess !== undefined ? redirectOnSuccess : !onClose;
   const [activeTab, setActiveTab] = useState("login"); // "login" | "register"
@@ -275,7 +276,12 @@ const AuthForm = ({
   if (isLoading && !user) {
     return (
       <AuthFormWrap>
-        <Loading />
+        <AuthFormBody>
+          <AuthFormTitle as={asPageTitle ? "h1" : "h2"}>
+            Вход в аккаунт
+          </AuthFormTitle>
+          <Loading />
+        </AuthFormBody>
       </AuthFormWrap>
     );
   }
@@ -283,7 +289,7 @@ const AuthForm = ({
   return (
     <AuthFormWrap>
       <AuthFormBody>
-        <AuthFormTitle>
+        <AuthFormTitle as={asPageTitle ? "h1" : "h2"}>
           {showForgot
             ? "Восстановление пароля"
             : activeTab === "login"

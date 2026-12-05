@@ -53,7 +53,8 @@ const nextConfig = {
     ],
   },
   async headers() {
-    return [
+    const isProduction = process.env.START_MODE === 'production';
+    const commonHeaders = [
       {
         source: '/fonts/:path*',
         headers: [
@@ -73,6 +74,20 @@ const nextConfig = {
         ],
       },
     ];
+
+    if (!isProduction) {
+      commonHeaders.push({
+        source: '/:path*',
+        headers: [
+          {
+            key: 'X-Robots-Tag',
+            value: 'noindex, nofollow',
+          },
+        ],
+      });
+    }
+
+    return commonHeaders;
   },
   async redirects() {
     return [

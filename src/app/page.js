@@ -11,7 +11,7 @@ import {
 import {PUBLIC_PAGES} from "@/config/pages/public.config";
 
 export const metadata = {
-  title: PUBLIC_PAGES.HOME.SEO_TITLE,
+  title: { absolute: PUBLIC_PAGES.HOME.SEO_TITLE },
   description: PUBLIC_PAGES.HOME.SEO_DESCRIPTION,
   alternates: { canonical: '/' },
 };

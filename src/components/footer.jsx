@@ -101,7 +101,7 @@ const FooterTopColumn = styled.div`
         gap: 1.6rem;
     }
 
-    h5 {
+    .footer-col-title {
         color: ${customTheme.color.white};
         opacity: .6;
         white-space: nowrap;
@@ -182,27 +182,35 @@ const Footer = ({initialMeet = null, currentYear = 2026}) => {
         <Container>
           <FooterBody>
             <FooterTop>
-              <FooterTopNav>
+              <FooterTopNav aria-label="Навигация в подвале">
                 {footerMenuList && footerMenuList?.map((data, index) => (
-                  <FooterTopColumn key={`${index}${data.name}`}>
-                    <h5>{data.groupName}</h5>
+                  <FooterTopColumn key={`${index}-${data.groupName}`}>
+                    <p className="footer-col-title">{data.groupName}</p>
                     <FooterSeparator />
                     <FooterTopList>
-                      {data.list.map((item) => (
-                        <li key={item?.path}>
-                          <FooterTopLink
-                            href={item.path}
-                            target={item.openOnOtherWindow ? `_blank` : ''}
-                          >
-                            {item.label ? <p>{item.label}</p> : null}
-                            {item.icon ? (
-                              <span>
-                                <SvgIcon name={item.icon}/>
-                              </span>
-                            ) : null}
-                          </FooterTopLink>
-                        </li>
-                      ))}
+                      {data.list.map((item) => {
+                        const iconLabels = {
+                          telegram: 'Telegram-сообщество VAGClub21',
+                          instagram: 'Instagram VAGClub21',
+                        };
+                        return (
+                          <li key={item?.path}>
+                            <FooterTopLink
+                              href={item.path}
+                              target={item.openOnOtherWindow ? '_blank' : undefined}
+                              rel={item.openOnOtherWindow ? 'noopener noreferrer' : undefined}
+                              aria-label={!item.label && item.icon ? (iconLabels[item.icon] || item.icon) : undefined}
+                            >
+                              {item.label ? <p>{item.label}</p> : null}
+                              {item.icon ? (
+                                <span>
+                                  <SvgIcon name={item.icon}/>
+                                </span>
+                              ) : null}
+                            </FooterTopLink>
+                          </li>
+                        );
+                      })}
                     </FooterTopList>
                   </FooterTopColumn>
                 ))}
@@ -211,7 +219,7 @@ const Footer = ({initialMeet = null, currentYear = 2026}) => {
             <FooterSeparator />
             <FooterBottom>
               <FooterLogo>
-                <Link href={PUBLIC_PAGES.HOME.URL}>
+                <Link href={PUBLIC_PAGES.HOME.URL} aria-label="На главную — VAGCLUB21">
                   <Logo inversion={true}/>
                 </Link>
               </FooterLogo>

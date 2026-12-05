@@ -5,7 +5,8 @@ import Image from "next/image";
 import ProductLabel from "@/components/products/product-label";
 
 
-const ProductItem = ({info}) => {
+const ProductItem = ({info, headingTag = 'h3'}) => {
+  const HeadingTag = headingTag;
 
   const link = `/products/${info?.type}/${info?.slug}` || '/products';
 
@@ -33,7 +34,7 @@ const ProductItem = ({info}) => {
             {info?.inStock === false ? 'Нет в наличии' : 'В наличии'}
           </span>
           <Link href={link} className="product-item__name">
-            <h3>{info.name}</h3>
+            <HeadingTag>{info.name}</HeadingTag>
           </Link>
           {info?.pricing ? (
             <div className="product-item__price">

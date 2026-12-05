@@ -124,6 +124,9 @@ const MainPage = ({
     <div className="page-main">
       {/* 1. HERO + LIGHT TELEMETRY STRIP (VISIBLE ON FIRST SCREEN) */}
       <section className="hero">
+        {!heroSlider?.slider?.some((s) => Boolean(s?.title)) && (
+          <h1 className="sr-only">VAGClub21 — Автоклуб VAG в Чебоксарах</h1>
+        )}
         <HeroBlock initialData={heroSlider} />
       </section>
 
@@ -455,33 +458,40 @@ const MainPage = ({
               {featuredBlogPosts.map((post) => {
                 const dateStr = post.publishedAt || post.createdAt;
                 const formatted = dateStr ? dayjs(dateStr).locale('ru').format('D MMM YYYY') : null;
+                const coverUrl = post.coverImage?.url || post.cover?.url || null;
                 return (
-                  <Link key={post.id} href={`/blog/${post.slug}`} className="home-blog__card">
-                    {post.cover?.url && (
-                      <div className="home-blog__media">
-                        <Image
-                          src={post.cover.url}
-                          alt={post.title}
-                          width={760}
-                          height={475}
-                          quality={90}
-                          loading="lazy"
-                          sizes="(max-width: 768px) 100vw, 420px"
-                          className="home-blog__img"
-                        />
+                  <article key={post.id} className="home-blog__item">
+                    <Link href={`/blog/${post.slug}`} className="home-blog__card">
+                      {coverUrl && (
+                        <div className="home-blog__media">
+                          <Image
+                            src={coverUrl}
+                            alt={post.title}
+                            width={760}
+                            height={475}
+                            quality={90}
+                            loading="lazy"
+                            sizes="(max-width: 768px) 100vw, 420px"
+                            className="home-blog__img"
+                          />
+                        </div>
+                      )}
+                      <div className="home-blog__body">
+                        <div className="home-blog__meta">
+                          {post.category?.title && (
+                            <span className="home-blog__cat">{post.category.title}</span>
+                          )}
+                          {formatted && (
+                            <time className="home-blog__date" dateTime={dateStr}>
+                              {formatted}
+                            </time>
+                          )}
+                        </div>
+                        <h3 className="home-blog__title">{post.title}</h3>
+                        {post.excerpt && <p className="home-blog__excerpt">{post.excerpt}</p>}
                       </div>
-                    )}
-                    <div className="home-blog__body">
-                      <div className="home-blog__meta">
-                        {post.category?.title && (
-                          <span className="home-blog__cat">{post.category.title}</span>
-                        )}
-                        {formatted && <span className="home-blog__date">{formatted}</span>}
-                      </div>
-                      <h3 className="home-blog__title">{post.title}</h3>
-                      {post.excerpt && <p className="home-blog__excerpt">{post.excerpt}</p>}
-                    </div>
-                  </Link>
+                    </Link>
+                  </article>
                 );
               })}
             </div>

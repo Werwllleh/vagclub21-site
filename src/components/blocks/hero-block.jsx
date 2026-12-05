@@ -1,14 +1,14 @@
-'use client'
-import React, {useState} from 'react';
-import {Swiper, SwiperSlide} from 'swiper/react';
-import {Pagination} from 'swiper/modules';
+'use client';
+import React, { useState } from 'react';
+import { Swiper, SwiperSlide } from 'swiper/react';
+import { Pagination } from 'swiper/modules';
 import 'swiper/css';
-import Link from "next/link";
-import {useHeroSlider} from "@/hooks/useHeroSlider";
-import {RichText} from "@payloadcms/richtext-lexical/react";
-import {H1Element} from "@/components/UI/h1";
-import styled from "styled-components";
-import {customTheme} from "@/styles/theme";
+import Link from 'next/link';
+import { useHeroSlider } from '@/hooks/useHeroSlider';
+import { RichText } from '@payloadcms/richtext-lexical/react';
+import { H1Element } from '@/components/UI/h1';
+import styled from 'styled-components';
+import { customTheme } from '@/styles/theme';
 
 const SlideTitle = styled(H1Element)`
     text-align: center;
@@ -16,14 +16,20 @@ const SlideTitle = styled(H1Element)`
     font-family: ${customTheme.font.secondary};
     max-width: 90rem;
     margin-inline: auto;
-`
+`;
 
 const padTwo = (n) => String(n).padStart(2, '0');
 
-const HeroBlock = ({initialData = null}) => {
-  const {isLoading, slider} = useHeroSlider(initialData);
+const HeroBlock = ({ initialData = null }) => {
+  const { isLoading, slider } = useHeroSlider(initialData);
   const [activeIndex, setActiveIndex] = useState(0);
   const totalSlides = slider?.length || 0;
+
+  // Первый слайд с непустым заголовком получает <h1>, остальные — <p>,
+  // чтобы на главной странице всегда был строго один <h1> (и без клонов Swiper)
+  const firstTitledIndex = !isLoading && totalSlides > 0
+    ? slider.findIndex((slide) => Boolean(slide?.title))
+    : -1;
 
   return (
     <div className="hero-block">
@@ -31,7 +37,7 @@ const HeroBlock = ({initialData = null}) => {
         <Swiper
           modules={[Pagination]}
           slidesPerView={1}
-          loop={totalSlides >= 3}
+          rewind={totalSlides >= 2}
           speed={600}
           onSlideChange={(swiper) => setActiveIndex(swiper.realIndex)}
           pagination={{
@@ -46,7 +52,7 @@ const HeroBlock = ({initialData = null}) => {
                 <div className="hero-block-card__container container">
                   <div className="hero-block-card__body">
                     <div className="hero-block-card__text">
-                      <SlideTitle>Загрузка...</SlideTitle>
+                      <SlideTitle as="p">Загрузка...</SlideTitle>
                     </div>
                   </div>
                 </div>
@@ -57,7 +63,12 @@ const HeroBlock = ({initialData = null}) => {
           {!isLoading && totalSlides > 0 && slider.map((slide, index) => {
             const desktopUrl = slide?.bg_image?.url || null;
             const mobileUrl = slide?.bg_image_mobile?.url || null;
-            const altText = slide?.bg_image_mobile?.alt || slide?.bg_image?.alt || `Слайд #${index + 1}`;
+            const altText =
+              slide?.bg_image_mobile?.alt ||
+              slide?.bg_image?.alt ||
+              slide?.title ||
+              `VAGClub21 — слайд ${index + 1}`;
+            const titleTag = index === firstTitledIndex ? 'h1' : 'p';
 
             return (
               <SwiperSlide key={slide.id} id={slide.id}>
@@ -65,7 +76,7 @@ const HeroBlock = ({initialData = null}) => {
                   <div className="hero-block-card__container container">
                     <div className="hero-block-card__body">
                       <div className="hero-block-card__text">
-                        {slide?.title && <SlideTitle>{slide.title}</SlideTitle>}
+                        {slide?.title && <SlideTitle as={titleTag}>{slide.title}</SlideTitle>}
                         {slide?.description && (
                           <div className="hero-block-card__description">
                             <RichText data={slide.description} />
@@ -100,8 +111,8 @@ const HeroBlock = ({initialData = null}) => {
                         <img
                           src={`/_next/image?url=${encodeURIComponent(desktopUrl)}&w=1920&q=90`}
                           alt={altText}
-                          loading={index === 0 ? "eager" : "lazy"}
-                          fetchPriority={index === 0 ? "high" : "auto"}
+                          loading={index === 0 ? 'eager' : 'lazy'}
+                          fetchPriority={index === 0 ? 'high' : 'auto'}
                           decoding="async"
                           className="hero-block-card__img"
                         />

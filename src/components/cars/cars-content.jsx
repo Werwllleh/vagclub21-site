@@ -1,65 +1,72 @@
-'use client'
+'use client';
 
-import Loader from "@/components/loader";
-import CarCard from "@/components/cars/car-card";
+import Loader from '@/components/loader';
+import CarCard from '@/components/cars/car-card';
 import CarSearch from '@/components/cars/car-search';
-import {useCarsStore} from "@/store/cars.store";
-import {useUserCars} from "@/hooks/useUserCars";
-import {useCallback, useMemo} from "react";
-import {Pagination} from 'antd';
-import {usePathname, useRouter, useSearchParams} from "next/navigation";
-import H1 from "@/components/UI/h1";
-import { createStaticStyles } from 'antd-style';
+import { useCarsStore } from '@/store/cars.store';
+import { useUserCars } from '@/hooks/useUserCars';
+import { useCallback, useMemo } from 'react';
+import { Pagination } from 'antd';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import H1 from '@/components/UI/h1';
 
 const SHOW_DATA_CARS_LIMIT = 12;
 
-const CarsContent = () => {
+const CarsContent = ({ initialCars = null, initialPage = 1, initialNumber = '' }) => {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
-  const {filteredCars, loading} = useCarsStore();
+  const { filteredCars, loading } = useCarsStore();
 
   const page = useMemo(() => {
-    const p = Number(searchParams.get("page") ?? 1);
+    const p = Number(searchParams.get('page') ?? initialPage);
     return Number.isFinite(p) && p > 0 ? p : 1;
-  }, [searchParams]);
+  }, [searchParams, initialPage]);
 
-  const {userCars, isLoading} = useUserCars({page, limit: SHOW_DATA_CARS_LIMIT});
+  const activeNumber = searchParams.get('number') ?? initialNumber;
+  const shouldUseInitial = Boolean(initialCars) && page === initialPage && activeNumber === initialNumber;
+
+  const { userCars, isLoading } = useUserCars({
+    page,
+    limit: SHOW_DATA_CARS_LIMIT,
+    number: activeNumber || undefined,
+    initialData: shouldUseInitial ? initialCars : undefined,
+  });
 
   const handlePageChange = useCallback(
     (nextPage) => {
       const params = new URLSearchParams(searchParams.toString());
 
       if (nextPage > 1) {
-        params.set("page", String(nextPage));
+        params.set('page', String(nextPage));
       } else {
-        params.delete("page");
+        params.delete('page');
       }
 
       const qs = params.toString();
-      router.replace(qs ? `${pathname}?${qs}` : pathname, {scroll: true});
+      router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: true });
     },
-    [router, pathname, searchParams]
+    [router, pathname, searchParams],
   );
 
-  const serverCarsList = userCars?.data.data ?? [];
-  const hasServerCars = serverCarsList?.length > 0;
-  const isDataLoading = isLoading || loading;
-  const hasFilteredCars = filteredCars?.length > 0;
+  const serverCarsList = userCars?.data?.data ?? [];
+  const hasServerCars = serverCarsList.length > 0;
+  const isDataLoading = (isLoading && !hasServerCars) || loading;
+  const hasFilteredCars = Array.isArray(filteredCars) && filteredCars.length > 0;
 
   return (
-    <div className="page cars-page ppt ppb">
+    <div className="cars-page ppt ppb">
       <div className="container">
         <H1 className="cars-page__title pageTitle">Список автомобилей</H1>
 
-        {isDataLoading && <Loader/>}
+        {isDataLoading && <Loader />}
 
-        {hasServerCars && !isLoading && (
+        {!isLoading && (
           <>
-            <CarSearch/>
+            <CarSearch />
 
-            {filteredCars === null ? (
+            {filteredCars === null || (!hasFilteredCars && !hasServerCars) ? (
               <div className="cars-page__not-found">Ничего не найдено</div>
             ) : (
               <>
@@ -72,11 +79,11 @@ const CarsContent = () => {
                 ) : (
                   <>
                     <div className="cars-page__grid">
-                      {serverCarsList?.map((car, index) => (
-                        <CarCard key={car.id} car={car} cardIndex={index}/>
+                      {serverCarsList.map((car, index) => (
+                        <CarCard key={car.id} car={car} cardIndex={index} />
                       ))}
                     </div>
-                    {userCars?.data?.total > 0 && (
+                    {userCars?.data?.total > SHOW_DATA_CARS_LIMIT && (
                       <div className="cars-page__pagination">
                         <Pagination
                           responsive={true}

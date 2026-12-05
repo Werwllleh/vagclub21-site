@@ -22,7 +22,7 @@ const FormBody = styled.div`
   gap: 1.6rem;
 `;
 
-const FormTitle = styled.h2`
+const FormTitle = styled.h1`
   font-size: clamp(1.8rem, 3vw, 2.6rem);
   font-weight: 500;
   text-align: center;

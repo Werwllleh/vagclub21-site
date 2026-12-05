@@ -24,7 +24,7 @@ const Head = styled.div`
     gap: 0 4rem;
 `
 
-const Title = styled.h3`
+const Title = styled.h2`
 `
 
 const Main = styled.div`

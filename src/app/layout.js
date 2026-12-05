@@ -26,9 +26,6 @@ export const metadata = {
     'VAGCLUB21', 'автоклуб Чебоксары', 'клуб VAG Чувашия', 'Volkswagen Чебоксары',
     'Audi Чебоксары', 'Skoda Чебоксары', 'SEAT', 'сходки авто Чебоксары', 'автосообщество'
   ],
-  alternates: {
-    canonical: './'
-  },
   openGraph: {
     type: 'website',
     locale: 'ru_RU',

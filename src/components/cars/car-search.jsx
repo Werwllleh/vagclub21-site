@@ -63,6 +63,14 @@ const CarSearch = () => {
     }, 600)
   );
 
+  // Если пользователь открыл /cars?number=... по прямой ссылке или из SearchAction
+  useEffect(() => {
+    if (initialSearch) {
+      searchCars(initialSearch);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
 // 2. Очищаем таймер при размонтировании (теперь .cancel() точно на месте)
   useEffect(() => {
     const debouncedFn = debouncedSyncAndSearchRef.current;

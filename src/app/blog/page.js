@@ -7,9 +7,24 @@ import { getBlogCategories, getBlogPosts } from '@/server/cms-data';
 export const dynamic = 'force-dynamic';
 
 export const metadata = {
-  title: PUBLIC_PAGES.BLOG.SEO_TITLE || 'Блог | VAGClub21',
-  description: PUBLIC_PAGES.BLOG.SEO_DESCRIPTION || 'Новости, встречи и акции автомобильного клуба VAGClub21',
+  title: PUBLIC_PAGES.BLOG.SEO_TITLE,
+  description: PUBLIC_PAGES.BLOG.SEO_DESCRIPTION,
   alternates: { canonical: '/blog' },
+  openGraph: {
+    type: 'website',
+    locale: 'ru_RU',
+    url: 'https://vagclub21.ru/blog',
+    siteName: 'VAGClub21',
+    title: PUBLIC_PAGES.BLOG.SEO_TITLE,
+    description: PUBLIC_PAGES.BLOG.SEO_DESCRIPTION,
+    images: [{ url: '/images/og-main.jpg', width: 1200, height: 630, alt: 'Блог VAGClub21' }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: PUBLIC_PAGES.BLOG.SEO_TITLE,
+    description: PUBLIC_PAGES.BLOG.SEO_DESCRIPTION,
+    images: ['/images/og-main.jpg'],
+  },
 };
 
 export default async function BlogPage({ searchParams }) {

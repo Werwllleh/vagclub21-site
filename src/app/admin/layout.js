@@ -3,7 +3,7 @@ import AdminSection from "@/components/admin/admin-section";
 import AdminShell from "@/components/admin/admin-shell";
 
 export const metadata = {
-  title: 'Админ-панель | VAGCLUB21',
+  title: 'Админ-панель',
   robots: { index: false, follow: false },
 };
 

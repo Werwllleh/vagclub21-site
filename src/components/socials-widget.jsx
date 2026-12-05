@@ -109,8 +109,9 @@ const SocialsWidget = () => {
           <SocialsWidgetItem
             href={SOCIAL.TELEGRAM}
             target="_blank"
-            rel="noopener norefferer"
+            rel="noopener noreferrer"
             title="Сообщество в Telegram"
+            aria-label="Сообщество в Telegram"
           >
             <span>
               <SvgIcon name="telegram"/>
@@ -119,8 +120,9 @@ const SocialsWidget = () => {
           <SocialsWidgetItem
             href={SOCIAL.INSTAGRAM}
             target="_blank"
-            rel="noopener norefferer"
+            rel="noopener noreferrer"
             title="Профиль Instagram"
+            aria-label="Профиль Instagram"
           >
             <span>
               <SvgIcon name="instagram"/>
@@ -129,6 +131,7 @@ const SocialsWidget = () => {
           <SocialsWidgetItem
             href={`mailto:${SOCIAL.EMAIL}`}
             title="Написать на почту"
+            aria-label="Написать на почту"
           >
             <span>
               <SvgIcon name="email"/>

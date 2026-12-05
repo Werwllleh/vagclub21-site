@@ -16,7 +16,7 @@ export async function proxy(request) {
 
 
   if (pathname === '/quest') {
-    return nextRedirect('/', request.url)
+    return NextResponse.redirect(new URL('/', request.url), 308)
   }
 
   if (pathname.startsWith(PROTECTED_PAGES.ADMIN)) {
