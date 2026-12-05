@@ -7,8 +7,8 @@ const SnowCanvas = styled.canvas`
   position: fixed;
   inset: 0;
   display: block;
-  width: 100vw;
-  height: 100vh;
+  width: 100%;
+  height: 100%;
   pointer-events: none;
   z-index: 5;
 `;
@@ -18,7 +18,7 @@ const PlowCanvas = styled.canvas`
   left: 0;
   right: 0;
   bottom: 0;
-  width: 100vw;
+  width: 100%;
   height: 12rem;
   pointer-events: none;
   z-index: 5;
@@ -347,8 +347,8 @@ const SnowMode = () => {
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
 
-    let width = window.innerWidth;
-    let height = window.innerHeight;
+    let width = canvas.clientWidth || window.innerWidth;
+    let height = canvas.clientHeight || window.innerHeight;
     canvas.width = width;
     canvas.height = height;
 
@@ -359,17 +359,19 @@ const SnowMode = () => {
     const horizontalDrift = 0.75;
     const snowColor = 'rgba(0,128,255,0.48)';
 
+    const createSnowflake = (w, h) => ({
+      x: Math.random() * w,
+      y: Math.random() * h,
+      radius: Math.random() * 4.2 + 1.8,
+      angle: Math.random() * Math.PI * 2,
+      rotationSpeed: Math.random() * 0.02 - 0.01,
+      drift: (Math.random() - 0.5) * horizontalDrift,
+    });
+
     const populate = () => {
       snowflakes.length = 0;
       for (let i = 0; i < snowCount; i++) {
-        snowflakes.push({
-          x: Math.random() * width,
-          y: Math.random() * height,
-          radius: Math.random() * 4.2 + 1.8,
-          angle: Math.random() * Math.PI * 2,
-          rotationSpeed: Math.random() * 0.02 - 0.01,
-          drift: (Math.random() - 0.5) * horizontalDrift,
-        });
+        snowflakes.push(createSnowflake(width, height));
       }
     };
 
@@ -397,6 +399,14 @@ const SnowMode = () => {
       ctx.restore();
     };
 
+    const drawCurrentFrame = () => {
+      ctx.clearRect(0, 0, width, height);
+      for (let i = 0; i < snowflakes.length; i++) {
+        const f = snowflakes[i];
+        drawSnowflake(f.x, f.y, f.radius, f.angle);
+      }
+    };
+
     let raf;
     const tick = () => {
       ctx.clearRect(0, 0, width, height);
@@ -417,13 +427,48 @@ const SnowMode = () => {
       raf = requestAnimationFrame(tick);
     };
 
+    // На мобильных при скролле скрытие/появление адресной строки меняет только высоту:
+    // не пересоздаём снежинки и сразу перерисовываем кадр, чтобы не было мигания/пропадания.
     const onResize = () => {
-      width = window.innerWidth;
-      height = window.innerHeight;
+      const nextWidth = canvas.clientWidth || window.innerWidth;
+      const nextHeight = canvas.clientHeight || window.innerHeight;
+      if (nextWidth === width && nextHeight === height) return;
+
+      const prevWidth = width;
+      const widthChanged = nextWidth !== prevWidth;
+
+      width = nextWidth;
+      height = nextHeight;
       canvas.width = width;
       canvas.height = height;
-      snowCount = getSnowCount(width);
-      populate();
+
+      if (widthChanged) {
+        const scaleX = prevWidth > 0 ? nextWidth / prevWidth : 1;
+        for (let i = 0; i < snowflakes.length; i++) {
+          snowflakes[i].x = Math.max(0, Math.min(width, snowflakes[i].x * scaleX));
+          if (snowflakes[i].y > height) {
+            snowflakes[i].y = snowflakes[i].y % Math.max(1, height);
+          }
+        }
+
+        const nextCount = getSnowCount(width);
+        snowCount = nextCount;
+        if (snowflakes.length > nextCount) {
+          snowflakes.length = nextCount;
+        } else {
+          while (snowflakes.length < nextCount) {
+            snowflakes.push(createSnowflake(width, height));
+          }
+        }
+      } else {
+        for (let i = 0; i < snowflakes.length; i++) {
+          if (snowflakes[i].y > height) {
+            snowflakes[i].y = snowflakes[i].y % Math.max(1, height);
+          }
+        }
+      }
+
+      drawCurrentFrame();
     };
 
     window.addEventListener('resize', onResize);
@@ -442,10 +487,10 @@ const SnowMode = () => {
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
 
-    let vw = window.innerWidth;
+    let vw = canvas.clientWidth || window.innerWidth;
     let ch = 120;
     const syncSize = () => {
-      vw = window.innerWidth;
+      vw = canvas.clientWidth || window.innerWidth;
       ch = 120;
       canvas.width = vw;
       canvas.height = ch;
@@ -457,11 +502,18 @@ const SnowMode = () => {
     let driftCols = Math.ceil(vw / STEP) + 2;
     let driftHeights = new Float32Array(driftCols);
 
-    const buildDrift = () => {
+    const resizeDriftPreserve = () => {
+      const prevCols = driftCols;
+      const prevHeights = driftHeights;
       driftCols = Math.ceil(vw / STEP) + 2;
       driftHeights = new Float32Array(driftCols);
+      if (prevCols > 0 && prevHeights?.length) {
+        for (let i = 0; i < driftCols; i++) {
+          const srcIdx = Math.min(prevCols - 1, Math.floor((i / driftCols) * prevCols));
+          driftHeights[i] = prevHeights[srcIdx];
+        }
+      }
     };
-    buildDrift();
 
     const particles = []; // снежные брызги от отвала, пыль щётки и дымок из трубы
 
@@ -658,9 +710,15 @@ const SnowMode = () => {
       raf = requestAnimationFrame(animate);
     };
 
+    // Высота полосы сугроба фиксирована (120px), поэтому на вертикальный ресайз
+    // мобильного браузера при скролле (скрытие/появление адресной строки) не реагируем вообще.
     const onResize = () => {
+      const nextWidth = canvas.clientWidth || window.innerWidth;
+      if (nextWidth === vw) return;
       syncSize();
-      buildDrift();
+      resizeDriftPreserve();
+      drawDrift();
+      drawParticles();
     };
 
     window.addEventListener('resize', onResize);
