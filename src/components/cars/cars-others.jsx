@@ -109,7 +109,8 @@ const Gallery = styled.div`
 
             .car-card {
                 width: 25rem;
-                height: 15rem;
+                height: 16rem;
+                aspect-ratio: auto;
 
                 @media (min-width: ${customTheme.breakpoint.tablet}) {
                     width: 40rem;
@@ -117,9 +118,9 @@ const Gallery = styled.div`
                 }
 
                 .car-card__image--main {
-                    width: auto;
+                    width: 100%;
                     height: 100%;
-                    object-fit: contain;
+                    object-fit: cover;
                 }
             }
         }

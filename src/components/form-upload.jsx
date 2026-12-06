@@ -2,7 +2,7 @@
 import React, {useEffect, useState} from 'react';
 import { Image, Upload } from 'antd';
 import {PlusOutlined} from "@ant-design/icons";
-import {API_URL} from "@/constants";
+import {PUBLIC_API_URL} from "@/constants";
 import UploadService from "@/services/upload.service";
 import {getBase64} from "@/utils/utils";
 
@@ -38,7 +38,7 @@ const FormUpload = () => {
   return (
     <>
       <Upload
-        action={`${API_URL}/upload`}
+        action={`${PUBLIC_API_URL}/upload`}
         // action={UploadService.upload}
         listType="picture-card"
         fileList={fileList}

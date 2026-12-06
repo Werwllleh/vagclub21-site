@@ -183,7 +183,8 @@ const MobileBottomNav = styled.nav`
   left: 0;
   right: 0;
   bottom: 0;
-  z-index: 40;
+  /* Выше бегущей строки (3) и контента, но ниже SnowMode (5), чтобы снег и трактор шли поверх панели */
+  z-index: 4;
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   background-color: ${customTheme.color.white};

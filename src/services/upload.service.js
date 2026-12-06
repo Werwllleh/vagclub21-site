@@ -74,6 +74,16 @@ class UploadService {
       source,
     });
   }
+
+  async setCarImageFocal(carId, { imageId, source, focalX, focalY } = {}) {
+    return instance.post(`/set-car-image-focal`, {
+      carId,
+      imageId,
+      source,
+      focalX,
+      focalY,
+    });
+  }
 }
 
 export default new UploadService();

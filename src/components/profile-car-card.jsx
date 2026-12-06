@@ -9,7 +9,8 @@ import {Pagination} from 'swiper/modules';
 import 'swiper/css';
 import 'swiper/css/effect-fade';
 import 'swiper/css/pagination';
-import {API_URL} from "@/constants";
+import {PUBLIC_API_URL} from "@/constants";
+import {getImageObjectPosition} from "@/utils/imageFocal";
 import {DeleteOutlined, EditOutlined} from "@ant-design/icons";
 import CarService from "@/services/car.service";
 import toast from "react-hot-toast";
@@ -84,15 +85,14 @@ const profileCarCard = ({carId, data}) => {
                       <SwiperSlide key={image.id}>
                         <div className="profile-car-card__image">
                           <Image
-                            src={`${API_URL}/image/${image.source}`}
+                            src={`${PUBLIC_API_URL}/image/${image.source}`}
+                            style={{
+                              width: '100%',
+                              height: '100%',
+                              objectFit: 'cover',
+                              objectPosition: getImageObjectPosition(image),
+                            }}
                             alt={`${data?.brand || ''} ${data?.model || ''}`.trim() || 'Автомобиль участника'}
-                          />
-                          <img
-                            loading="lazy"
-                            decoding="async"
-                            className="profile-car-card__image--bg"
-                            src={`/_next/image?url=${encodeURIComponent(`${API_URL}/image/${image.source}`)}&w=360&q=75`}
-                            alt=""
                           />
                         </div>
                       </SwiperSlide>

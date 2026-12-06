@@ -47,6 +47,8 @@ export default async function Home() {
       number: car.number || null,
       ownerName: car.user?.name || null,
       image: car.carsImages[0]?.source || null,
+      focalX: car.carsImages[0]?.focalX ?? 50,
+      focalY: car.carsImages[0]?.focalY ?? 50,
     }));
 
   const rawProducts = Array.isArray(productsRes?.docs) ? productsRes.docs : [];

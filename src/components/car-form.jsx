@@ -7,12 +7,14 @@ import toast from "react-hot-toast";
 import {useRegisterCars} from "@/hooks/useRegisterCar";
 import {validateCarNumber} from "@/utils/patterns";
 import dayjs from "dayjs";
-import {DeleteOutlined, PlusOutlined, StarFilled, StarOutlined} from "@ant-design/icons";
+import {AimOutlined, DeleteOutlined, PlusOutlined, StarFilled, StarOutlined} from "@ant-design/icons";
 import CarService from "@/services/car.service";
 import UploadService from "@/services/upload.service";
 import {useQueryClient} from "@tanstack/react-query";
 import {deepEqual, getBase64} from "@/utils/utils";
 import {compressImageFile, isImageFile} from "@/utils/compressImage";
+import {getImageObjectPosition} from "@/utils/imageFocal";
+import CarImageFocalModal from "@/components/car-image-focal-modal";
 
 const PUBLIC_SERVER_API = `${process.env.NEXT_PUBLIC_URL_SERVER || ''}/api`;
 
@@ -36,6 +38,8 @@ const CarForm = ({carIndex, initialValues, type, step = 1, images = [], onClose}
   const [uploadProgressText, setUploadProgressText] = useState('');
   const [deletingImageSource, setDeletingImageSource] = useState(null);
   const [settingMainSource, setSettingMainSource] = useState(null);
+  const [focalEditingImage, setFocalEditingImage] = useState(null);
+  const [savingFocal, setSavingFocal] = useState(false);
   const [existingImages, setExistingImages] = useState(images || []);
 
   useEffect(() => {
@@ -149,6 +153,39 @@ const CarForm = ({carIndex, initialValues, type, step = 1, images = [], onClose}
       toast.error(err?.response?.data?.message || 'Ошибка обновления главного фото');
     } finally {
       setSettingMainSource(null);
+    }
+  };
+
+  const handleSaveFocal = async ({ focalX, focalY }) => {
+    if (!carId || !focalEditingImage || savingFocal) return;
+    setSavingFocal(true);
+    try {
+      const res = await UploadService.setCarImageFocal(carId, {
+        imageId: focalEditingImage.id,
+        source: focalEditingImage.source,
+        focalX,
+        focalY,
+      });
+      if (res.status === 200) {
+        setExistingImages((prev) =>
+          prev.map((item) =>
+            item.source === focalEditingImage.source
+              ? { ...item, focalX, focalY }
+              : item
+          )
+        );
+        await queryClient.refetchQueries({queryKey: ['user']});
+        await queryClient.invalidateQueries({queryKey: ['user-cars']});
+        await queryClient.invalidateQueries({queryKey: ['other-cars']});
+        toast.success('Кадр фото обновлён');
+        setFocalEditingImage(null);
+      } else {
+        toast.error(res.data?.message || 'Не удалось обновить кадр');
+      }
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Ошибка обновления кадра');
+    } finally {
+      setSavingFocal(false);
     }
   };
 
@@ -459,6 +496,7 @@ const CarForm = ({carIndex, initialValues, type, step = 1, images = [], onClose}
                         >
                           <Image
                             src={`${PUBLIC_SERVER_API}/image/${image.source}`}
+                            style={{ objectPosition: getImageObjectPosition(image) }}
                             alt="Фото авто"
                           />
                           {isMain ? (
@@ -477,6 +515,15 @@ const CarForm = ({carIndex, initialValues, type, step = 1, images = [], onClose}
                               <StarOutlined />
                             </button>
                           )}
+                          <button
+                            type="button"
+                            className="car-form__focal-btn"
+                            onClick={() => setFocalEditingImage(image)}
+                            title="Настроить кадр фото"
+                            aria-label="Настроить кадр фото"
+                          >
+                            <AimOutlined />
+                          </button>
                           <button
                             type="button"
                             className="car-form__existing-del"
@@ -523,6 +570,15 @@ const CarForm = ({carIndex, initialValues, type, step = 1, images = [], onClose}
           </Button>
         </div>
       </Form>
+      <CarImageFocalModal
+        open={Boolean(focalEditingImage)}
+        imageUrl={focalEditingImage ? `${PUBLIC_SERVER_API}/image/${focalEditingImage.source}` : ''}
+        initialFocalX={focalEditingImage?.focalX ?? 50}
+        initialFocalY={focalEditingImage?.focalY ?? 50}
+        saving={savingFocal}
+        onCancel={() => setFocalEditingImage(null)}
+        onSave={handleSaveFocal}
+      />
     </div>
   );
 };

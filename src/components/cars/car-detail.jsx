@@ -1,6 +1,7 @@
 'use client'
 
-const PUBLIC_SERVER_API = `${process.env.NEXT_PUBLIC_URL_SERVER || ''}/api`;
+import {PUBLIC_API_URL} from "@/constants";
+import {getImageObjectPosition} from "@/utils/imageFocal";
 import {Swiper, SwiperSlide} from 'swiper/react';
 import {EffectFade, Pagination} from 'swiper/modules';
 import 'swiper/css';
@@ -600,8 +601,14 @@ const CarDetail = ({carData}) => {
 
   const carImages = useMemo(() => {
     if (!Array.isArray(carData?.carsImages) || !carData.carsImages.length) return [];
-    return carData.carsImages.map((image) => `${PUBLIC_SERVER_API}/image/${image.source}`);
+    return carData.carsImages.map((image) => ({
+      url: `${PUBLIC_API_URL}/image/${image.source}`,
+      focalX: image.focalX,
+      focalY: image.focalY,
+    }));
   }, [carData]);
+
+  const previewItems = useMemo(() => carImages.map((img) => img.url), [carImages]);
 
   const brandFormatted = formatBrand(carData?.brand);
   const fullName = `${brandFormatted} ${carData?.model || ''}`.trim();
@@ -631,7 +638,7 @@ const CarDetail = ({carData}) => {
                       {activeSlide + 1} / {carImages.length}
                     </span>
                   )}
-                  <Image.PreviewGroup items={carImages}>
+                  <Image.PreviewGroup items={previewItems}>
                     <Swiper
                       modules={[EffectFade, Pagination]}
                       effect="fade"
@@ -646,12 +653,17 @@ const CarDetail = ({carData}) => {
                       slidesPerView={1}
                     >
                       {carImages.map((image, index) => (
-                        <SwiperSlide key={image}>
+                        <SwiperSlide key={image.url}>
                           <Image
                             loading={index === 0 ? "eager" : "lazy"}
                             fetchPriority={index === 0 ? "high" : "auto"}
-                            src={image}
-                            style={{height: "100%", width: "100%", objectFit: "cover"}}
+                            src={image.url}
+                            style={{
+                              height: "100%",
+                              width: "100%",
+                              objectFit: "cover",
+                              objectPosition: getImageObjectPosition(image),
+                            }}
                             preview={{
                               mask: false,
                               movable: false,

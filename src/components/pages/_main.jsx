@@ -21,6 +21,7 @@ const PartnerBanner = dynamic(() => import("@/components/partners/partner-banner
 });
 
 const PUBLIC_SERVER_API = `${process.env.NEXT_PUBLIC_URL_SERVER || ''}/api`;
+import { getImageObjectPosition } from '@/utils/imageFocal';
 
 const BRAND_LABELS = {
   volkswagen: 'Volkswagen',
@@ -200,6 +201,7 @@ const MainPage = ({
                         loading="lazy"
                         sizes="(max-width: 768px) 50vw, 420px"
                         className="home-car__img"
+                        style={{ objectPosition: getImageObjectPosition(car) }}
                       />
                       {car.year && <span className="home-car__year">{car.year}</span>}
                     </div>
@@ -242,6 +244,7 @@ const MainPage = ({
                           height={90}
                           quality={85}
                           loading="lazy"
+                          style={{ objectPosition: getImageObjectPosition(thumb) }}
                         />
                       </div>
                     ))}

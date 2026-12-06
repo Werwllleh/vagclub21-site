@@ -6,6 +6,7 @@ import Link from 'next/link';
 import dayjs from 'dayjs';
 import { Drawer, Modal, Popconfirm, Spin } from 'antd';
 import {
+  AimOutlined,
   CarOutlined,
   DeleteOutlined,
   EditOutlined,
@@ -20,10 +21,12 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { customTheme } from '@/styles/theme';
-import { API_URL } from '@/constants';
+import { PUBLIC_API_URL } from '@/constants';
 import AdminService from '@/services/admin.service';
 import AdminCmsService from '@/services/admin-cms.service';
 import UploadService from '@/services/upload.service';
+import { getImageObjectPosition } from '@/utils/imageFocal';
+import CarImageFocalModal from '@/components/car-image-focal-modal';
 import { resolveMediaUrl } from './media-picker';
 import { useUser } from '@/hooks/useUser';
 import { isSuperadmin, ROLE_LABELS, ROLES } from '@/config/roles';
@@ -167,6 +170,27 @@ const PhotoDeleteBtn = styled.button`
   cursor: pointer;
 `;
 
+const PhotoFocalBtn = styled.button`
+  position: absolute;
+  right: 0.5rem;
+  bottom: 0.5rem;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  border: none;
+  background-color: rgba(24, 34, 50, 0.82);
+  color: ${customTheme.color.white};
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+
+  &:hover {
+    background-color: ${customTheme.color.primary};
+  }
+`;
+
 const UploadCarPhotoLabel = styled.label`
   display: inline-flex;
   align-items: center;
@@ -188,12 +212,10 @@ const UploadCarPhotoLabel = styled.label`
 
 const PAGE_SIZE = 20;
 
-const PUBLIC_SERVER_API = `${process.env.NEXT_PUBLIC_URL_SERVER || ''}/api`;
-
 function resolveUserAvatar(avatar) {
   if (!avatar) return null;
   if (/^https?:\/\//i.test(avatar)) return avatar;
-  return `${PUBLIC_SERVER_API}/image/${avatar}`;
+  return `${PUBLIC_API_URL}/image/${avatar}`;
 }
 
 const UserAvatarThumb = styled.div`
@@ -319,6 +341,8 @@ export default function AdminUsers() {
     drive2: '',
   });
   const [uploadingPhotos, setUploadingPhotos] = useState(false);
+  const [focalEditingImg, setFocalEditingImg] = useState(null);
+  const [savingFocal, setSavingFocal] = useState(false);
 
   const { data, isLoading } = useQuery({
     queryKey: ['admin-users-manage', search],
@@ -813,7 +837,11 @@ export default function AdminUsers() {
                     <CarRow key={car.id}>
                       <CarLeft>
                         {firstImg ? (
-                          <CarThumb src={`${API_URL}/image/${firstImg}`} alt={`${car.brand} ${car.model}`} />
+                          <CarThumb
+                            src={`${PUBLIC_API_URL}/image/${firstImg}`}
+                            style={{ objectPosition: getImageObjectPosition(car.images?.[0]) }}
+                            alt={`${car.brand} ${car.model}`}
+                          />
                         ) : null}
                         <CarInfo>
                           <Link href={href} target="_blank">
@@ -1012,7 +1040,11 @@ export default function AdminUsers() {
                         key={img.id}
                         style={isMain ? { borderColor: '#004c9d', borderWidth: '2px' } : undefined}
                       >
-                        <img src={`${API_URL}/image/${img.source}`} alt={`${editingCar.brand} ${editingCar.model}`} />
+                        <img
+                          src={`${PUBLIC_API_URL}/image/${img.source}`}
+                          style={{ objectPosition: getImageObjectPosition(img) }}
+                          alt={`${editingCar.brand} ${editingCar.model}`}
+                        />
                         {isMain ? (
                           <PhotoMainBadge>
                             <StarFilled /> Главное
@@ -1048,6 +1080,14 @@ export default function AdminUsers() {
                             <StarOutlined />
                           </PhotoMainBtn>
                         )}
+                        <PhotoFocalBtn
+                          type="button"
+                          title="Настроить кадр фото"
+                          aria-label="Настроить кадр фото"
+                          onClick={() => setFocalEditingImg(img)}
+                        >
+                          <AimOutlined />
+                        </PhotoFocalBtn>
                         <Popconfirm
                           title="Удалить это фото?"
                           okText="Удалить"
@@ -1079,6 +1119,46 @@ export default function AdminUsers() {
           </FormGrid>
         )}
       </Modal>
+
+      <CarImageFocalModal
+        open={Boolean(focalEditingImg && editingCar)}
+        imageUrl={focalEditingImg ? `${PUBLIC_API_URL}/image/${focalEditingImg.source}` : ''}
+        initialFocalX={focalEditingImg?.focalX ?? 50}
+        initialFocalY={focalEditingImg?.focalY ?? 50}
+        saving={savingFocal}
+        onCancel={() => setFocalEditingImg(null)}
+        onSave={async ({ focalX, focalY }) => {
+          if (!editingCar || !focalEditingImg || savingFocal) return;
+          setSavingFocal(true);
+          try {
+            await UploadService.setCarImageFocal(editingCar.id, {
+              imageId: focalEditingImg.id,
+              source: focalEditingImg.source,
+              focalX,
+              focalY,
+            });
+            setEditingCar((prev) =>
+              prev
+                ? {
+                    ...prev,
+                    images: (prev.images || []).map((item) =>
+                      item.id === focalEditingImg.id ? { ...item, focalX, focalY } : item
+                    ),
+                  }
+                : prev
+            );
+            queryClient.invalidateQueries({ queryKey: ['admin-users-manage'] });
+            queryClient.invalidateQueries({ queryKey: ['user-cars'] });
+            queryClient.invalidateQueries({ queryKey: ['other-cars'] });
+            toast.success('Кадр фото обновлён');
+            setFocalEditingImg(null);
+          } catch (err) {
+            toast.error(err?.response?.data?.message || 'Не удалось обновить кадр фото');
+          } finally {
+            setSavingFocal(false);
+          }
+        }}
+      />
     </div>
   );
 }

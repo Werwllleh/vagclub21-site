@@ -1,6 +1,6 @@
-import getRandomNumber from "@/functions/getRandomNumber";
 import Link from "next/link";
-import {API_URL} from "@/constants";
+import {PUBLIC_API_URL} from "@/constants";
+import {getImageObjectPosition} from "@/utils/imageFocal";
 
 // Import Swiper
 import {Swiper, SwiperSlide} from 'swiper/react';
@@ -18,6 +18,7 @@ const CarCard = ({car, non_gallery = false, cardIndex}) => {
   const router = useRouter()
   const link = `/cars/${car.brand?.substring(0, 1)}${car.model?.substring(0, 1)}_${car.id}`;
   const hasImages = Array.isArray(car?.carsImages) && car.carsImages.length > 0;
+  const mainImage = hasImages ? car.carsImages[0] : null;
 
   return (
     <div className={`car-card ${!hasImages ? 'car-card--no-photo' : ''}`} onClick={() => router.push(link)}>
@@ -36,7 +37,7 @@ const CarCard = ({car, non_gallery = false, cardIndex}) => {
                 }}
                 slidesPerView={1}
               >
-                {car.carsImages?.map((image, index) => {
+                {car.carsImages?.map((image) => {
                   return (
                     <SwiperSlide key={image.id}>
                       <div className="car-card__image">
@@ -45,21 +46,15 @@ const CarCard = ({car, non_gallery = false, cardIndex}) => {
                           height={540}
                           quality={90}
                           sizes="(max-width: 640px) 50vw, (max-width: 1024px) 50vw, 480px"
-                          style={{width: '100%', height: '100%'}}
+                          style={{
+                            width: '100%',
+                            height: '100%',
+                            objectPosition: getImageObjectPosition(image),
+                          }}
                           loading={cardIndex < 3 ? "eager" : "lazy"}
                           className="car-card__image--main"
-                          src={`${API_URL}/image/${image.source}`}
+                          src={`${PUBLIC_API_URL}/image/${image.source}`}
                           alt={car?.model ? `${car.brand} ${car.model}` : "Автомобиль клуба"}
-                        />
-                        <Image
-                          width={400}
-                          height={400}
-                          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 400px"
-                          style={{width: "100%", height: "100%"}}
-                          loading="lazy"
-                          className="car-card__image--bg"
-                          src={`${API_URL}/image/${image.source}`}
-                          alt=""
                         />
                       </div>
                     </SwiperSlide>
@@ -73,20 +68,15 @@ const CarCard = ({car, non_gallery = false, cardIndex}) => {
                   height={540}
                   quality={90}
                   sizes="(max-width: 640px) 50vw, (max-width: 1024px) 50vw, 480px"
+                  style={{
+                    width: '100%',
+                    height: '100%',
+                    objectPosition: getImageObjectPosition(mainImage),
+                  }}
                   loading={cardIndex < 3 ? "eager" : "lazy"}
                   className="car-card__image--main"
-                  src={`${API_URL}/image/${car?.carsImages[0]?.source}`}
+                  src={`${PUBLIC_API_URL}/image/${mainImage?.source}`}
                   alt={car?.model ? `${car.brand} ${car.model}` : "Автомобиль клуба"}
-                />
-                <Image
-                  width={400}
-                  height={400}
-                  sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 400px"
-                  style={{width: '100%', height: '100%'}}
-                  loading="lazy"
-                  className="car-card__image--bg"
-                  src={`${API_URL}/image/${car?.carsImages[0]?.source}`}
-                  alt=""
                 />
               </div>
             )
