@@ -5,6 +5,7 @@ import { getProductsByType, getProduct, getProductsList } from '@/server/cms-dat
 import { PUBLIC_PAGES } from '@/config/pages/public.config';
 import JsonLd from '@/components/seo/json-ld';
 import { generateProductJsonLd, generateBreadcrumbsJsonLd } from '@/lib/schema-org';
+import { buildProductDescription, cleanMetaText } from '@/lib/seo-text';
 
 const VALID_PRODUCT_CATEGORIES = new Set(Object.keys(PUBLIC_PAGES.PRODUCT_CATEGORIES));
 
@@ -69,17 +70,17 @@ export async function generateMetadata({ params }) {
 
     const price = product?.pricing?.price || product?.price;
     const priceText = price ? ` за ${price}₽` : '';
-    const title = `${productName} — клубная атрибутика в Чебоксарах${priceText}`;
-    const hasBrandInName = /vag\s*club\s*21/i.test(productName);
-    const description =
-      product?.seo?.description ||
-      `Клубный товар ${productName}${priceText}. Официальная символика VAGClub21, в наличии в Чебоксарах. Самовывоз и доставка.`;
+    const customSeoTitle = cleanMetaText(product?.seo?.title);
+    const title = customSeoTitle || `${productName} — клубная атрибутика в Чебоксарах${priceText}`;
+    const hasBrandInTitle = /vag\s*club\s*21/i.test(title);
+    const canonicalType = product?.type || slug[0];
+    const categoryTitle = PUBLIC_PAGES.PRODUCT_CATEGORIES?.[canonicalType]?.TITLE || '';
+    const description = buildProductDescription(product, productName, priceText, categoryTitle);
     const imageUrl =
       product?.mainImage?.url || product?.image?.url || 'https://vagclub21.ru/images/og-main.jpg';
-    const canonicalType = product?.type || slug[0];
 
     return {
-      title: hasBrandInName ? { absolute: title } : title,
+      title: hasBrandInTitle ? { absolute: title } : title,
       description,
       alternates: { canonical: `/products/${canonicalType}/${slug[1]}` },
       openGraph: {

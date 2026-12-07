@@ -10,9 +10,13 @@ class AdminService {
   }
 
   // Журнал событий (keyset-пагинация): {events, nextCursor, hasMore}
-  async getEvents({cursor, limit = 15} = {}) {
+  async getEvents({cursor, limit = 15, types} = {}) {
     return instance.get(`${this.ADMIN}/events`, {
-      params: {limit, ...(cursor ? {cursor} : {})},
+      params: {
+        limit,
+        ...(cursor ? {cursor} : {}),
+        ...(types ? {types} : {}),
+      },
     });
   }
 

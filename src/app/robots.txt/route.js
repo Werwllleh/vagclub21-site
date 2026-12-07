@@ -20,6 +20,7 @@ export function GET() {
         'Disallow: /*?*search=*',
         'Disallow: /*?*preview=*',
         'Disallow: /*?*categories=*',
+        'Disallow: /*?*category=*',
         '',
         'Clean-param: utm_source&utm_medium&utm_campaign&utm_content&utm_term&yclid&gclid&fbclid&etext&from /',
         `Host: ${BASE_URL}`,

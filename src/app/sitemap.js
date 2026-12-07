@@ -20,7 +20,7 @@ export default async function sitemap() {
   const [partnersRes, productsRes, carsRes, blogRes] = await Promise.all([
     getPartners({ page: 1, limit: 200 }).catch(() => null),
     getProductsList().catch(() => null),
-    getCarsList().catch(() => null),
+    getCarsList({ page: 1, limit: 1000 }).catch(() => null),
     getBlogPosts({ page: 1, limit: 200 }).catch(() => null),
   ]);
 

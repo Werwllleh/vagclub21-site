@@ -7,6 +7,7 @@ import {
   generateCarJsonLd,
   generateBreadcrumbsJsonLd,
 } from '@/lib/schema-org';
+import { buildCarSeoMeta } from '@/lib/seo-text';
 
 const getCarInfo = async (slug) => {
   const parts = String(slug || '').split('_');
@@ -29,7 +30,7 @@ const buildCanonicalCarSlug = (car) => {
 export const revalidate = 600;
 
 export async function generateStaticParams() {
-  const cars = await getCarsList().catch(() => null);
+  const cars = await getCarsList({ page: 1, limit: 50 }).catch(() => null);
 
   return (cars?.data ?? [])
     .filter((car) => car?.id)
@@ -49,11 +50,7 @@ export async function generateMetadata({ params }) {
 
   const canonicalSlug = buildCanonicalCarSlug(data);
   const brandFormatted = formatCarBrand(data.brand);
-  const carTitle = `${brandFormatted} ${data.model}${data.year ? ` (${data.year})` : ''}${data.number ? ` ${data.number}` : ''}`.trim();
-  const pageTitle = `${carTitle} — участник автоклуба в Чебоксарах`;
-  const pageDescription = data.note
-    ? `${carTitle}: ${data.note.slice(0, 110)}... Участник автоклуба VAGClub21 в г. Чебоксары.`
-    : `Автомобиль ${carTitle} участника автоклуба VAGClub21 в г. Чебоксары. Фотографии, технические характеристики и доработки.`;
+  const { pageTitle, pageDescription } = buildCarSeoMeta(data, brandFormatted);
 
   const serverUrl = process.env.NEXT_PUBLIC_URL_SERVER || 'https://vagclub21.ru';
   const ogImages = (data.carsImages ?? [])

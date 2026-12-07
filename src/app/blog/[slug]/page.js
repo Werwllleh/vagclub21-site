@@ -4,6 +4,7 @@ import { generateArticleJsonLd, generateBreadcrumbsJsonLd } from '@/lib/schema-o
 import JsonLd from '@/components/seo/json-ld';
 import BlogDetail from '@/components/blog/blog-detail';
 import { getBlogPostBySlug, getBlogPostForPreview } from '@/server/cms-data';
+import { cleanMetaText, extractLexicalPlainText, truncateMetaText } from '@/lib/seo-text';
 
 export const dynamic = 'force-dynamic';
 
@@ -38,13 +39,20 @@ export async function generateMetadata({ params, searchParams }) {
     };
   }
 
-  const title = post.seo?.title || `${post.title} — Блог`;
-  const description = post.seo?.description || post.excerpt || post.title;
+  const customSeoTitle = cleanMetaText(post.seo?.title);
+  const title = customSeoTitle || `${post.title} — Блог`;
+  const hasBrandInTitle = /vag\s*club\s*21/i.test(title);
+  const rawDescription =
+    cleanMetaText(post.seo?.description) ||
+    cleanMetaText(post.excerpt) ||
+    extractLexicalPlainText(post.content) ||
+    `${post.title} — статья в блоге автоклуба VAGClub21 в Чебоксарах.`;
+  const description = truncateMetaText(rawDescription, 165);
   const imageUrl =
     post.coverImage?.url || post.cover?.url || 'https://vagclub21.ru/images/og-main.jpg';
 
   return {
-    title,
+    title: hasBrandInTitle ? { absolute: title } : title,
     description,
     alternates: { canonical: `/blog/${post.slug}` },
     openGraph: {
