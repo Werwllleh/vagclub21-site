@@ -89,12 +89,17 @@
 
   &__actions {
     display: flex;
-    flex-direction: column;
-    gap: .5rem;
+    flex-direction: row;
+    align-items: center;
+    gap: 0.6rem;
 
     button {
-      flex: 0 1 50%;
-      padding: 1rem;
+      width: 3.6rem;
+      height: 3.6rem;
+      padding: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
 
       &.delete {
         background-color: variables.$red;

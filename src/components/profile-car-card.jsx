@@ -11,7 +11,7 @@ import 'swiper/css/effect-fade';
 import 'swiper/css/pagination';
 import {PUBLIC_API_URL} from "@/constants";
 import {getImageObjectPosition} from "@/utils/imageFocal";
-import {DeleteOutlined, EditOutlined} from "@ant-design/icons";
+import {DeleteOutlined, EditOutlined, PictureOutlined} from "@ant-design/icons";
 import CarService from "@/services/car.service";
 import toast from "react-hot-toast";
 import {useQueryClient} from "@tanstack/react-query";
@@ -23,15 +23,16 @@ const profileCarCard = ({carId, data}) => {
 
   const [isModalUpdateCarActive, setIsModalUpdateCarActive] = useState(false);
   const [modalStep, setModalStep] = useState(1);
+  const [modalOpenSeq, setModalOpenSeq] = useState(0);
   const [isModalDeleteCarActive, setIsModalDeleteCarActive] = useState(false);
 
   const openUpdateCarModal = (step = 1) => {
     setModalStep(step);
+    setModalOpenSeq((seq) => seq + 1);
     setIsModalUpdateCarActive(true);
   }
   const closeUpdateCarModal = () => {
     setIsModalUpdateCarActive(false);
-    setModalStep(1);
   }
 
   const openDeleteCarModal = () => {
@@ -120,9 +121,19 @@ const profileCarCard = ({carId, data}) => {
             </div>
             <div className="profile-car-card__actions">
               <Button
+                onClick={() => openUpdateCarModal(2)}
+                className="style-btn"
+                size="small"
+                title="Фотографии и кадрирование"
+                aria-label="Фотографии и кадрирование"
+              >
+                <PictureOutlined/>
+              </Button>
+              <Button
                 onClick={() => openUpdateCarModal(1)}
                 className="style-btn"
                 size="small"
+                title="Редактировать автомобиль"
                 aria-label="Редактировать автомобиль"
               >
                 <EditOutlined/>
@@ -139,8 +150,14 @@ const profileCarCard = ({carId, data}) => {
           </div>
         </div>
       </div>
-      <Modal open={isModalUpdateCarActive} onCancel={closeUpdateCarModal} footer={false}>
+      <Modal
+        open={isModalUpdateCarActive}
+        onCancel={closeUpdateCarModal}
+        footer={false}
+        destroyOnHidden
+      >
         <CarForm
+          key={`${carId}-${modalStep}-${modalOpenSeq}`}
           type={'update'}
           step={modalStep}
           carIndex={carId}

@@ -45,7 +45,7 @@ class UploadService {
     };
   }
 
-  async uploadFiles(type, files, carId, partnerId) {
+  async uploadFiles(type, files, carId, partnerId, focal = null) {
     const formData = new FormData();
     files.forEach((file) => {
       formData.append("files[]", file);
@@ -53,6 +53,10 @@ class UploadService {
     formData.append("type", type);
     if (carId) formData.append("carId", carId);
     if (partnerId) formData.append("partnerId", partnerId);
+    if (focal && typeof focal.focalX === 'number' && typeof focal.focalY === 'number') {
+      formData.append("focalX", String(focal.focalX));
+      formData.append("focalY", String(focal.focalY));
+    }
 
     return instance.post(`/upload`, formData, {
       headers: { "Content-Type": undefined },

@@ -95,10 +95,68 @@
     }
   }
 
+  &__upload-trigger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.8rem;
+    min-height: 4.4rem;
+    padding: 0.9rem 1.8rem;
+    border-radius: 1rem;
+    border: 1.5px dashed #b9c8dc;
+    background-color: #f6f9fc;
+    color: variables.$colorPrimary;
+    font-family: variables.$ff-secondary;
+    font-size: 1.35rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+
+    &:hover:not(:disabled) {
+      background-color: #ebf2fa;
+      border-color: variables.$colorPrimary;
+    }
+
+    &:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+  }
+
+  &__pending-grid {
+    margin-top: 1.2rem;
+  }
+
+  &__pending-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    cursor: pointer;
+  }
+
+  &__pending-fallback {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    padding: 0.8rem;
+    font-family: variables.$ff-secondary;
+    font-size: 1.15rem;
+    color: #5c6878;
+    text-align: center;
+    word-break: break-all;
+  }
+
   &__existing-grid {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0.8rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.9rem;
+
+    @include breakpoints.mobile {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
   }
 
   &__existing-item {

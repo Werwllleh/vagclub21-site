@@ -108,13 +108,13 @@ const Gallery = styled.div`
             height: auto;
 
             .car-card {
-                width: 25rem;
-                height: 16rem;
-                aspect-ratio: auto;
+                width: 24rem;
+                height: 18rem;
+                aspect-ratio: 4 / 3;
 
                 @media (min-width: ${customTheme.breakpoint.tablet}) {
-                    width: 40rem;
-                    height: 25rem;
+                    width: 36rem;
+                    height: 27rem;
                 }
 
                 .car-card__image--main {

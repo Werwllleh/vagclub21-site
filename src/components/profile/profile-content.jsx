@@ -614,7 +614,7 @@ const ProfileContent = ({activeSection, initialUser = null}) => {
           </ProfileBody>
         </Container>
       </ProfileWrap>
-      <Modal className="profile-car-form" open={isModalAddCarActive} onCancel={closeAddCarModal} footer={false}>
+      <Modal className="profile-car-form" open={isModalAddCarActive} onCancel={closeAddCarModal} footer={false} destroyOnHidden>
         <CarForm type={'register'} onClose={closeAddCarModal}/>
       </Modal>
     </>

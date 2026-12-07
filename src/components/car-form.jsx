@@ -38,7 +38,7 @@ const CarForm = ({carIndex, initialValues, type, step = 1, images = [], onClose}
   const [uploadProgressText, setUploadProgressText] = useState('');
   const [deletingImageSource, setDeletingImageSource] = useState(null);
   const [settingMainSource, setSettingMainSource] = useState(null);
-  const [focalEditingImage, setFocalEditingImage] = useState(null);
+  const [focalEditingTarget, setFocalEditingTarget] = useState(null);
   const [savingFocal, setSavingFocal] = useState(false);
   const [existingImages, setExistingImages] = useState(images || []);
 
@@ -60,7 +60,6 @@ const CarForm = ({carIndex, initialValues, type, step = 1, images = [], onClose}
     onClose?.();
     setFileList([]);
     setUploadProgressText('');
-    setCarRegisterStep(1);
     form.resetFields();
   };
 
@@ -73,23 +72,33 @@ const CarForm = ({carIndex, initialValues, type, step = 1, images = [], onClose}
   };
 
   const handleChangeUpload = ({ fileList: newFileList }) => {
-    const validFiles = [];
-    for (const file of newFileList) {
-      const raw = file.originFileObj || file;
-      if (raw && !isImageFile(raw)) {
-        toast.error(`Файл «${file.name || ''}» не является изображением`);
-        continue;
-      }
-      if (!file.url && !file.preview && file.originFileObj) {
-        try {
-          file.preview = URL.createObjectURL(file.originFileObj);
-        } catch {
-          // ignore preview error (e.g. HEIC)
+    setFileList((prevList) => {
+      const prevMap = new Map(prevList.map((item) => [item.uid, item]));
+      const validFiles = [];
+      for (const file of newFileList) {
+        const raw = file.originFileObj || file;
+        if (raw && !isImageFile(raw)) {
+          toast.error(`Файл «${file.name || ''}» не является изображением`);
+          continue;
         }
+        const prev = prevMap.get(file.uid);
+        const nextFile = {
+          ...file,
+          focalX: prev?.focalX ?? file.focalX ?? 50,
+          focalY: prev?.focalY ?? file.focalY ?? 50,
+          preview: prev?.preview || file.preview,
+        };
+        if (!nextFile.url && !nextFile.preview && nextFile.originFileObj) {
+          try {
+            nextFile.preview = URL.createObjectURL(nextFile.originFileObj);
+          } catch {
+            // ignore preview error (e.g. HEIC)
+          }
+        }
+        validFiles.push(nextFile);
       }
-      validFiles.push(file);
-    }
-    setFileList(validFiles);
+      return validFiles;
+    });
   };
 
   const beforeUpload = (file) => {
@@ -157,19 +166,36 @@ const CarForm = ({carIndex, initialValues, type, step = 1, images = [], onClose}
   };
 
   const handleSaveFocal = async ({ focalX, focalY }) => {
-    if (!carId || !focalEditingImage || savingFocal) return;
+    if (!focalEditingTarget || savingFocal) return;
+
+    // Для новых ещё не загруженных фото сохраняем координаты локально в очереди
+    if (focalEditingTarget.kind === 'pending') {
+      setFileList((prev) =>
+        prev.map((item) =>
+          item.uid === focalEditingTarget.uid
+            ? { ...item, focalX, focalY }
+            : item
+        )
+      );
+      toast.success('Кадр фото выбран');
+      setFocalEditingTarget(null);
+      return;
+    }
+
+    if (!carId) return;
+    const targetImg = focalEditingTarget.image;
     setSavingFocal(true);
     try {
       const res = await UploadService.setCarImageFocal(carId, {
-        imageId: focalEditingImage.id,
-        source: focalEditingImage.source,
+        imageId: targetImg.id,
+        source: targetImg.source,
         focalX,
         focalY,
       });
       if (res.status === 200) {
         setExistingImages((prev) =>
           prev.map((item) =>
-            item.source === focalEditingImage.source
+            item.source === targetImg.source
               ? { ...item, focalX, focalY }
               : item
           )
@@ -178,7 +204,7 @@ const CarForm = ({carIndex, initialValues, type, step = 1, images = [], onClose}
         await queryClient.invalidateQueries({queryKey: ['user-cars']});
         await queryClient.invalidateQueries({queryKey: ['other-cars']});
         toast.success('Кадр фото обновлён');
-        setFocalEditingImage(null);
+        setFocalEditingTarget(null);
       } else {
         toast.error(res.data?.message || 'Не удалось обновить кадр');
       }
@@ -215,22 +241,26 @@ const CarForm = ({carIndex, initialValues, type, step = 1, images = [], onClose}
     const failedNames = [];
 
     try {
-      const rawFiles = fileList
-        .map((file) => file.originFileObj || file)
-        .filter(Boolean);
+      const uploadQueue = fileList
+        .map((item) => ({
+          rawFile: item.originFileObj || item,
+          focalX: item.focalX ?? 50,
+          focalY: item.focalY ?? 50,
+        }))
+        .filter((entry) => Boolean(entry.rawFile));
 
-      if (!rawFiles.length) {
+      if (!uploadQueue.length) {
         toast.error("Файлы не выбраны");
         return;
       }
 
-      for (let i = 0; i < rawFiles.length; i += 1) {
-        const originalFile = rawFiles[i];
-        setUploadProgressText(`Загрузка ${i + 1} из ${rawFiles.length}...`);
+      for (let i = 0; i < uploadQueue.length; i += 1) {
+        const { rawFile: originalFile, focalX, focalY } = uploadQueue[i];
+        setUploadProgressText(`Загрузка ${i + 1} из ${uploadQueue.length}...`);
 
         try {
           const prepared = await compressImageFile(originalFile, { maxSide: 1920, quality: 0.88 });
-          const response = await UploadService.uploadFiles("car", [prepared], carId);
+          const response = await UploadService.uploadFiles("car", [prepared], carId, null, { focalX, focalY });
 
           if (response.status === 200) {
             uploadedCount += 1;
@@ -241,7 +271,7 @@ const CarForm = ({carIndex, initialValues, type, step = 1, images = [], onClose}
           console.error('Ошибка загрузки фото:', err);
           failedNames.push(originalFile.name || `Фото #${i + 1}`);
           const msg = err?.response?.data?.message || err?.message;
-          if (msg && rawFiles.length === 1) {
+          if (msg && uploadQueue.length === 1) {
             toast.error(msg);
           }
         }
@@ -258,7 +288,7 @@ const CarForm = ({carIndex, initialValues, type, step = 1, images = [], onClose}
       } else if (uploadedCount > 0) {
         toast.error(`Загружено ${uploadedCount}, не удалось: ${failedNames.join(', ')}`);
         setFileList([]);
-      } else if (rawFiles.length > 1) {
+      } else if (uploadQueue.length > 1) {
         toast.error('Не удалось загрузить фотографии. Попробуйте фото меньшего размера');
       }
     } finally {
@@ -445,30 +475,80 @@ const CarForm = ({carIndex, initialValues, type, step = 1, images = [], onClose}
             <>
               <div className="car-form__form--images">
                 <p className="car-form__hint">
-                  До 6 фото (JPG, PNG, WebP, HEIC). Большие снимки автоматически сжимаются перед отправкой.
+                  До 6 фото (JPG, PNG, WebP, HEIC). Каждое фото можно скадрировать кнопкой прицела.
                 </p>
                 <Upload
-                  listType="picture-card"
                   accept="image/*,.heic,.heif"
                   fileList={fileList}
+                  showUploadList={false}
                   beforeUpload={beforeUpload}
-                  onPreview={handlePreview}
                   onChange={handleChangeUpload}
-                  onRemove={handleRemoveUploadImage}
                   multiple={true}
                   maxCount={6}
                   disabled={uploadingImages}
                 >
                   {fileList.length < 6 && (
                     <button
-                      style={{color: 'inherit', cursor: 'inherit', border: 0, background: 'none'}}
+                      className="car-form__upload-trigger"
                       type="button"
+                      disabled={uploadingImages}
                     >
                       <PlusOutlined />
-                      <div style={{marginTop: 6, fontSize: 12}}>Выбрать</div>
+                      <span>Выбрать фото ({fileList.length}/6)</span>
                     </button>
                   )}
                 </Upload>
+
+                {fileList.length > 0 && (
+                  <div className="car-form__existing-grid car-form__pending-grid">
+                    {fileList.map((file) => {
+                      const previewUrl = file.url || file.preview;
+                      return (
+                        <div key={file.uid} className="car-form__existing-item">
+                          {previewUrl ? (
+                            <img
+                              className="car-form__pending-img"
+                              src={previewUrl}
+                              style={{ objectPosition: getImageObjectPosition(file) }}
+                              alt={file.name || 'Новое фото'}
+                              onClick={() => handlePreview(file)}
+                            />
+                          ) : (
+                            <span className="car-form__pending-fallback">{file.name || 'Фото'}</span>
+                          )}
+                          {previewUrl && (
+                            <button
+                              type="button"
+                              className="car-form__focal-btn"
+                              onClick={() =>
+                                setFocalEditingTarget({
+                                  kind: 'pending',
+                                  uid: file.uid,
+                                  url: previewUrl,
+                                  focalX: file.focalX ?? 50,
+                                  focalY: file.focalY ?? 50,
+                                })
+                              }
+                              title="Настроить кадр фото"
+                              aria-label="Настроить кадр фото"
+                            >
+                              <AimOutlined />
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            className="car-form__existing-del"
+                            onClick={() => handleRemoveUploadImage(file)}
+                            disabled={uploadingImages}
+                            aria-label="Убрать фото"
+                          >
+                            <DeleteOutlined />
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
                 {previewImage && (
                   <Image
                     wrapperStyle={{display: 'none'}}
@@ -518,7 +598,15 @@ const CarForm = ({carIndex, initialValues, type, step = 1, images = [], onClose}
                           <button
                             type="button"
                             className="car-form__focal-btn"
-                            onClick={() => setFocalEditingImage(image)}
+                            onClick={() =>
+                              setFocalEditingTarget({
+                                kind: 'existing',
+                                image,
+                                url: `${PUBLIC_SERVER_API}/image/${image.source}`,
+                                focalX: image.focalX ?? 50,
+                                focalY: image.focalY ?? 50,
+                              })
+                            }
                             title="Настроить кадр фото"
                             aria-label="Настроить кадр фото"
                           >
@@ -571,12 +659,12 @@ const CarForm = ({carIndex, initialValues, type, step = 1, images = [], onClose}
         </div>
       </Form>
       <CarImageFocalModal
-        open={Boolean(focalEditingImage)}
-        imageUrl={focalEditingImage ? `${PUBLIC_SERVER_API}/image/${focalEditingImage.source}` : ''}
-        initialFocalX={focalEditingImage?.focalX ?? 50}
-        initialFocalY={focalEditingImage?.focalY ?? 50}
+        open={Boolean(focalEditingTarget)}
+        imageUrl={focalEditingTarget?.url || ''}
+        initialFocalX={focalEditingTarget?.focalX ?? 50}
+        initialFocalY={focalEditingTarget?.focalY ?? 50}
         saving={savingFocal}
-        onCancel={() => setFocalEditingImage(null)}
+        onCancel={() => setFocalEditingTarget(null)}
         onSave={handleSaveFocal}
       />
     </div>

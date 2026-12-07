@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Button, Modal } from 'antd';
+import { Modal } from 'antd';
+import { LoadingOutlined } from '@ant-design/icons';
 import styled from 'styled-components';
 import { customTheme } from '@/styles/theme';
 import { clampFocal } from '@/utils/imageFocal';
@@ -10,6 +11,7 @@ const Body = styled.div`
   display: flex;
   flex-direction: column;
   gap: 1.6rem;
+  padding-top: 0.4rem;
 `;
 
 const Hint = styled.p`
@@ -23,11 +25,11 @@ const Hint = styled.p`
 const Layout = styled.div`
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 1.6rem;
+  gap: 1.8rem;
   align-items: start;
 
   @media (min-width: ${customTheme.breakpoint.tablet}) {
-    grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.9fr);
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.95fr);
   }
 `;
 
@@ -35,14 +37,14 @@ const StageWrap = styled.div`
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 1rem;
+  gap: 1.2rem;
 `;
 
 const Stage = styled.div`
   position: relative;
   display: inline-block;
   max-width: 100%;
-  border-radius: 1rem;
+  border-radius: 1.2rem;
   overflow: hidden;
   background-color: #0d1520;
   border: 1px solid #dce5f2;
@@ -53,7 +55,7 @@ const Stage = styled.div`
   img {
     display: block;
     max-width: 100%;
-    max-height: 48vh;
+    max-height: 46vh;
     width: auto;
     height: auto;
     pointer-events: none;
@@ -85,68 +87,80 @@ const Reticle = styled.div`
   }
 `;
 
-const CoordsRow = styled.div`
+const ControlsBar = styled.div`
+  width: 100%;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 0.6rem;
+  gap: 0.8rem;
+`;
+
+const PresetGroup = styled.div`
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem;
+  border-radius: 1rem;
+  background-color: #f1f5f9;
+  border: 1px solid #e2e8f0;
 `;
 
 const PresetBtn = styled.button`
-  padding: 0.45rem 1rem;
-  border-radius: 999px;
-  border: 1px solid #d5dfec;
-  background-color: #f6f8fb;
-  color: ${customTheme.color.primaryDark};
+  min-height: 3.2rem;
+  padding: 0.5rem 1.2rem;
+  border-radius: 0.75rem;
+  border: 1px solid ${({ $active }) => ($active ? customTheme.color.primary : 'transparent')};
+  background-color: ${({ $active }) => ($active ? customTheme.color.primary : 'transparent')};
+  color: ${({ $active }) => ($active ? '#ffffff' : customTheme.color.primaryDark)};
   font-family: ${customTheme.font.secondary};
-  font-size: 1.2rem;
-  font-weight: 500;
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.2;
   cursor: pointer;
-  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
 
   &:hover {
-    border-color: ${customTheme.color.primary};
-    background-color: ${customTheme.color.lightBlue};
-    color: ${customTheme.color.primary};
+    background-color: ${({ $active }) => ($active ? customTheme.color.primaryLight : '#ffffff')};
+    color: ${({ $active }) => ($active ? '#ffffff' : customTheme.color.primary)};
   }
 `;
 
 const CoordsBadge = styled.span`
-  padding: 0.45rem 0.9rem;
-  border-radius: 999px;
-  background-color: #182232;
-  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  min-height: 3.2rem;
+  padding: 0.45rem 1rem;
+  border-radius: 0.85rem;
+  background-color: #f8fafc;
+  border: 1px solid #dce5f2;
+  color: #465366;
   font-family: ${customTheme.font.primary};
   font-size: 1.15rem;
+  font-weight: 500;
 `;
 
-const PreviewsCol = styled.div`
+const PreviewCol = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 1.2rem;
+  gap: 0.7rem;
 `;
 
-const PreviewBlock = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-
-  span {
-    font-family: ${customTheme.font.secondary};
-    font-size: 1.2rem;
-    font-weight: 600;
-    color: #5c6878;
-  }
+const PreviewLabel = styled.span`
+  font-family: ${customTheme.font.secondary};
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: #465366;
 `;
 
 const PreviewBox = styled.div`
   width: 100%;
-  aspect-ratio: ${({ $ratio }) => $ratio || '4 / 3'};
-  border-radius: 0.9rem;
+  aspect-ratio: 4 / 3;
+  border-radius: 1rem;
   overflow: hidden;
   border: 1px solid #dce5f2;
   background-color: #0d1520;
+  box-shadow: 0 8px 20px rgba(24, 34, 50, 0.08);
 
   img {
     width: 100%;
@@ -156,12 +170,69 @@ const PreviewBox = styled.div`
   }
 `;
 
+const PreviewNote = styled.p`
+  margin: 0.2rem 0 0;
+  font-family: ${customTheme.font.secondary};
+  font-size: 1.2rem;
+  line-height: 1.45;
+  color: #6b7687;
+`;
+
 const FooterBar = styled.div`
   display: flex;
+  align-items: stretch;
   justify-content: flex-end;
-  gap: 0.8rem;
-  margin-top: 0.4rem;
+  gap: 1rem;
+  padding-top: 1.4rem;
+  border-top: 1px solid #ebeff5;
+
+  @media (max-width: ${customTheme.breakpoint.tablet}) {
+    button {
+      flex: 1;
+    }
+  }
 `;
+
+const ActionBtn = styled.button`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  min-height: 4.4rem;
+  padding: 1rem 2.2rem;
+  border-radius: 1rem;
+  font-family: ${customTheme.font.secondary};
+  font-size: 1.45rem;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
+
+  border: 1px solid ${({ $primary }) => ($primary ? customTheme.color.primary : '#d5dfec')};
+  background-color: ${({ $primary }) => ($primary ? customTheme.color.primary : '#ffffff')};
+  color: ${({ $primary }) => ($primary ? '#ffffff' : customTheme.color.primaryDark)};
+
+  &:hover:not(:disabled) {
+    background-color: ${({ $primary }) => ($primary ? customTheme.color.primaryLight : customTheme.color.lightBlue)};
+    border-color: ${({ $primary }) => ($primary ? customTheme.color.primaryLight : customTheme.color.primary)};
+    color: ${({ $primary }) => ($primary ? '#ffffff' : customTheme.color.primary)};
+  }
+
+  &:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+`;
+
+const PRESETS = [
+  { label: 'Выше', x: 50, y: 25 },
+  { label: 'Центр', x: 50, y: 50 },
+  { label: 'Ниже', x: 50, y: 78 },
+];
 
 const CarImageFocalModal = ({
   open,
@@ -242,59 +313,59 @@ const CarImageFocalModal = ({
               <Reticle style={{ left: `${focalX}%`, top: `${focalY}%` }} />
             </Stage>
 
-            <CoordsRow>
+            <ControlsBar>
+              <PresetGroup>
+                {PRESETS.map((preset) => {
+                  const isActive = focalX === preset.x && focalY === preset.y;
+                  return (
+                    <PresetBtn
+                      key={preset.label}
+                      type="button"
+                      $active={isActive}
+                      onClick={() => {
+                        setFocalX(preset.x);
+                        setFocalY(preset.y);
+                      }}
+                    >
+                      {preset.label}
+                    </PresetBtn>
+                  );
+                })}
+              </PresetGroup>
               <CoordsBadge>{focalX}% · {focalY}%</CoordsBadge>
-              <PresetBtn type="button" onClick={() => { setFocalX(50); setFocalY(50); }}>
-                Центр
-              </PresetBtn>
-              <PresetBtn type="button" onClick={() => { setFocalX(50); setFocalY(70); }}>
-                Ниже
-              </PresetBtn>
-              <PresetBtn type="button" onClick={() => { setFocalX(50); setFocalY(30); }}>
-                Выше
-              </PresetBtn>
-            </CoordsRow>
+            </ControlsBar>
           </StageWrap>
 
-          <PreviewsCol>
-            <PreviewBlock>
-              <span>Карточка авто (4:3)</span>
-              <PreviewBox $ratio="4 / 3">
-                {imageUrl ? (
-                  <img
-                    src={imageUrl}
-                    alt="Превью карточки 4:3"
-                    style={{ objectPosition }}
-                  />
-                ) : null}
-              </PreviewBox>
-            </PreviewBlock>
-            <PreviewBlock>
-              <span>Лента «Другие авто» (16:10)</span>
-              <PreviewBox $ratio="16 / 10">
-                {imageUrl ? (
-                  <img
-                    src={imageUrl}
-                    alt="Превью ленты"
-                    style={{ objectPosition }}
-                  />
-                ) : null}
-              </PreviewBox>
-            </PreviewBlock>
-          </PreviewsCol>
+          <PreviewCol>
+            <PreviewLabel>Превью в карточке (4:3)</PreviewLabel>
+            <PreviewBox>
+              {imageUrl ? (
+                <img
+                  src={imageUrl}
+                  alt="Превью карточки 4:3"
+                  style={{ objectPosition }}
+                />
+              ) : null}
+            </PreviewBox>
+            <PreviewNote>
+              Одинаково используется в списке авто, на главной, в профиле и в блоке «Другие авто».
+            </PreviewNote>
+          </PreviewCol>
         </Layout>
 
         <FooterBar>
-          <Button onClick={onCancel} disabled={saving}>
+          <ActionBtn type="button" onClick={onCancel} disabled={saving}>
             Отмена
-          </Button>
-          <Button
-            type="primary"
-            loading={saving}
+          </ActionBtn>
+          <ActionBtn
+            type="button"
+            $primary
+            disabled={saving}
             onClick={() => onSave?.({ focalX, focalY })}
           >
-            Сохранить кадр
-          </Button>
+            {saving && <LoadingOutlined />}
+            <span>{saving ? 'Сохранение...' : 'Сохранить кадр'}</span>
+          </ActionBtn>
         </FooterBar>
       </Body>
     </Modal>
