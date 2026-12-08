@@ -199,9 +199,9 @@ const DorexTractorSvg = ({ direction = 1 }) => {
             fill="#0288d1"
           />
         </g>
-        {/* Руль и рулевая колонка */}
-        <line x1="128" y1="65" x2="133" y2="52" stroke="#182232" strokeWidth="2.2" strokeLinecap="round" />
-        <line x1="129.5" y1="51" x2="136.5" y2="53.5" stroke="#182232" strokeWidth="2.4" strokeLinecap="round" />
+        {/* Руль и рулевая колонка (наклонены к водителю) */}
+        <line x1="138" y1="65" x2="131.5" y2="53" stroke="#182232" strokeWidth="2.2" strokeLinecap="round" />
+        <line x1="127.5" y1="55.1" x2="135.5" y2="50.9" stroke="#182232" strokeWidth="2.4" strokeLinecap="round" />
         {/* Блик на стекле */}
         <path d="M126 32 L134 32 L127 63 L122 63 Z" fill="#ffffff" opacity="0.38" />
         {/* Зеркало заднего вида на кронштейне */}
