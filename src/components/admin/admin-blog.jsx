@@ -16,7 +16,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import AdminCmsService from '@/services/admin-cms.service';
-import { estimateReadingTime, lexicalToMarkdown, markdownToLexical } from '@/lib/lexical-converter';
+import { ensureLexical, estimateReadingTime } from '@/lib/lexical-converter';
 import RichTextEditor from './rich-text-editor';
 import MediaPicker, { resolveMediaUrl } from './media-picker';
 import {
@@ -155,7 +155,7 @@ export default function AdminBlog() {
       excerpt: doc.excerpt || '',
       coverImage: doc.coverImage || null,
       gallery: Array.isArray(doc.gallery) ? doc.gallery : [],
-      contentMarkdown: lexicalToMarkdown(doc.content),
+      contentMarkdown: ensureLexical(doc.content),
       seoTitle: doc.seo?.title || '',
       seoDescription: doc.seo?.description || '',
     });
@@ -179,7 +179,7 @@ export default function AdminBlog() {
         excerpt: postForm.excerpt.trim(),
         coverImage: postForm.coverImage ? (typeof postForm.coverImage === 'object' ? postForm.coverImage.id : postForm.coverImage) : null,
         gallery: (postForm.gallery || []).map((g) => (typeof g === 'object' ? g.id : g)),
-        content: markdownToLexical(postForm.contentMarkdown),
+        content: ensureLexical(postForm.contentMarkdown),
         seo: {
           title: postForm.seoTitle.trim(),
           description: postForm.seoDescription.trim(),

@@ -6,7 +6,7 @@ import { DeleteOutlined, EditOutlined, PlusOutlined, SlidersOutlined } from '@an
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import AdminCmsService from '@/services/admin-cms.service';
-import { lexicalToMarkdown, markdownToLexical } from '@/lib/lexical-converter';
+import { ensureLexical } from '@/lib/lexical-converter';
 import RichTextEditor from './rich-text-editor';
 import MediaPicker, { resolveMediaUrl } from './media-picker';
 import {
@@ -65,7 +65,7 @@ export default function AdminSlider() {
       title: doc.title || '',
       sort: doc.sort ?? 100,
       active: Boolean(doc.active),
-      descriptionMarkdown: lexicalToMarkdown(doc.description),
+      descriptionMarkdown: ensureLexical(doc.description),
       linkTitle: doc.detail_link?.title || 'Подробнее',
       linkUrl: doc.detail_link?.url || '#',
       bg_image: doc.bg_image || null,
@@ -83,7 +83,7 @@ export default function AdminSlider() {
         title: form.title.trim(),
         sort: Number(form.sort) || 100,
         active: Boolean(form.active),
-        description: markdownToLexical(form.descriptionMarkdown),
+        description: ensureLexical(form.descriptionMarkdown),
         detail_link: {
           title: form.linkTitle.trim() || 'Подробнее',
           url: form.linkUrl.trim() || '#',

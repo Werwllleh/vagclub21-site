@@ -1,62 +1,128 @@
 @use "../variables";
 @use "../breakpoints";
 
-
 .hero-block {
-  min-height: max(40rem, calc(100dvh - 16rem - var(--marquee-height, 0px)));
-  background-color: variables.$grey-light;
+  min-height: max(46rem, calc(100dvh - 14rem - var(--marquee-height, 0px)));
+  background-color: #0e1520;
   display: flex;
   flex-direction: column;
+  position: relative;
+  overflow: hidden;
+  touch-action: pan-y;
 
-  @include breakpoints.semiDesktop {
-    min-height: max(44rem, calc(100dvh - 9.8rem - var(--marquee-height, 0px)));
+  &.is-swipeable {
+    cursor: grab;
   }
 
-  &__swiper {
+  &.is-dragging {
+    cursor: grabbing;
+    user-select: none;
+  }
+
+  @include breakpoints.semiDesktop {
+    min-height: max(54rem, calc(100dvh - 9.8rem - var(--marquee-height, 0px)));
+  }
+
+  &__stage {
     position: relative;
     flex: 1;
     display: flex;
     flex-direction: column;
-
-    .swiper {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      width: 100%;
-
-      .swiper-wrapper {
-        flex: 1;
-        align-items: stretch;
-      }
-
-      .swiper-slide {
-        height: auto;
-        overflow: hidden;
-      }
-    }
   }
 
   &__controls {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 2.2rem;
+    position: relative;
     z-index: 3;
-    display: flex;
-    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  &__thumbs {
+    display: none;
+
+    @include breakpoints.tablet {
+      display: flex;
+      align-items: center;
+      gap: 1.2rem;
+    }
+  }
+
+  &__thumb {
+    position: relative;
+    width: clamp(10.5rem, 11vw, 15.5rem);
+    aspect-ratio: 16 / 10;
+    border-radius: 0.8rem;
+    overflow: hidden;
+    border: 1.5px solid rgba(255, 255, 255, 0.25);
+    opacity: 0.62;
+    cursor: pointer;
+    transition:
+      opacity 0.4s cubic-bezier(0.16, 1, 0.3, 1),
+      transform 0.4s cubic-bezier(0.16, 1, 0.3, 1),
+      border-color 0.35s ease;
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    &:hover {
+      opacity: 0.92;
+      transform: translateY(-3px);
+
+      img {
+        transform: scale(1.06);
+      }
+    }
+
+    &.is-active {
+      opacity: 1;
+      border-color: variables.$white;
+      box-shadow: 0 1rem 2.8rem rgba(0, 0, 0, 0.38);
+    }
+  }
+
+  &__thumb-num {
+    position: absolute;
+    top: 0.6rem;
+    left: 0.75rem;
+    font-family: variables.$ff-main;
+    font-size: 1rem;
+    font-weight: 600;
+    color: variables.$white;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.7);
     pointer-events: none;
   }
 
-  &__controls-pill {
-    pointer-events: auto;
+  &__thumb-progress {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 3px;
+    background-color: variables.$white;
+    transform-origin: left center;
+    animation: heroThumbProgress 6s linear forwards;
+
+    &.is-paused {
+      animation-play-state: paused;
+    }
+  }
+
+  &__mobile-pill {
     display: inline-flex;
     align-items: center;
-    gap: 1.4rem;
-    padding: 0.85rem 1.5rem;
+    gap: 1.2rem;
+    padding: 0.8rem 1.4rem;
     border-radius: 999px;
-    background-color: rgba(24, 34, 50, 0.56);
-    border: 1px solid rgba(255, 255, 255, 0.16);
-    backdrop-filter: blur(8px);
+    background-color: rgba(24, 34, 50, 0.62);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+
+    @include breakpoints.tablet {
+      display: none;
+    }
   }
 
   &__counter {
@@ -79,29 +145,21 @@
     opacity: 0.5;
   }
 
-  &__pagination-dots {
+  &__dots {
     display: inline-flex;
     align-items: center;
-    gap: 0.65rem;
+    gap: 0.6rem;
+  }
 
-    .swiper-pagination-bullet {
-      display: block;
-      width: 2.4rem;
-      height: 0.35rem;
-      border-radius: 999px;
-      margin: 0;
-      background-color: rgba(255, 255, 255, 0.32);
-      opacity: 1;
-      cursor: pointer;
-      transition: width 0.3s ease, background-color 0.3s ease;
+  &__dot {
+    width: 2.2rem;
+    height: 0.35rem;
+    border-radius: 999px;
+    background-color: rgba(255, 255, 255, 0.32);
+    transition: width 0.35s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.3s ease;
 
-      &:hover {
-        background-color: rgba(255, 255, 255, 0.65);
-      }
-    }
-
-    .swiper-pagination-bullet-active {
-      width: 4.8rem;
+    &.is-active {
+      width: 4.4rem;
       background-color: variables.$white;
     }
   }
@@ -109,70 +167,97 @@
 
 .hero-block-card {
   position: relative;
-  height: 100%;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
 
-  &__container {}
+  &__container {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
 
   &__body {
     position: relative;
-    height: 100%;
+    flex: 1;
     display: flex;
     flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    z-index: 1;
-    padding-block: 10rem 7rem;
+    justify-content: flex-end;
+    z-index: 2;
+    padding-block: 11rem 3.2rem;
+
+    @include breakpoints.tablet {
+      padding-block: 12rem 4.4rem;
+    }
+  }
+
+  &__bottom {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2.4rem;
+
+    @include breakpoints.tablet {
+      flex-direction: row;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 3.6rem;
+    }
   }
 
   &__text {
     color: variables.$white;
     position: relative;
     z-index: 2;
-    will-change: transform, opacity;
+    max-width: 78rem;
   }
 
-  &__title {
-    text-align: center;
-    font-weight: 600;
-    font-family: variables.$ff-secondary;
-    max-width: 90rem;
-    margin-inline: auto;
+  &__title-mask {
+    overflow: hidden;
   }
 
   &__description {
-    margin-top: 3rem;
-    max-width: 90rem;
-    margin-inline: auto;
+    margin-top: 1.6rem;
+    max-width: 64rem;
 
     .payload-richtext {
-
-
       p {
-        font-size: clamp(1.4rem, 5vw, 3rem);
+        font-size: clamp(1.5rem, 2.2vw, 2.2rem);
         font-family: variables.$ff-secondary;
-        font-weight: 500;
-        text-align: center;
+        font-weight: 400;
+        line-height: 1.45;
+        color: rgba(255, 255, 255, 0.88);
+        text-align: left;
       }
     }
   }
 
   &__footer {
-    margin-top: 5rem;
-    margin-inline: auto;
+    margin-top: 2.6rem;
     display: flex;
-    justify-content: center;
+    justify-content: flex-start;
   }
 
   &__link {
-    width: 100%;
-    max-width: 35rem;
+    width: auto;
+    min-width: 22rem;
+    padding-inline: 3.2rem;
   }
 
   &__background {
     position: absolute;
     inset: 0;
     pointer-events: none;
-    will-change: transform, filter;
+    overflow: hidden;
+
+    &--prev {
+      z-index: 0;
+    }
+
+    &--active {
+      z-index: 1;
+      will-change: clip-path;
+    }
 
     &::before {
       content: "";
@@ -180,8 +265,9 @@
       inset: 0;
       width: 100%;
       height: 100%;
-      background-color: #000000a8;
-      z-index: 1;
+      background:
+        linear-gradient(180deg, rgba(14, 21, 32, 0.36) 0%, rgba(14, 21, 32, 0.18) 42%, rgba(14, 21, 32, 0.78) 100%);
+      z-index: 2;
     }
 
     picture,
@@ -192,5 +278,26 @@
       object-position: center;
       display: block;
     }
+  }
+
+  &__media-scale {
+    width: 100%;
+    height: 100%;
+    will-change: transform;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-block__thumb-progress {
+    animation: none;
+  }
+}
+
+@keyframes heroThumbProgress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
   }
 }

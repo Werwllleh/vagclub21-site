@@ -74,7 +74,7 @@ const CookieTitle = styled.p`
 
 const CookieText = styled.div`
     margin-top: 1rem;
-    font-weight: 300;
+    font-weight: 400;
     font-size: 1.1rem;
 
     @media (min-width: ${customTheme.breakpoint.mobile}) {

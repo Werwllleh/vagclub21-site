@@ -8,6 +8,7 @@ import {Suspense} from "react";
 import YandexMetrica from "@/components/yandex-metrica";
 import Loading from "@/components/loading";
 import Loader from "@/components/loader";
+import PageReveal from "@/components/page-reveal";
 import StyledComponentsRegistry from "@/lib/styled-registry";
 import {getMeet, getTechnicalWorkStatus, getCurrentYear, REVALIDATE_FAST} from "@/server/cms-data";
 
@@ -67,8 +68,8 @@ export default async function RootLayout({children}) {
   return (
     <html lang="ru" data-scroll-behavior="smooth">
     <head>
+      <link rel="preload" href="/fonts/Montserrat-Regular.woff2" as="font" type="font/woff2" crossOrigin="anonymous"/>
       <link rel="preload" href="/fonts/Montserrat-SemiBold.woff2" as="font" type="font/woff2" crossOrigin="anonymous"/>
-      <link rel="preload" href="/fonts/MartianMono-Regular.woff2" as="font" type="font/woff2" crossOrigin="anonymous"/>
       <JsonLd data={generateOrganizationAndWebSiteJsonLd()} />
     </head>
     <body>
@@ -77,7 +78,7 @@ export default async function RootLayout({children}) {
       <Header/>
       <main>
         <div className="page">
-          {children}
+          <PageReveal>{children}</PageReveal>
           {/* ВАЖНО: YandexMetrica использует useSearchParams (runtime-данные) — держим её
               в ОТДЕЛЬНОМ Suspense, иначе её ожидание заменяет фолбэком весь контент страницы
               в пререндере (сайт отдаёт ботам и первому рендеру только лоадер) */}

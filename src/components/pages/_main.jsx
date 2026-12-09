@@ -10,6 +10,7 @@ import timezone from "dayjs/plugin/timezone";
 import "dayjs/locale/ru";
 import HeroBlock from "@/components/blocks/hero-block";
 import ProductItem from "@/components/products/product-item";
+import { RevealItem, RevealStagger, RevealText } from "@/components/UI/reveal";
 import {SOCIAL} from "@/constants";
 import {productsTypes} from "@/data/content";
 
@@ -174,48 +175,50 @@ const MainPage = ({
         <motion.section className="home-section home-garage" {...REVEAL_PROPS}>
           <div className="container">
             <div className="home-head">
-              <div className="home-head__left">
+              <RevealText className="home-head__left">
                 <span className="home-kicker">Гараж участников</span>
                 <h2 className="home-title">Машины клуба</h2>
-              </div>
+              </RevealText>
               <Link href="/cars" className="home-more">
                 <span>Смотреть все {carsTotal}</span>
                 <span className="home-more__arrow" aria-hidden="true">→</span>
               </Link>
             </div>
 
-            <div className="home-garage__grid">
+            <RevealStagger className="home-garage__grid">
               {featuredCars.map((car) => {
                 const brandTitle = formatBrand(car.brand);
                 const fullName = `${brandTitle} ${car.model}`.trim();
                 const link = `/cars/${car.brand?.substring(0, 1)}${car.model?.substring(0, 1)}_${car.id}`;
                 return (
-                  <Link key={car.id} href={link} className="home-car">
-                    <div className="home-car__media">
-                      <Image
-                        src={`${PUBLIC_SERVER_API}/image/${car.image}`}
-                        alt={fullName || 'Автомобиль клуба'}
-                        width={760}
-                        height={570}
-                        quality={90}
-                        loading="lazy"
-                        sizes="(max-width: 768px) 50vw, 420px"
-                        className="home-car__img"
-                        style={{ objectPosition: getImageObjectPosition(car) }}
-                      />
-                      {car.year && <span className="home-car__year">{car.year}</span>}
-                    </div>
-                    <div className="home-car__body">
-                      <div className="home-car__name">{fullName}</div>
-                      <div className="home-car__meta">
-                        {car.ownerName && <span className="home-car__owner">{car.ownerName}</span>}
-                        {car.number && <span className="home-car__plate">{car.number}</span>}
+                  <RevealItem key={car.id}>
+                    <Link href={link} className="home-car">
+                      <div className="home-car__media">
+                        <Image
+                          src={`${PUBLIC_SERVER_API}/image/${car.image}`}
+                          alt={fullName || 'Автомобиль клуба'}
+                          width={760}
+                          height={570}
+                          quality={90}
+                          loading="lazy"
+                          sizes="(max-width: 768px) 50vw, 420px"
+                          className="home-car__img"
+                          style={{ objectPosition: getImageObjectPosition(car) }}
+                        />
+                        {car.year && <span className="home-car__year">{car.year}</span>}
                       </div>
-                    </div>
-                  </Link>
+                      <div className="home-car__body">
+                        <div className="home-car__name">{fullName}</div>
+                        <div className="home-car__meta">
+                          {car.ownerName && <span className="home-car__owner">{car.ownerName}</span>}
+                          {car.number && <span className="home-car__plate">{car.number}</span>}
+                        </div>
+                      </div>
+                    </Link>
+                  </RevealItem>
                 );
               })}
-            </div>
+            </RevealStagger>
 
             <div className="home-garage__cta">
               <div className="home-garage__cta-visual" aria-hidden="true">
@@ -328,21 +331,23 @@ const MainPage = ({
         <motion.section className="home-section home-merch" {...REVEAL_PROPS}>
           <div className="container">
             <div className="home-head">
-              <div className="home-head__left">
+              <RevealText className="home-head__left">
                 <span className="home-kicker">Атрибутика VAGCLUB21</span>
                 <h2 className="home-title">Наклейки и клубный мерч</h2>
-              </div>
+              </RevealText>
               <Link href="/products" className="home-more">
                 <span>Весь каталог</span>
                 <span className="home-more__arrow" aria-hidden="true">→</span>
               </Link>
             </div>
 
-            <div className="home-merch__grid">
+            <RevealStagger className="home-merch__grid">
               {featuredProducts.map((product) => (
-                <ProductItem key={product.id} info={product} />
+                <RevealItem key={product.id}>
+                  <ProductItem info={product} />
+                </RevealItem>
               ))}
-            </div>
+            </RevealStagger>
 
             {activeProductCategories.length > 0 && (
               <div className="home-merch__cats">
@@ -366,10 +371,10 @@ const MainPage = ({
         <motion.section className="home-section home-partners" {...REVEAL_PROPS}>
           <div className="container">
             <div className="home-head">
-              <div className="home-head__left">
+              <RevealText className="home-head__left">
                 <span className="home-kicker">Сервисы и скидки</span>
                 <h2 className="home-title">Проверенные партнёры</h2>
-              </div>
+              </RevealText>
               <Link href="/partners" className="home-more">
                 <span>
                   Все {partnersTotal} {pluralize(partnersTotal, ['партнёр', 'партнёра', 'партнёров'])}
@@ -378,62 +383,63 @@ const MainPage = ({
               </Link>
             </div>
 
-            <div className="home-partners__grid">
+            <RevealStagger className="home-partners__grid">
               {featuredPartners.map((partner) => (
-                <Link
-                  key={partner.id}
-                  href={`/partner/${partner.slug}`}
-                  className="home-partner"
-                >
-                  <div className="home-partner__media">
-                    {partner.coverUrl ? (
-                      <Image
-                        src={partner.coverUrl}
-                        alt={partner.title}
-                        width={760}
-                        height={475}
-                        quality={90}
-                        loading="lazy"
-                        sizes="(max-width: 768px) 50vw, 420px"
-                        className="home-partner__cover"
-                      />
-                    ) : (
-                      <div className="home-partner__fallback">
-                        <span>{partner.title}</span>
-                      </div>
-                    )}
-                    {partner.logoUrl && (
-                      <div className="home-partner__logo">
+                <RevealItem key={partner.id}>
+                  <Link
+                    href={`/partner/${partner.slug}`}
+                    className="home-partner"
+                  >
+                    <div className="home-partner__media">
+                      {partner.coverUrl ? (
                         <Image
-                          src={partner.logoUrl}
+                          src={partner.coverUrl}
                           alt={partner.title}
-                          width={88}
-                          height={88}
+                          width={760}
+                          height={475}
                           quality={90}
                           loading="lazy"
+                          sizes="(max-width: 768px) 50vw, 420px"
+                          className="home-partner__cover"
                         />
-                      </div>
-                    )}
-                    {partner.discount && (
-                      <span className="home-partner__discount">−{partner.discount}%</span>
-                    )}
-                  </div>
-                  <div className="home-partner__body">
-                    <div className="home-partner__title">{partner.title}</div>
-                    {partner.categories.length > 0 && (
-                      <div className="home-partner__tags">
-                        {partner.categories.map((cat) => (
-                          <span key={cat} className="home-partner__tag">{cat}</span>
-                        ))}
-                      </div>
-                    )}
-                    {partner.address && (
-                      <div className="home-partner__address">{partner.address}</div>
-                    )}
-                  </div>
-                </Link>
+                      ) : (
+                        <div className="home-partner__fallback">
+                          <span>{partner.title}</span>
+                        </div>
+                      )}
+                      {partner.logoUrl && (
+                        <div className="home-partner__logo">
+                          <Image
+                            src={partner.logoUrl}
+                            alt={partner.title}
+                            width={88}
+                            height={88}
+                            quality={90}
+                            loading="lazy"
+                          />
+                        </div>
+                      )}
+                      {partner.discount && (
+                        <span className="home-partner__discount">−{partner.discount}%</span>
+                      )}
+                    </div>
+                    <div className="home-partner__body">
+                      <div className="home-partner__title">{partner.title}</div>
+                      {partner.categories.length > 0 && (
+                        <div className="home-partner__tags">
+                          {partner.categories.map((cat) => (
+                            <span key={cat} className="home-partner__tag">{cat}</span>
+                          ))}
+                        </div>
+                      )}
+                      {partner.address && (
+                        <div className="home-partner__address">{partner.address}</div>
+                      )}
+                    </div>
+                  </Link>
+                </RevealItem>
               ))}
-            </div>
+            </RevealStagger>
 
             <div className="home-partners__b2b">
               <PartnerBanner />
@@ -447,23 +453,23 @@ const MainPage = ({
         <motion.section className="home-section home-blog" {...REVEAL_PROPS}>
           <div className="container">
             <div className="home-head">
-              <div className="home-head__left">
+              <RevealText className="home-head__left">
                 <span className="home-kicker">Клубный журнал</span>
                 <h2 className="home-title">Свежее в блоге</h2>
-              </div>
+              </RevealText>
               <Link href="/blog" className="home-more">
                 <span>Все статьи</span>
                 <span className="home-more__arrow" aria-hidden="true">→</span>
               </Link>
             </div>
 
-            <div className="home-blog__grid">
+            <RevealStagger className="home-blog__grid">
               {featuredBlogPosts.map((post) => {
                 const dateStr = post.publishedAt || post.createdAt;
                 const formatted = dateStr ? dayjs(dateStr).locale('ru').format('D MMM YYYY') : null;
                 const coverUrl = post.coverImage?.url || post.cover?.url || null;
                 return (
-                  <article key={post.id} className="home-blog__item">
+                  <RevealItem key={post.id} as="article" className="home-blog__item">
                     <Link href={`/blog/${post.slug}`} className="home-blog__card">
                       {coverUrl && (
                         <div className="home-blog__media">
@@ -494,10 +500,10 @@ const MainPage = ({
                         {post.excerpt && <p className="home-blog__excerpt">{post.excerpt}</p>}
                       </div>
                     </Link>
-                  </article>
+                  </RevealItem>
                 );
               })}
-            </div>
+            </RevealStagger>
           </div>
         </motion.section>
       )}

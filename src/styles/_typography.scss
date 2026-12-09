@@ -52,15 +52,21 @@
   }
 
   h1, h2, h3, h4, h5, h6 {
-    line-height: 1.65;
+    font-weight: 700;
+    line-height: 1.28;
+    letter-spacing: -0.02em;
+    color: variables.$colorPrimaryDark;
+  }
+
+  h3, h4, h5, h6 {
+    font-weight: 600;
   }
 
   p, li, ol, a {
-    font-size: clamp(1.4rem, 5vw, 1.6rem);
-    font-weight: 300;
-    line-height: 1.5;
-    letter-spacing: -0.02em;
-    word-spacing: -0.14em;
+    font-size: clamp(1.45rem, 1.8vw, 1.65rem);
+    font-weight: 400;
+    line-height: 1.65;
+    letter-spacing: normal;
   }
 
   p:empty,
@@ -72,10 +78,29 @@
     font-weight: 600;
   }
 
+  u {
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  s {
+    text-decoration: line-through;
+  }
+
+  code {
+    font-family: variables.$ff-main;
+    font-size: 0.9em;
+    padding: 0.15rem 0.45rem;
+    border-radius: 0.4rem;
+    background-color: rgba(24, 34, 50, 0.07);
+    color: variables.$colorPrimary;
+  }
+
   hr {
     width: 100%;
     margin-block: 2rem;
-    border: 1px solid variables.$grey;
+    border: none;
+    border-top: 1px solid rgba(24, 34, 50, 0.18);
   }
 
   .list-bullet {

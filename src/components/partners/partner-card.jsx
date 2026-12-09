@@ -177,7 +177,7 @@ const PartnerCardCategory = styled.span`
     position: relative;
     display: block;
     color: ${customTheme.color.grey};
-    font-weight: 300;
+    font-weight: 400;
     line-height: 1;
     font-size: 1.1rem;
 `

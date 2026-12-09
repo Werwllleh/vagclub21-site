@@ -390,14 +390,17 @@ const PartnerNote = styled.p`
     margin-top: 2rem;
     padding-block: 2rem;
     padding-inline: 2rem;
-    color: ${customTheme.color.grey};
+    color: rgb(40 40 40);
     background-color: ${customTheme.color.white};
     border-radius: ${customTheme.radius.r15};
-    font-size: 1.1rem;
+    font-size: 1.2rem;
+    font-weight: 500;
     line-height: 1.5;
 
     @media (min-width: ${customTheme.breakpoint.tablet}) {
-        font-size: 1.3rem;
+        font-size: 1.4rem;
+        font-weight: 500;
+        color: rgb(40 40 40);
     }
     
     a {
@@ -411,14 +414,17 @@ const PartnerAttach = styled.p`
     margin-top: 2rem;
     padding-block: 2rem;
     padding-inline: 2rem;
-    color: ${customTheme.color.grey};
+    color: rgb(40 40 40);
     background-color: ${customTheme.color.white};
     border-radius: ${customTheme.radius.r15};
-    font-size: 1.1rem;
+    font-size: 1.2rem;
+    font-weight: 500;
     line-height: 1.5;
 
     @media (min-width: ${customTheme.breakpoint.tablet}) {
-        font-size: 1.3rem;
+        font-size: 1.4rem;
+        font-weight: 500;
+        color: rgb(40 40 40);
     }
 
     button {

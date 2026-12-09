@@ -15,6 +15,7 @@ const FooterContainer = styled.footer`
     margin: auto 0 0 0;
     padding-block: clamp(4rem, 4vw, 5rem);
     background-color: ${customTheme.color.primaryDark};
+    font-weight: 500;
 `;
 
 const FooterBody = styled.div`
@@ -140,7 +141,7 @@ const FooterBottom = styled.div`
 const FooterCopyright = styled.div`
     color: ${customTheme.color.grey};
     font-size: clamp(1.3rem, 3vw, 1.6rem);
-    font-weight: 300;
+    font-weight: 500;
     user-select: none;
     pointer-events: none;
     text-align: center;
@@ -150,6 +151,7 @@ const FooterEmail = styled.div`
     text-align: center;
     color: ${customTheme.color.grey};
     font-size: clamp(1.2rem, 3vw, 1.4rem);
+    font-weight: 500;
     
     a {
         font-weight: 500;
@@ -164,7 +166,7 @@ const FooterEmail = styled.div`
 const FooterDate = styled.span`
     color: ${customTheme.color.white};
     opacity: .4;
-    font-weight: 400;
+    font-weight: 500;
     padding-inline: .4rem;
 `;
 

@@ -6,7 +6,7 @@ import { DeleteOutlined, EditOutlined, PlusOutlined, ShoppingOutlined } from '@a
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import AdminCmsService from '@/services/admin-cms.service';
-import { lexicalToMarkdown, markdownToLexical } from '@/lib/lexical-converter';
+import { ensureLexical } from '@/lib/lexical-converter';
 import RichTextEditor from './rich-text-editor';
 import MediaPicker, { resolveMediaUrl } from './media-picker';
 import {
@@ -107,7 +107,7 @@ export default function AdminProducts() {
       oldPrice: doc.pricing?.oldPrice ?? '',
       mainImage: doc.mainImage || null,
       gallery: Array.isArray(doc.gallery) ? doc.gallery : [],
-      descriptionMarkdown: lexicalToMarkdown(doc.description),
+      descriptionMarkdown: ensureLexical(doc.description),
       seoText: doc.seoText || '',
       seoTitle: doc.seo?.title || '',
       seoDescription: doc.seo?.description || '',
@@ -133,7 +133,7 @@ export default function AdminProducts() {
         },
         mainImage: typeof form.mainImage === 'object' ? form.mainImage.id : form.mainImage,
         gallery: (form.gallery || []).map((g) => (typeof g === 'object' ? g.id : g)),
-        description: markdownToLexical(form.descriptionMarkdown),
+        description: ensureLexical(form.descriptionMarkdown),
         seoText: form.seoText.trim(),
         seo: {
           title: form.seoTitle.trim(),

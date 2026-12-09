@@ -296,7 +296,347 @@ export function lexicalToPlainText(lexical) {
     .trim();
 }
 
-export function estimateReadingTime(text) {
-  const words = String(text || '').trim().split(/\s+/).filter(Boolean).length;
+export function estimateReadingTime(input) {
+  const plain =
+    input && typeof input === 'object' && input.root
+      ? lexicalToPlainText(input)
+      : String(input || '');
+  const words = plain.trim().split(/\s+/).filter(Boolean).length;
   return Math.max(1, Math.ceil(words / 180));
+}
+
+// ============================================================================
+// Двусторонняя конвертация Payload Lexical JSON ↔ Tiptap (ProseMirror) JSON
+// Поддерживает: выравнивание (left/center/right/justify), H1–H4, bold, italic,
+// underline, strike, code, links (newTab), bullet/ordered lists, blockquote, hr.
+// ============================================================================
+
+const FORMAT_STRIKETHROUGH = 4;
+const FORMAT_UNDERLINE = 8;
+const FORMAT_CODE = 16;
+
+const VALID_ALIGNS = new Set(['left', 'center', 'right', 'justify']);
+
+function normalizeAlign(format) {
+  if (typeof format === 'string' && VALID_ALIGNS.has(format)) {
+    return format;
+  }
+  return '';
+}
+
+function lexicalFormatToTiptapMarks(format = 0) {
+  const marks = [];
+  const mask = Number(format) || 0;
+  if (mask & FORMAT_BOLD) marks.push({ type: 'bold' });
+  if (mask & FORMAT_ITALIC) marks.push({ type: 'italic' });
+  if (mask & FORMAT_UNDERLINE) marks.push({ type: 'underline' });
+  if (mask & FORMAT_STRIKETHROUGH) marks.push({ type: 'strike' });
+  if (mask & FORMAT_CODE) marks.push({ type: 'code' });
+  return marks;
+}
+
+function tiptapMarksToLexicalFormat(marks = []) {
+  let mask = 0;
+  for (const mark of marks) {
+    if (!mark) continue;
+    if (mark.type === 'bold') mask |= FORMAT_BOLD;
+    else if (mark.type === 'italic') mask |= FORMAT_ITALIC;
+    else if (mark.type === 'underline') mask |= FORMAT_UNDERLINE;
+    else if (mark.type === 'strike') mask |= FORMAT_STRIKETHROUGH;
+    else if (mark.type === 'code') mask |= FORMAT_CODE;
+  }
+  return mask;
+}
+
+function lexicalInlineToTiptap(children = [], inheritedMarks = []) {
+  const result = [];
+  for (const node of children) {
+    if (!node) continue;
+    if (node.type === 'text') {
+      if (!node.text) continue;
+      const marks = [...inheritedMarks, ...lexicalFormatToTiptapMarks(node.format)];
+      const item = { type: 'text', text: node.text };
+      if (marks.length) item.marks = marks;
+      result.push(item);
+    } else if (node.type === 'linebreak') {
+      result.push({ type: 'hardBreak' });
+    } else if (node.type === 'link' || node.type === 'autolink') {
+      const href = node.fields?.url || node.url || '#';
+      const newTab = node.fields?.newTab ?? /^https?:\/\//i.test(href);
+      const linkMark = {
+        type: 'link',
+        attrs: {
+          href,
+          target: newTab ? '_blank' : null,
+          rel: newTab ? 'noopener noreferrer nofollow' : null,
+        },
+      };
+      result.push(...lexicalInlineToTiptap(node.children || [], [...inheritedMarks, linkMark]));
+    } else if (Array.isArray(node.children)) {
+      result.push(...lexicalInlineToTiptap(node.children, inheritedMarks));
+    }
+  }
+  return result;
+}
+
+function lexicalBlockToTiptap(node) {
+  if (!node) return null;
+  const align = normalizeAlign(node.format);
+  const textAlignAttr = align ? { textAlign: align } : {};
+
+  if (node.type === 'heading') {
+    const level = Math.min(4, Math.max(1, Number(String(node.tag || 'h2').replace('h', '')) || 2));
+    const content = lexicalInlineToTiptap(node.children || []);
+    return {
+      type: 'heading',
+      attrs: { level, ...textAlignAttr },
+      ...(content.length ? { content } : {}),
+    };
+  }
+
+  if (node.type === 'paragraph') {
+    const content = lexicalInlineToTiptap(node.children || []);
+    return {
+      type: 'paragraph',
+      ...(align ? { attrs: textAlignAttr } : {}),
+      ...(content.length ? { content } : {}),
+    };
+  }
+
+  if (node.type === 'quote') {
+    const content = lexicalInlineToTiptap(node.children || []);
+    return {
+      type: 'blockquote',
+      content: [
+        {
+          type: 'paragraph',
+          ...(align ? { attrs: textAlignAttr } : {}),
+          ...(content.length ? { content } : {}),
+        },
+      ],
+    };
+  }
+
+  if (node.type === 'list') {
+    const isOrdered = node.listType === 'number' || node.tag === 'ol';
+    const items = (node.children || [])
+      .map((li) => {
+        if (!li) return null;
+        const inlineContent = lexicalInlineToTiptap(li.children || []);
+        return {
+          type: 'listItem',
+          content: [
+            {
+              type: 'paragraph',
+              ...(inlineContent.length ? { content: inlineContent } : {}),
+            },
+          ],
+        };
+      })
+      .filter(Boolean);
+
+    if (!items.length) return null;
+    return {
+      type: isOrdered ? 'orderedList' : 'bulletList',
+      content: items,
+    };
+  }
+
+  if (node.type === 'horizontalrule') {
+    return { type: 'horizontalRule' };
+  }
+
+  // Fallback для неизвестных блочных узлов с детьми
+  if (Array.isArray(node.children)) {
+    const content = lexicalInlineToTiptap(node.children);
+    if (!content.length) return null;
+    return { type: 'paragraph', content };
+  }
+
+  return null;
+}
+
+export function ensureLexical(value) {
+  if (value && typeof value === 'object' && value.root && Array.isArray(value.root.children)) {
+    return value;
+  }
+  if (typeof value === 'string') {
+    return markdownToLexical(value);
+  }
+  return markdownToLexical('');
+}
+
+export function lexicalToTiptap(input) {
+  const lexical = ensureLexical(input);
+  const rootChildren = lexical?.root?.children || [];
+  const content = rootChildren.map(lexicalBlockToTiptap).filter(Boolean);
+  return {
+    type: 'doc',
+    content: content.length ? content : [{ type: 'paragraph' }],
+  };
+}
+
+function tiptapInlineToLexical(content = []) {
+  const result = [];
+  for (const node of content) {
+    if (!node) continue;
+    if (node.type === 'hardBreak') {
+      result.push({ type: 'linebreak', version: 1 });
+      continue;
+    }
+    if (node.type === 'text') {
+      const marks = Array.isArray(node.marks) ? node.marks : [];
+      const linkMark = marks.find((m) => m?.type === 'link');
+      const format = tiptapMarksToLexicalFormat(marks);
+      const textNode = createTextNode(node.text || '', format);
+
+      if (linkMark?.attrs?.href) {
+        const href = String(linkMark.attrs.href).trim();
+        const newTab = linkMark.attrs.target === '_blank' || /^https?:\/\//i.test(href);
+        const prev = result[result.length - 1];
+        if (prev && prev.type === 'link' && prev.fields?.url === href) {
+          prev.children.push(textNode);
+        } else {
+          result.push({
+            type: 'link',
+            version: 3,
+            direction: 'ltr',
+            format: '',
+            indent: 0,
+            fields: {
+              url: href,
+              newTab,
+              linkType: 'custom',
+            },
+            children: [textNode],
+          });
+        }
+      } else {
+        result.push(textNode);
+      }
+    }
+  }
+  return result;
+}
+
+function tiptapBlockToLexical(node) {
+  if (!node) return null;
+  const format = normalizeAlign(node.attrs?.textAlign);
+
+  if (node.type === 'heading') {
+    const level = Math.min(4, Math.max(1, Number(node.attrs?.level) || 2));
+    return {
+      type: 'heading',
+      tag: `h${level}`,
+      format,
+      indent: 0,
+      version: 1,
+      direction: 'ltr',
+      children: tiptapInlineToLexical(node.content || []),
+    };
+  }
+
+  if (node.type === 'paragraph') {
+    return {
+      type: 'paragraph',
+      format,
+      indent: 0,
+      version: 1,
+      direction: 'ltr',
+      textFormat: 0,
+      children: tiptapInlineToLexical(node.content || []),
+    };
+  }
+
+  if (node.type === 'blockquote') {
+    const inlineChildren = [];
+    const blocks = node.content || [];
+    blocks.forEach((child, idx) => {
+      if (idx > 0) inlineChildren.push({ type: 'linebreak', version: 1 });
+      if (Array.isArray(child.content)) {
+        inlineChildren.push(...tiptapInlineToLexical(child.content));
+      }
+    });
+    const firstAlign = normalizeAlign(blocks[0]?.attrs?.textAlign);
+    return {
+      type: 'quote',
+      format: firstAlign,
+      indent: 0,
+      version: 1,
+      direction: 'ltr',
+      children: inlineChildren,
+    };
+  }
+
+  if (node.type === 'bulletList' || node.type === 'orderedList') {
+    const isOrdered = node.type === 'orderedList';
+    const items = (node.content || [])
+      .map((li, idx) => {
+        if (!li) return null;
+        const inlineChildren = [];
+        (li.content || []).forEach((child, cIdx) => {
+          if (cIdx > 0) inlineChildren.push({ type: 'linebreak', version: 1 });
+          if (Array.isArray(child.content)) {
+            inlineChildren.push(...tiptapInlineToLexical(child.content));
+          }
+        });
+        return {
+          type: 'listitem',
+          value: idx + 1,
+          format: '',
+          indent: 0,
+          version: 1,
+          direction: 'ltr',
+          children: inlineChildren,
+        };
+      })
+      .filter(Boolean);
+
+    return {
+      type: 'list',
+      listType: isOrdered ? 'number' : 'bullet',
+      tag: isOrdered ? 'ol' : 'ul',
+      start: 1,
+      format: '',
+      indent: 0,
+      version: 1,
+      direction: 'ltr',
+      children: items,
+    };
+  }
+
+  if (node.type === 'horizontalRule') {
+    return {
+      type: 'horizontalrule',
+      version: 1,
+    };
+  }
+
+  return null;
+}
+
+export function tiptapToLexical(tiptapJson) {
+  const blocks = (tiptapJson?.content || []).map(tiptapBlockToLexical).filter(Boolean);
+  return {
+    root: {
+      type: 'root',
+      format: '',
+      indent: 0,
+      version: 1,
+      direction: 'ltr',
+      children: blocks.length
+        ? blocks
+        : [
+            {
+              type: 'paragraph',
+              format: '',
+              indent: 0,
+              version: 1,
+              direction: 'ltr',
+              textFormat: 0,
+              children: [],
+            },
+          ],
+    },
+  };
 }

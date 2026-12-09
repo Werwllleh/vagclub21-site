@@ -6,7 +6,7 @@ import { SaveOutlined } from '@ant-design/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import AdminCmsService from '@/services/admin-cms.service';
-import { lexicalToMarkdown, markdownToLexical } from '@/lib/lexical-converter';
+import { ensureLexical } from '@/lib/lexical-converter';
 import RichTextEditor from './rich-text-editor';
 import {
   ActionButton,
@@ -45,7 +45,7 @@ export default function AdminSettings() {
   }, [techData]);
 
   useEffect(() => {
-    if (policyData) setPolicyMarkdown(lexicalToMarkdown(policyData.description));
+    if (policyData) setPolicyMarkdown(ensureLexical(policyData.description));
   }, [policyData]);
 
   const saveTechMutation = useMutation({
@@ -59,7 +59,7 @@ export default function AdminSettings() {
 
   const savePolicyMutation = useMutation({
     mutationFn: () =>
-      AdminCmsService.updateGlobal('policy', { description: markdownToLexical(policyMarkdown) }),
+      AdminCmsService.updateGlobal('policy', { description: ensureLexical(policyMarkdown) }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin-cms-global-policy'] });
       toast.success('Политика конфиденциальности сохранена');

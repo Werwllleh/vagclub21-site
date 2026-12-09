@@ -19,29 +19,29 @@
     }
 
     p {
-      font-weight: 300;
+      font-weight: 400;
       font-size: 1.6rem;
-      line-height: 1.4;
-      color: #000;
+      line-height: 1.55;
+      color: variables.$colorPrimaryDark;
 
       @include breakpoints.tablet {
         font-size: 1.8rem;
       }
 
       @include breakpoints.desktop {
-        font-size: 2rem;
+        font-size: 1.95rem;
       }
 
       @include breakpoints.w1250 {
-        font-size: 2.4rem;
+        font-size: 2.15rem;
       }
 
       b {
-        font-weight: 400;
+        font-weight: 600;
       }
 
       &:last-child {
-        color: #7d7d7d;
+        color: #5c6675;
       }
 
     }
@@ -160,17 +160,17 @@
       }
 
       p {
-        font-weight: 300;
-        font-size: 1.3rem;
-        line-height: 1.4;
-        color: #000;
+        font-weight: 400;
+        font-size: 1.45rem;
+        line-height: 1.6;
+        color: variables.$colorPrimaryDark;
 
         @include breakpoints.mobile {
-          font-size: 1.6rem;
+          font-size: 1.55rem;
         }
 
         @include breakpoints.tablet {
-          font-size: 1.8rem;
+          font-size: 1.65rem;
         }
 
         @include breakpoints.w1250 {

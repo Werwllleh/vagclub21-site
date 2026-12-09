@@ -116,7 +116,73 @@ export const menuList = [
       },
     ]
   },
-]
+];
+
+// Десктопное мега-меню (в стиле референса Oakame)
+export const desktopMegaMenuItems = [
+  {
+    key: 'cars',
+    index: '01',
+    label: 'Авто',
+    subtitle: 'ГАРАЖ УЧАСТНИКОВ',
+    path: '/cars',
+    image: '/images/menu/cars.webp',
+  },
+  {
+    key: 'products',
+    index: '02',
+    label: 'Атрибутика',
+    subtitle: 'НАКЛЕЙКИ И МЕРЧ',
+    path: '/products',
+    image: '/images/menu/products.webp',
+  },
+  {
+    key: 'about',
+    index: '03',
+    label: 'О нас',
+    subtitle: 'ИСТОРИЯ СООБЩЕСТВА',
+    path: '/about',
+    image: '/images/menu/about.webp',
+  },
+  {
+    key: 'blog',
+    index: '04',
+    label: 'Блог',
+    subtitle: 'КЛУБНЫЙ ЖУРНАЛ',
+    path: '/blog',
+    image: '/images/menu/blog.webp',
+  },
+  {
+    key: 'meet',
+    index: '05',
+    label: 'Встречи',
+    subtitle: 'СХОДКИ И СОБЫТИЯ',
+    path: '/meet',
+    image: '/images/menu/meet.webp',
+  },
+  {
+    key: 'car-expenses',
+    index: '06',
+    label: 'Учет расходов',
+    subtitle: 'AUTO-NOTES // СЕРВИС',
+    path: 'https://auto-notes.ru/?utm_source=vagclub21.ru&utm_medium=menu&utm_campaign=navigation',
+    target: '_blank',
+    image: '/images/menu/expenses.webp',
+  },
+];
+
+export const desktopRightMenuItems = [
+  {
+    key: 'partners',
+    label: 'Партнеры',
+    path: '/partners',
+  },
+  {
+    key: 'profile',
+    label: 'Профиль',
+    path: '/profile',
+  },
+];
 
 export const footerMenuList = [
   {

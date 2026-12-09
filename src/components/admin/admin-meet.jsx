@@ -7,7 +7,7 @@ import { SaveOutlined } from '@ant-design/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import AdminCmsService from '@/services/admin-cms.service';
-import { lexicalToMarkdown, markdownToLexical } from '@/lib/lexical-converter';
+import { ensureLexical } from '@/lib/lexical-converter';
 import RichTextEditor from './rich-text-editor';
 import {
   ActionButton,
@@ -53,7 +53,7 @@ export default function AdminMeet() {
       lng: data.coordinates?.lng ?? '',
       date: data.date ? dayjs(data.date).format('YYYY-MM-DDTHH:mm') : '',
       active: Boolean(data.active),
-      descriptionMarkdown: lexicalToMarkdown(data.description),
+      descriptionMarkdown: ensureLexical(data.description),
     });
   }, [data]);
 
@@ -73,7 +73,7 @@ export default function AdminMeet() {
         },
         date: new Date(form.date).toISOString(),
         active: Boolean(form.active),
-        description: markdownToLexical(form.descriptionMarkdown),
+        description: ensureLexical(form.descriptionMarkdown),
       });
     },
     onSuccess: () => {

@@ -1,7 +1,7 @@
 export const theme = {
   token: {
     colorPrimary: '#004c9d',
-    fontFamily: 'Martian Mono, monospace',
+    fontFamily: 'Montserrat, sans-serif',
   },
   components: {
     Button: {
@@ -25,20 +25,20 @@ export const theme = {
       borderRadius: 5,
       paddingInline: 5,
       controlHeight: 44,
-      fontFamily: 'Martian Mono, monospace',
+      fontFamily: 'Montserrat, sans-serif',
     },
     Select: {
       activeOutlineColor: 'none',
       activeShadow: 'none',
       fontSize: 16,
       controlHeight: 44,
-      fontFamily: 'Martian Mono, monospace',
+      fontFamily: 'Montserrat, sans-serif',
     },
     Checkbox: {
       lineHeight: '1.3',
     },
     Pagination: {
-      fontFamily: 'Martian Mono, monospace',
+      fontFamily: 'Montserrat, sans-serif',
     }
   }
 }
@@ -64,7 +64,7 @@ export const customTheme = {
     orange: '#eb6900',
   },
   font: {
-    primary: 'Martian Mono, monospace',
+    primary: 'Montserrat, sans-serif',
     secondary: 'Montserrat, sans-serif',
   },
   radius: {
