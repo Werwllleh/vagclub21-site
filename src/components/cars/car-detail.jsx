@@ -94,16 +94,40 @@ const Main = styled(AnimateSection)`
 const Footer = styled(AnimateSection)`
 `
 
+const GalleryColumn = styled.div`
+    width: 100%;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1.2rem;
+
+    @media (min-width: ${customTheme.breakpoint.semiDesktop}) {
+        position: sticky;
+        top: 12rem;
+    }
+`
+
 const Gallery = styled.div`
     position: relative;
     width: 100%;
     min-width: 0;
-    aspect-ratio: 4 / 3;
-    border-radius: 1.6rem;
+    aspect-ratio: 1 / 1;
+    border-radius: 2rem;
     overflow: hidden;
-    border: 1px solid #e4e9f0;
-    box-shadow: 0 1.4rem 3.4rem rgba(24, 34, 50, 0.1);
-    background-color: ${customTheme.color.lightBlue};
+    border: 1px solid rgba(24, 34, 50, 0.08);
+    box-shadow: 0 1.4rem 3.8rem rgba(24, 34, 50, 0.1);
+    background-color: #0e1520;
+
+    @media (min-width: ${customTheme.breakpoint.tablet}) {
+        aspect-ratio: 4 / 3;
+    }
+
+    &:hover {
+        .car-detail__nav {
+            opacity: 1;
+            transform: translateY(-50%) scale(1);
+        }
+    }
 
     .swiper {
         width: 100%;
@@ -119,7 +143,7 @@ const Gallery = styled.div`
             height: 100%;
             cursor: zoom-in;
             overflow: hidden;
-            background-color: ${customTheme.color.lightBlue};
+            background-color: #0e1520;
 
             &::after {
                 content: '';
@@ -146,52 +170,118 @@ const Gallery = styled.div`
                     object-fit: cover;
                     object-position: center;
                     display: block;
+                    transform: scale(1.05);
+                    transition: transform 0.9s cubic-bezier(0.16, 1, 0.3, 1);
                 }
 
                 .ant-image-cover {
                     display: none;
                 }
             }
+
+            &.swiper-slide-active {
+                .ant-image.ant-image img {
+                    transform: scale(1);
+                }
+            }
         }
 
         .swiper-pagination {
-            bottom: 1.4rem;
+            bottom: 1.6rem;
             z-index: 4;
             display: flex;
             align-items: center;
             justify-content: center;
             gap: 0.6rem;
+            pointer-events: none;
         }
 
         .swiper-pagination-bullet {
-            width: 0.8rem;
-            height: 0.8rem;
+            pointer-events: auto;
+            width: 0.7rem;
+            height: 0.7rem;
             margin: 0;
-            background-color: rgba(255, 255, 255, 0.65);
+            background-color: rgba(255, 255, 255, 0.45);
             opacity: 1;
-            transition: width ${customTheme.transition.small}, background-color ${customTheme.transition.small};
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.28);
+            transition: width 0.45s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.35s ease;
         }
 
         .swiper-pagination-bullet-active {
-            width: 2.4rem;
+            width: 2.6rem;
             border-radius: 999px;
             background-color: ${customTheme.color.white};
         }
     }
 
+    .car-detail__nav {
+        position: absolute;
+        top: 50%;
+        z-index: 5;
+        width: 4.4rem;
+        height: 4.4rem;
+        border-radius: 50%;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        background-color: rgba(255, 255, 255, 0.9);
+        color: ${customTheme.color.primaryDark};
+        border: 1px solid rgba(24, 34, 50, 0.08);
+        box-shadow: 0 0.8rem 2.4rem rgba(14, 21, 32, 0.18);
+        opacity: 0;
+        transform: translateY(-50%) scale(0.92);
+        transition:
+            opacity 0.45s cubic-bezier(0.16, 1, 0.3, 1),
+            transform 0.45s cubic-bezier(0.16, 1, 0.3, 1),
+            background-color 0.3s ease,
+            color 0.3s ease;
+
+        @media (min-width: ${customTheme.breakpoint.tablet}) {
+            display: inline-flex;
+        }
+
+        svg {
+            width: 1.8rem;
+            height: 1.8rem;
+        }
+
+        &:hover {
+            background-color: ${customTheme.color.primaryDark};
+            color: ${customTheme.color.white};
+        }
+
+        &--prev {
+            left: 1.6rem;
+        }
+
+        &--next {
+            right: 1.6rem;
+        }
+    }
+
     .car-detail__counter {
         position: absolute;
-        top: 1.4rem;
-        left: 1.4rem;
+        right: 1.6rem;
+        bottom: 1.4rem;
         z-index: 5;
-        padding: 0.45rem 1rem;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        padding: 0.55rem 1.1rem;
         border-radius: 999px;
-        background-color: rgba(24, 34, 50, 0.72);
-        color: ${customTheme.color.white};
+        background-color: rgba(14, 21, 32, 0.62);
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        color: rgba(255, 255, 255, 0.72);
         font-family: ${customTheme.font.primary};
         font-size: 1.15rem;
         font-weight: 500;
+        line-height: 1;
         pointer-events: none;
+
+        strong {
+            color: ${customTheme.color.white};
+            font-weight: 700;
+        }
     }
 
     .car-detail__placeholder {
@@ -597,7 +687,51 @@ const Drive2Button = styled(Link)`
     }
 `
 
+const ThumbsRow = styled.div`
+    display: flex;
+    gap: 1.1rem;
+    overflow-x: auto;
+    padding-bottom: 0.4rem;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+        display: none;
+    }
+`
+
+const ThumbBtn = styled.button`
+    width: 8.4rem;
+    height: 6.8rem;
+    flex-shrink: 0;
+    padding: 0;
+    border-radius: 1.2rem;
+    border: 2px solid ${({ $active }) => ($active ? customTheme.color.primary : 'transparent')};
+    background-color: #f4f7fb;
+    cursor: pointer;
+    overflow: hidden;
+    opacity: ${({ $active }) => ($active ? 1 : 0.62)};
+    box-shadow: ${({ $active }) => ($active ? '0 0.6rem 1.6rem rgba(0, 76, 157, 0.2)' : 'none')};
+    transition:
+        opacity 0.4s cubic-bezier(0.16, 1, 0.3, 1),
+        border-color 0.35s ease,
+        transform 0.4s cubic-bezier(0.16, 1, 0.3, 1),
+        box-shadow 0.4s ease;
+
+    &:hover {
+        opacity: 0.92;
+        transform: translateY(-2px);
+    }
+
+    img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+    }
+`
+
 const CarDetail = ({carData, breadcrumbs = []}) => {
+  const [swiperRef, setSwiperRef] = useState(null);
   const [activeSlide, setActiveSlide] = useState(0);
 
   const carImages = useMemo(() => {
@@ -632,65 +766,119 @@ const CarDetail = ({carData, breadcrumbs = []}) => {
         </TopBar>
         <Body>
           <Main>
-            <Gallery>
-              {carImages.length > 0 ? (
-                <>
-                  {carImages.length > 1 && (
-                    <span className="car-detail__counter">
-                      {activeSlide + 1} / {carImages.length}
-                    </span>
-                  )}
-                  <Image.PreviewGroup items={previewItems}>
-                    <Swiper
-                      modules={[EffectFade, Pagination]}
-                      effect="fade"
-                      fadeEffect={{ crossFade: true }}
-                      className="custom-pagination"
-                      spaceBetween={0}
-                      onSlideChange={(swiper) => setActiveSlide(swiper.activeIndex)}
-                      pagination={{
-                        enabled: carImages.length > 1,
-                        clickable: true,
-                      }}
-                      slidesPerView={1}
-                    >
-                      {carImages.map((image, index) => (
-                        <SwiperSlide key={image.url}>
-                          <Image
-                            loading={index === 0 ? "eager" : "lazy"}
-                            fetchPriority={index === 0 ? "high" : "auto"}
-                            src={image.url}
-                            style={{
-                              height: "100%",
-                              width: "100%",
-                              objectFit: "cover",
-                              objectPosition: getImageObjectPosition(image),
-                            }}
-                            preview={{
-                              mask: false,
-                              movable: false,
-                            }}
-                            alt={`${fullName} ${carData?.number || ''} #${index + 1}`}
-                          />
-                        </SwiperSlide>
-                      ))}
-                    </Swiper>
-                  </Image.PreviewGroup>
-                </>
-              ) : (
-                <div className="car-detail__placeholder">
-                  <div className="car-detail__placeholder-badge">VAGCLUB21</div>
-                  <div className="car-detail__placeholder-info">
-                    <p className="car-detail__placeholder-title">{fullName}</p>
-                    {carData?.number && (
-                      <div className="car-detail__placeholder-plate">{carData.number}</div>
+            <GalleryColumn>
+              <Gallery>
+                {carImages.length > 0 ? (
+                  <>
+                    <Image.PreviewGroup items={previewItems}>
+                      <Swiper
+                        modules={[EffectFade, Pagination]}
+                        effect="fade"
+                        fadeEffect={{ crossFade: true }}
+                        speed={700}
+                        rewind={carImages.length > 1}
+                        className="custom-pagination"
+                        spaceBetween={0}
+                        onSwiper={setSwiperRef}
+                        onSlideChange={(swiper) => setActiveSlide(swiper.realIndex)}
+                        pagination={{
+                          enabled: carImages.length > 1,
+                          clickable: true,
+                        }}
+                        slidesPerView={1}
+                      >
+                        {carImages.map((image, index) => (
+                          <SwiperSlide key={image.url}>
+                            <Image
+                              loading={index === 0 ? "eager" : "lazy"}
+                              fetchPriority={index === 0 ? "high" : "auto"}
+                              src={image.url}
+                              style={{
+                                height: "100%",
+                                width: "100%",
+                                objectFit: "cover",
+                                objectPosition: getImageObjectPosition(image),
+                              }}
+                              preview={{
+                                mask: false,
+                                movable: false,
+                              }}
+                              alt={`${fullName} ${carData?.number || ''} #${index + 1}`}
+                            />
+                          </SwiperSlide>
+                        ))}
+                      </Swiper>
+                    </Image.PreviewGroup>
+
+                    {carImages.length > 1 && (
+                      <>
+                        <button
+                          type="button"
+                          className="car-detail__nav car-detail__nav--prev"
+                          aria-label="Предыдущее фото"
+                          onClick={() => swiperRef?.slidePrev()}
+                        >
+                          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M10 3.5L5.5 8L10 12.5" />
+                          </svg>
+                        </button>
+                        <button
+                          type="button"
+                          className="car-detail__nav car-detail__nav--next"
+                          aria-label="Следующее фото"
+                          onClick={() => swiperRef?.slideNext()}
+                        >
+                          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M6 3.5L10.5 8L6 12.5" />
+                          </svg>
+                        </button>
+                        <span className="car-detail__counter" aria-hidden="true">
+                          <strong>{String(activeSlide + 1).padStart(2, '0')}</strong>
+                          <span>/</span>
+                          <span>{String(carImages.length).padStart(2, '0')}</span>
+                        </span>
+                      </>
                     )}
-                    <span className="car-detail__placeholder-note">Владелец ещё не добавил фото</span>
+                  </>
+                ) : (
+                  <div className="car-detail__placeholder">
+                    <div className="car-detail__placeholder-badge">VAGCLUB21</div>
+                    <div className="car-detail__placeholder-info">
+                      <p className="car-detail__placeholder-title">{fullName}</p>
+                      {carData?.number && (
+                        <div className="car-detail__placeholder-plate">{carData.number}</div>
+                      )}
+                      <span className="car-detail__placeholder-note">Владелец ещё не добавил фото</span>
+                    </div>
                   </div>
-                </div>
+                )}
+                {carData?.drive2 && <span className="drive2"><Drive2Icon url={carData.drive2}/></span>}
+              </Gallery>
+
+              {carImages.length > 1 && (
+                <ThumbsRow data-lenis-prevent>
+                  {carImages.map((image, idx) => (
+                    <ThumbBtn
+                      key={image.url}
+                      type="button"
+                      $active={activeSlide === idx}
+                      onClick={() => {
+                        setActiveSlide(idx);
+                        swiperRef?.slideTo(idx);
+                      }}
+                      aria-label={`Фото ${idx + 1}`}
+                    >
+                      <img
+                        src={image.url}
+                        alt={`${fullName} #${idx + 1}`}
+                        loading="lazy"
+                        style={{ objectPosition: getImageObjectPosition(image) }}
+                      />
+                    </ThumbBtn>
+                  ))}
+                </ThumbsRow>
               )}
-              {carData?.drive2 && <span className="drive2"><Drive2Icon url={carData.drive2}/></span>}
-            </Gallery>
+            </GalleryColumn>
 
             <InfoCard>
               <HeaderBlock>

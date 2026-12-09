@@ -69,9 +69,11 @@ const ProductDetail = ({ slug, initialData = null, breadcrumbs = [] }) => {
                             modules={[EffectFade, Pagination]}
                             effect="fade"
                             fadeEffect={{ crossFade: true }}
+                            speed={700}
+                            rewind={images.length > 1}
                             className="custom-pagination"
                             onSwiper={setSwiperRef}
-                            onSlideChange={(sw) => setActiveIndex(sw.activeIndex)}
+                            onSlideChange={(sw) => setActiveIndex(sw.realIndex)}
                             spaceBetween={0}
                             pagination={{
                               enabled: images.length > 1,
@@ -86,12 +88,42 @@ const ProductDetail = ({ slug, initialData = null, breadcrumbs = [] }) => {
                                   src={image.url}
                                   alt={image.alt || product.name}
                                   preview={{ mask: false, movable: false }}
-                                  style={{ width: '100%', height: '100%', objectFit: 'contain' }}
+                                  style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                                 />
                               </SwiperSlide>
                             ))}
                           </Swiper>
                         </AntImage.PreviewGroup>
+
+                        {images.length > 1 && (
+                          <>
+                            <button
+                              type="button"
+                              className="product-detail__nav product-detail__nav--prev"
+                              aria-label="Предыдущее фото"
+                              onClick={() => swiperRef?.slidePrev()}
+                            >
+                              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                                <path d="M10 3.5L5.5 8L10 12.5" />
+                              </svg>
+                            </button>
+                            <button
+                              type="button"
+                              className="product-detail__nav product-detail__nav--next"
+                              aria-label="Следующее фото"
+                              onClick={() => swiperRef?.slideNext()}
+                            >
+                              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                                <path d="M6 3.5L10.5 8L6 12.5" />
+                              </svg>
+                            </button>
+                            <div className="product-detail__counter" aria-hidden="true">
+                              <strong>{String(activeIndex + 1).padStart(2, '0')}</strong>
+                              <span>/</span>
+                              <span>{String(images.length).padStart(2, '0')}</span>
+                            </div>
+                          </>
+                        )}
                       </div>
 
                       {images.length > 1 && (
