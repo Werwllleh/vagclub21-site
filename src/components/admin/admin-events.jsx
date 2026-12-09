@@ -488,6 +488,23 @@ const EVENT_META = {
       return `Отвязка компании «${p?.title || `#${p?.companyId}`}» от ${target}`;
     },
   },
+  company_attach_requested: {
+    color: '#f59e0b',
+    badge: 'Заявка на привязку',
+    text: (p, ev) => {
+      const who = ev?.actor?.name || `#${ev?.chatId ?? '—'}`;
+      return `Заявка на привязку «${p?.title || `#${p?.companyId}`}» от ${who}`;
+    },
+  },
+  admin_company_attach_rejected: {
+    color: '#e31e23',
+    badge: 'Админ · Отказ привязки',
+    isAdmin: true,
+    text: (p, ev) => {
+      const target = ev?.targetUser?.name || `#${p?.targetChatId ?? '—'}`;
+      return `Отклонена заявка на «${p?.title || `#${p?.companyId}`}» (${target})`;
+    },
+  },
 };
 
 const dateFmt = new Intl.DateTimeFormat('ru-RU', {

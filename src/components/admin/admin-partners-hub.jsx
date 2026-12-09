@@ -1,9 +1,11 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import styled from 'styled-components';
 import { Drawer, Modal, Popconfirm, Spin } from 'antd';
 import {
+  BellOutlined,
   CarOutlined,
   CheckCircleOutlined,
   DeleteOutlined,
@@ -19,6 +21,7 @@ import toast from 'react-hot-toast';
 import AdminCmsService from '@/services/admin-cms.service';
 import AdminService from '@/services/admin.service';
 import AdminPartners from './admin-partners';
+import AdminAttachRequests from './admin-attach-requests';
 import MediaPicker, { resolveMediaUrl } from './media-picker';
 import {
   ActionButton,
@@ -199,8 +202,35 @@ const EMPTY_PARTNER = {
 
 export default function AdminPartnersHub() {
   const queryClient = useQueryClient();
-  const [tab, setTab] = useState('companies'); // 'companies' | 'categories' | 'bindings'
-  const [statusFilter, setStatusFilter] = useState('all'); // all | on_check | active | blacklist
+  const searchParams = useSearchParams();
+  const urlTab = searchParams.get('tab');
+  const urlStatus = searchParams.get('status');
+
+  const [tab, setTab] = useState(() =>
+    urlTab && ['companies', 'categories', 'bindings', 'requests'].includes(urlTab) ? urlTab : 'companies'
+  );
+  const [statusFilter, setStatusFilter] = useState(() =>
+    urlStatus && ['all', 'on_check', 'active', 'blacklist'].includes(urlStatus) ? urlStatus : 'all'
+  );
+
+  useEffect(() => {
+    if (urlTab && ['companies', 'categories', 'bindings', 'requests'].includes(urlTab)) {
+      setTab(urlTab);
+    }
+    if (urlStatus && ['all', 'on_check', 'active', 'blacklist'].includes(urlStatus)) {
+      setTab('companies');
+      setStatusFilter(urlStatus);
+      setPage(1);
+    }
+  }, [urlTab, urlStatus]);
+
+  const { data: statsData } = useQuery({
+    queryKey: ['admin-stats'],
+    queryFn: () => AdminService.getStats(),
+    staleTime: 60_000,
+  });
+  const pendingRequestsCount = statsData?.data?.pendingAttachRequests || 0;
+  const onCheckCount = statsData?.data?.cms?.partner?.on_check || 0;
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
 
@@ -507,7 +537,10 @@ export default function AdminPartnersHub() {
 
       <FilterRow style={{ marginBottom: '2rem' }}>
         <FilterPill type="button" $active={tab === 'companies'} onClick={() => setTab('companies')}>
-          <ShopOutlined /> Компании CMS
+          <ShopOutlined /> Компании CMS{onCheckCount > 0 ? ` (${onCheckCount} на проверке)` : ''}
+        </FilterPill>
+        <FilterPill type="button" $active={tab === 'requests'} onClick={() => setTab('requests')}>
+          <BellOutlined /> Заявки на привязку{pendingRequestsCount > 0 ? ` (${pendingRequestsCount})` : ''}
         </FilterPill>
         <FilterPill type="button" $active={tab === 'categories'} onClick={() => setTab('categories')}>
           <TagOutlined /> Категории ({categories.length})
@@ -516,6 +549,8 @@ export default function AdminPartnersHub() {
           <LinkOutlined /> Привязка к пользователям
         </FilterPill>
       </FilterRow>
+
+      {tab === 'requests' && <AdminAttachRequests />}
 
       {tab === 'bindings' && <AdminPartners />}
 

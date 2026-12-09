@@ -4,7 +4,9 @@ import { useState } from 'react';
 import styled from 'styled-components';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useQuery } from '@tanstack/react-query';
 import { Drawer } from 'antd';
+import AdminService from '@/services/admin.service';
 import {
   AppstoreOutlined,
   CalendarOutlined,
@@ -235,6 +237,21 @@ const BottomNavButton = styled.button`
   }
 `;
 
+const NavBadge = styled.span`
+  margin-left: auto;
+  min-width: 2.2rem;
+  height: 2.2rem;
+  padding: 0 0.65rem;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.15rem;
+  font-weight: 600;
+  background-color: ${({ $active }) => ($active ? 'rgba(255, 255, 255, 0.24)' : '#e31e23')};
+  color: ${customTheme.color.white};
+`;
+
 const DrawerNavBody = styled.div`
   display: flex;
   flex-direction: column;
@@ -252,6 +269,17 @@ export default function AdminShell({ children }) {
   const canFullAdmin = isFullAdmin(user?.roles);
   const [drawerOpen, setDrawerOpen] = useState(false);
 
+  const { data: statsData } = useQuery({
+    queryKey: ['admin-stats'],
+    queryFn: () => AdminService.getStats(),
+    enabled: canFullAdmin,
+    staleTime: 60_000,
+  });
+
+  const partnersAttentionCount =
+    (statsData?.data?.cms?.partner?.on_check || 0) +
+    (statsData?.data?.pendingAttachRequests || 0);
+
   const visibleSections = ADMIN_SECTIONS.map((sec) => ({
     ...sec,
     items: sec.items.filter((item) => !item.adminOnly || canFullAdmin),
@@ -267,6 +295,7 @@ export default function AdminShell({ children }) {
         {section.items.map((item) => {
           const Icon = item.icon;
           const active = isActivePath(pathname, item.href, item.exact);
+          const badgeCount = item.href === '/admin/partners' ? partnersAttentionCount : 0;
           return (
             <NavItemLink
               key={item.href}
@@ -277,6 +306,7 @@ export default function AdminShell({ children }) {
             >
               <Icon />
               <span>{item.title}</span>
+              {badgeCount > 0 && <NavBadge $active={active}>{badgeCount}</NavBadge>}
             </NavItemLink>
           );
         })}

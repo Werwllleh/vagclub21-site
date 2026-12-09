@@ -79,6 +79,21 @@ class AdminService {
     return instance.post(`${this.ADMIN}/companies/detach`, {chatId, companyId});
   }
 
+  // Заявки на прикрепление компаний
+  async getCompanyAttachRequests(status = 'pending') {
+    return instance.get(`${this.ADMIN}/company-attach-requests`, {params: {status}});
+  }
+
+  async approveCompanyAttachRequest(id) {
+    return instance.post(`${this.ADMIN}/company-attach-requests/${encodeURIComponent(id)}/approve`);
+  }
+
+  async rejectCompanyAttachRequest(id, rejectReason = '') {
+    return instance.post(`${this.ADMIN}/company-attach-requests/${encodeURIComponent(id)}/reject`, {
+      rejectReason: rejectReason || undefined,
+    });
+  }
+
 }
 
 export default new AdminService();

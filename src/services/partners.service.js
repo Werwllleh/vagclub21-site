@@ -1,4 +1,4 @@
-import {axiosClassic} from "@/api/axios";
+import {axiosClassic, instance} from "@/api/axios";
 
 class PartnersService {
 
@@ -24,6 +24,21 @@ class PartnersService {
   // занята ли компания (прикреплена ли к какому-либо пользователю)
   async fetchCompanyAttached(id) {
     return axiosClassic.get(`/company/${id}/attached`)
+  }
+
+  // капча для заявки на прикрепление компании
+  async fetchAttachCaptcha() {
+    return instance.get('/company/attach-captcha')
+  }
+
+  // статус собственной заявки текущего пользователя на компанию
+  async fetchMyAttachRequest(id) {
+    return instance.get(`/company/${id}/my-attach-request`)
+  }
+
+  // отправить заявку на прикрепление компании
+  async submitAttachRequest(id, payload) {
+    return instance.post(`/company/${id}/attach-request`, payload)
   }
 
 }

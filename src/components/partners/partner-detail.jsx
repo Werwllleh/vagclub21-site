@@ -723,6 +723,7 @@ const PartnerDetail = ({partnerData}) => {
           closeAuthModal={closeAuthModal}
           isInstructionModalActive={isInstructionModalActive}
           closeInstructionModal={closeInstructionModal}
+          companyId={partnerData?.id}
           companyName={partnerData?.title}
           chatId={user?.data?.chatId}
         />

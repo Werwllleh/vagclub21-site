@@ -12,6 +12,7 @@ const PartnerAttachModals = ({
   closeAuthModal,
   isInstructionModalActive,
   closeInstructionModal,
+  companyId,
   companyName,
   chatId,
 }) => {
@@ -34,7 +35,12 @@ const PartnerAttachModals = ({
         footer={false}
         width={'auto'}
       >
-        <PartnerAttachInstruction companyName={companyName} chatId={chatId} />
+        <PartnerAttachInstruction
+          companyId={companyId}
+          companyName={companyName}
+          chatId={chatId}
+          onClose={closeInstructionModal}
+        />
       </Modal>
     </>
   );

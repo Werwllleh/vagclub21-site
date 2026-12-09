@@ -4,9 +4,11 @@ import styled from 'styled-components';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import {
+  BellOutlined,
   CalendarOutlined,
   FileTextOutlined,
   PictureOutlined,
+  RightOutlined,
   SettingOutlined,
   ShopOutlined,
   ShoppingOutlined,
@@ -119,6 +121,74 @@ const QuickTile = styled(Link)`
   }
 `;
 
+const AlertsStack = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin-bottom: 2rem;
+`;
+
+const AlertCard = styled(Link)`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.2rem;
+  padding: 1.4rem 1.8rem;
+  border-radius: ${customTheme.radius.r15};
+  background-color: ${({ $tone }) => ($tone === 'warn' ? 'rgba(234, 176, 0, 0.14)' : 'rgba(0, 100, 204, 0.09)')};
+  border: 1px solid ${({ $tone }) => ($tone === 'warn' ? 'rgba(234, 176, 0, 0.45)' : 'rgba(0, 100, 204, 0.25)')};
+  color: ${customTheme.color.primaryDark};
+  transition: transform ${customTheme.transition.small}, border-color ${customTheme.transition.small};
+
+  @media (hover: hover) {
+    &:hover {
+      transform: translateY(-0.1rem);
+      border-color: ${({ $tone }) => ($tone === 'warn' ? '#d49b00' : customTheme.color.primary)};
+    }
+  }
+`;
+
+const AlertLeft = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 1.2rem;
+  min-width: 0;
+
+  .anticon {
+    font-size: 2rem;
+    flex-shrink: 0;
+    color: ${({ $tone }) => ($tone === 'warn' ? '#c48f00' : customTheme.color.primary)};
+  }
+`;
+
+const AlertTextGroup = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+`;
+
+const AlertTitle = styled.strong`
+  font-size: 1.45rem;
+  font-weight: 600;
+  color: ${customTheme.color.primaryDark};
+`;
+
+const AlertDesc = styled.span`
+  font-size: 1.25rem;
+  color: ${customTheme.color.grey};
+`;
+
+const AlertAction = styled.span`
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+  font-size: 1.3rem;
+  font-weight: 600;
+  color: ${customTheme.color.primary};
+`;
+
 export default function AdminStats() {
   const { user } = useUser({ force: true });
   const canFullAdmin = isFullAdmin(user?.roles);
@@ -131,6 +201,8 @@ export default function AdminStats() {
 
   const stats = data?.data;
   const cms = stats?.cms;
+  const onCheckCount = cms?.partner?.on_check || 0;
+  const pendingAttachCount = stats?.pendingAttachRequests || 0;
   const val = (v) => (isError ? '—' : isLoading ? '…' : (v ?? 0));
 
   return (
@@ -141,6 +213,39 @@ export default function AdminStats() {
           <PageSubtitle>Сводка по клубу и быстрый доступ ко всем разделам CMS</PageSubtitle>
         </PageTitleGroup>
       </PageHeader>
+
+      {canFullAdmin && (onCheckCount > 0 || pendingAttachCount > 0) && (
+        <AlertsStack aria-label="Уведомления требующие внимания">
+          {pendingAttachCount > 0 && (
+            <AlertCard href="/admin/partners?tab=requests" $tone="info">
+              <AlertLeft $tone="info">
+                <BellOutlined />
+                <AlertTextGroup>
+                  <AlertTitle>Новые заявки на привязку компании: {pendingAttachCount}</AlertTitle>
+                  <AlertDesc>Пользователи ожидают подтверждения прав на управление компанией</AlertDesc>
+                </AlertTextGroup>
+              </AlertLeft>
+              <AlertAction>
+                Рассмотреть <RightOutlined />
+              </AlertAction>
+            </AlertCard>
+          )}
+          {onCheckCount > 0 && (
+            <AlertCard href="/admin/partners?status=on_check" $tone="warn">
+              <AlertLeft $tone="warn">
+                <ShopOutlined />
+                <AlertTextGroup>
+                  <AlertTitle>Компании на проверке: {onCheckCount}</AlertTitle>
+                  <AlertDesc>Новые или отредактированные карточки партнёров ожидают модерации</AlertDesc>
+                </AlertTextGroup>
+              </AlertLeft>
+              <AlertAction>
+                Проверить <RightOutlined />
+              </AlertAction>
+            </AlertCard>
+          )}
+        </AlertsStack>
+      )}
 
       <Cards>
         <CardLink href="/admin/users">
@@ -154,8 +259,15 @@ export default function AdminStats() {
         <CardLink href="/admin/partners">
           <CardLabel>Партнёры</CardLabel>
           <CardValue>{val(cms?.partner?.total ?? stats?.partners)}</CardValue>
-          {cms?.partner?.on_check > 0 && (
-            <CardMeta>На проверке: {cms.partner.on_check}</CardMeta>
+          {(onCheckCount > 0 || pendingAttachCount > 0) && (
+            <CardMeta>
+              {[
+                onCheckCount > 0 ? `На проверке: ${onCheckCount}` : null,
+                pendingAttachCount > 0 ? `Заявки: ${pendingAttachCount}` : null,
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </CardMeta>
           )}
         </CardLink>
         <CardLink href="/admin/blog">
