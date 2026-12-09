@@ -115,7 +115,7 @@ const Page = async ({ params }) => {
     <>
       <JsonLd data={generateCarJsonLd(data, canonicalSlug)} />
       <JsonLd data={generateBreadcrumbsJsonLd(breadcrumbs)} />
-      <CarDetail carData={data} />
+      <CarDetail carData={data} breadcrumbs={breadcrumbs} />
     </>
   );
 };

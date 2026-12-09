@@ -1,6 +1,7 @@
 'use client'
 
 import {PUBLIC_API_URL} from "@/constants";
+import Breadcrumbs from "@/components/UI/breadcrumbs";
 import {getImageObjectPosition} from "@/utils/imageFocal";
 import {Swiper, SwiperSlide} from 'swiper/react';
 import {EffectFade, Pagination} from 'swiper/modules';
@@ -596,7 +597,7 @@ const Drive2Button = styled(Link)`
     }
 `
 
-const CarDetail = ({carData}) => {
+const CarDetail = ({carData, breadcrumbs = []}) => {
   const [activeSlide, setActiveSlide] = useState(0);
 
   const carImages = useMemo(() => {
@@ -625,6 +626,7 @@ const CarDetail = ({carData}) => {
   return (
     <Wrapper className="ppt ppb">
       <Container>
+        <Breadcrumbs items={breadcrumbs} />
         <TopBar>
           <BackButton href="/cars" title="Все авто клуба" />
         </TopBar>

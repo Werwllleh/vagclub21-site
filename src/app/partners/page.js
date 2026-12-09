@@ -78,6 +78,7 @@ const Page = async ({searchParams}) => {
         initialPartners={partners}
         initialPage={page}
         initialCategories={categories}
+        breadcrumbs={breadcrumbs}
       />
     </>
   );

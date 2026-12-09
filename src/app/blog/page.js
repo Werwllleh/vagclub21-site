@@ -82,18 +82,19 @@ export default async function BlogPage({ searchParams }) {
     // Fallback to empty lists if CMS is temporarily unreachable
   }
 
+  const breadcrumbs = [
+    { name: 'Главная', url: '/' },
+    { name: 'Блог', url: '/blog' },
+  ];
+
   return (
     <>
-      <JsonLd
-        data={generateBreadcrumbsJsonLd([
-          { name: 'Главная', url: '/' },
-          { name: 'Блог', url: '/blog' },
-        ])}
-      />
+      <JsonLd data={generateBreadcrumbsJsonLd(breadcrumbs)} />
       <Blog
         initialCategories={categories}
         initialPosts={initialPosts}
         initialCategory={activeCategory}
+        breadcrumbs={breadcrumbs}
       />
     </>
   );

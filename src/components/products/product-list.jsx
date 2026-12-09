@@ -1,5 +1,6 @@
 'use client'
 import React from 'react';
+import Breadcrumbs from "@/components/UI/breadcrumbs";
 import {useProductsTypes} from "@/hooks/useProducts";
 import Loading from "@/components/loading";
 import {PRODUCT_TYPE} from "@/constants";
@@ -8,7 +9,7 @@ import ProductsEmpty from "@/components/products/products-empty";
 import AnimateSection from "@/components/blocks/animate-section";
 import H1 from "@/components/UI/h1";
 
-const ProductList = ({type, initialData = null}) => {
+const ProductList = ({type, initialData = null, breadcrumbs = []}) => {
 
   if (!type) return <Loading/>;
 
@@ -17,6 +18,7 @@ const ProductList = ({type, initialData = null}) => {
   return (
     <div className="product-list ppt ppb">
       <div className="product-list__container container">
+        <Breadcrumbs items={breadcrumbs} />
         {isLoading && !data?.items?.length && <Loading/>}
         {!isLoading && data?.items && (
           <AnimateSection>

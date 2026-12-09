@@ -53,7 +53,7 @@ const Page = async () => {
     <>
       <JsonLd data={generateMeetJsonLd(meet)} />
       <JsonLd data={generateBreadcrumbsJsonLd(breadcrumbs)} />
-      <Meet meetData={data} initialIsCurrent={isCurrent} />
+      <Meet meetData={data} initialIsCurrent={isCurrent} breadcrumbs={breadcrumbs} />
     </>
   );
 };

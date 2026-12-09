@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Breadcrumbs from '@/components/UI/breadcrumbs';
 import styled from 'styled-components';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -196,7 +197,7 @@ function getMediaSrc(media) {
   return `${PUBLIC_CMS_URL}${media.url}`;
 }
 
-export default function BlogDetail({ post, isPreview = false }) {
+export default function BlogDetail({ post, isPreview = false, breadcrumbs = [] }) {
   const router = useRouter();
   const [publishing, setPublishing] = useState(false);
   const [status, setStatus] = useState(post?.status || 'published');
@@ -229,6 +230,7 @@ export default function BlogDetail({ post, isPreview = false }) {
   return (
     <AnimateSection className="blog-detail ppt ppb">
       <Container>
+        <Breadcrumbs items={breadcrumbs} />
         <ArticleWrap>
           {(isPreview || status === 'draft') && (
             <PreviewBanner>

@@ -130,7 +130,7 @@ const Page = async ({ params }) => {
     return (
       <>
         <JsonLd data={generateBreadcrumbsJsonLd(breadcrumbs)} />
-        <ProductList type={slug[0]} initialData={initialData} />
+        <ProductList type={slug[0]} initialData={initialData} breadcrumbs={breadcrumbs} />
       </>
     );
   }
@@ -157,7 +157,7 @@ const Page = async ({ params }) => {
       <>
         <JsonLd data={generateProductJsonLd(initialData, slug[0], slug[1])} />
         <JsonLd data={generateBreadcrumbsJsonLd(breadcrumbs)} />
-        <ProductDetail slug={slug[1]} initialData={initialData} />
+        <ProductDetail slug={slug[1]} initialData={initialData} breadcrumbs={breadcrumbs} />
       </>
     );
   }

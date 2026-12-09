@@ -82,7 +82,7 @@ const Page = async ({ params }) => {
     <>
       <JsonLd data={generatePartnerJsonLd(data, slug)} />
       <JsonLd data={generateBreadcrumbsJsonLd(breadcrumbs)} />
-      <PartnerDetail partnerData={data} />
+      <PartnerDetail partnerData={data} breadcrumbs={breadcrumbs} />
     </>
   );
 };

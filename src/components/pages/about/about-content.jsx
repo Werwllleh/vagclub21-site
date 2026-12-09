@@ -1,5 +1,6 @@
 "use client"
 import React from 'react';
+import Breadcrumbs from "@/components/UI/breadcrumbs";
 import {motion} from "motion/react";
 import H1 from "@/components/UI/h1";
 import SocialsWidget from "@/components/socials-widget";
@@ -25,13 +26,14 @@ const AboutListItem = ({index, children}) => {
   );
 };
 
-const AboutContent = () => {
+const AboutContent = ({ breadcrumbs = [] }) => {
 
 
   return (
     <>
       <AnimateSection className="page-about ppt ppb">
         <Container>
+          <Breadcrumbs items={breadcrumbs} />
           <H1 className="page-about__title pageTitle">О клубе</H1>
           <div className="page-about__description">
             <p>

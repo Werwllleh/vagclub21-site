@@ -1,18 +1,20 @@
 'use client'
 import ProductTypes from "@/components/products/products-types";
+import Breadcrumbs from "@/components/UI/breadcrumbs";
 import {useProducts} from "@/hooks/useProducts";
 import Loading from "@/components/loading";
 import ProductItem from "@/components/products/product-item";
 import AnimateSection from "@/components/blocks/animate-section";
 import H1 from "@/components/UI/h1";
 
-const ProductsPage = ({initialData = null}) => {
+const ProductsPage = ({initialData = null, breadcrumbs = []}) => {
 
   const {data, isLoading} = useProducts(initialData);
 
   return (
     <div className="products ppt ppb">
       <div className="container">
+        <Breadcrumbs items={breadcrumbs} />
         <H1 className="products__title pageTitle">Атрибутика</H1>
         {isLoading && !data?.products?.length && <Loading/>}
         {!isLoading && (

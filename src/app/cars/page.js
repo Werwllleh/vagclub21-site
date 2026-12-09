@@ -75,7 +75,7 @@ const Page = async ({ searchParams }) => {
   return (
     <>
       <JsonLd data={generateBreadcrumbsJsonLd(breadcrumbs)} />
-      <CarsContent initialCars={initialCars} initialPage={page} initialNumber={number || ''} />
+      <CarsContent initialCars={initialCars} initialPage={page} initialNumber={number || ''} breadcrumbs={breadcrumbs} />
     </>
   );
 };

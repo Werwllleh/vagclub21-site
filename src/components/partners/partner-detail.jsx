@@ -1,6 +1,7 @@
 'use client'
 
 import styled from "styled-components";
+import Breadcrumbs from "@/components/UI/breadcrumbs";
 import Container from "@/components/container";
 import H1 from "@/components/UI/h1";
 import Image from "next/image";
@@ -458,7 +459,7 @@ const PartnerPagination = styled.div`
     }
 `
 
-const PartnerDetail = ({partnerData}) => {
+const PartnerDetail = ({partnerData, breadcrumbs = []}) => {
 
   const {user} = useUser();
 
@@ -568,6 +569,7 @@ const PartnerDetail = ({partnerData}) => {
       </PartnerHero>
       <PartnerMain>
         <Container>
+          <Breadcrumbs items={breadcrumbs} />
           {partnerData?.description && (
             <PartnerInfoDescription>
               <p>{partnerData.description}</p>

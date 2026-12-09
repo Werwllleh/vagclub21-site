@@ -36,7 +36,7 @@ const Page = async () => {
   return (
     <>
       <JsonLd data={generateBreadcrumbsJsonLd(breadcrumbs)} />
-      <PolicyContent initialData={policy}/>
+      <PolicyContent initialData={policy} breadcrumbs={breadcrumbs} />
     </>
   );
 };

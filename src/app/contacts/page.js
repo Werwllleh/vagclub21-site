@@ -34,7 +34,7 @@ const Page = () => {
   return (
     <div className="page">
       <JsonLd data={generateBreadcrumbsJsonLd(breadcrumbs)} />
-      <ContactsContent />
+      <ContactsContent breadcrumbs={breadcrumbs} />
     </div>
   );
 };

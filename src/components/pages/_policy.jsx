@@ -1,5 +1,6 @@
 'use client'
 import H1 from "@/components/UI/h1";
+import Breadcrumbs from "@/components/UI/breadcrumbs";
 import {usePolicy} from "@/hooks/usePolicy";
 import styled from "styled-components";
 import {RichText} from "@payloadcms/richtext-lexical/react";
@@ -77,7 +78,7 @@ const PoliceDescription = styled.div`
     }
 `
 
-const PolicyContent = ({initialData = null}) => {
+const PolicyContent = ({initialData = null, breadcrumbs = []}) => {
 
   const {policy, isLoading} = usePolicy(initialData);
   const [isMounted, setIsMounted] = useState(false);
@@ -94,6 +95,7 @@ const PolicyContent = ({initialData = null}) => {
   return (
     <PolicyWrap className="ppt ppb">
       <PolicyInner>
+        <Breadcrumbs items={breadcrumbs} />
         <PoliceHeader>
           <H1>Политика конфиденциальности</H1>
           {policy?.updatedAt && (

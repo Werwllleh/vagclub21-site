@@ -89,21 +89,21 @@ export default async function BlogDetailPage({ params, searchParams }) {
     notFound();
   }
 
+  const breadcrumbs = [
+    { name: 'Главная', url: '/' },
+    { name: 'Блог', url: '/blog' },
+    { name: post.title, url: `/blog/${post.slug}` },
+  ];
+
   return (
     <>
       {!isPreview && post.status === 'published' && (
         <>
           <JsonLd data={generateArticleJsonLd(post)} />
-          <JsonLd
-            data={generateBreadcrumbsJsonLd([
-              { name: 'Главная', url: '/' },
-              { name: 'Блог', url: '/blog' },
-              { name: post.title, url: `/blog/${post.slug}` },
-            ])}
-          />
+          <JsonLd data={generateBreadcrumbsJsonLd(breadcrumbs)} />
         </>
       )}
-      <BlogDetail post={post} isPreview={isPreview} />
+      <BlogDetail post={post} isPreview={isPreview} breadcrumbs={breadcrumbs} />
     </>
   );
 }

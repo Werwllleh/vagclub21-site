@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import Breadcrumbs from '@/components/UI/breadcrumbs';
 import styled from 'styled-components';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -284,7 +285,7 @@ function getMediaSrc(media) {
   return `${PUBLIC_CMS_URL}${media.url}`;
 }
 
-export default function Blog({ initialCategories = [], initialPosts = {}, initialCategory = 'all' }) {
+export default function Blog({ initialCategories = [], initialPosts = {}, initialCategory = 'all', breadcrumbs = [] }) {
   const router = useRouter();
   const tabsRef = useRef(null);
   const [activeCategory, setActiveCategory] = useState(initialCategory || 'all');
@@ -350,6 +351,7 @@ export default function Blog({ initialCategories = [], initialPosts = {}, initia
   return (
     <AnimateSection className="blog ppt ppb">
       <Container>
+        <Breadcrumbs items={breadcrumbs} />
         <BlogHeader>
           <H1>Блог клуба</H1>
         </BlogHeader>

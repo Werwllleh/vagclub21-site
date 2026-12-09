@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import Breadcrumbs from '@/components/UI/breadcrumbs';
 import { useProduct } from '@/hooks/useProducts';
 import { Swiper, SwiperSlide } from 'swiper/react';
 import { EffectFade, Pagination } from 'swiper/modules';
@@ -16,7 +17,7 @@ import ProductLabel from '@/components/products/product-label';
 import AnimateSection from '@/components/blocks/animate-section';
 import BackButton from '@/components/back-button';
 
-const ProductDetail = ({ slug, initialData = null }) => {
+const ProductDetail = ({ slug, initialData = null, breadcrumbs = [] }) => {
   const { product, isLoading } = useProduct(slug, initialData);
   const [swiperRef, setSwiperRef] = useState(null);
   const [activeIndex, setActiveIndex] = useState(0);
@@ -47,6 +48,7 @@ const ProductDetail = ({ slug, initialData = null }) => {
   return (
     <div className="product-detail ppt ppb">
       <div className="container">
+        <Breadcrumbs items={breadcrumbs} />
         {isLoading && !product && <Loader />}
         {product && (
           <AnimateSection>

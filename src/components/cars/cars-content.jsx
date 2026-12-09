@@ -1,6 +1,7 @@
 'use client';
 
 import Loader from '@/components/loader';
+import Breadcrumbs from '@/components/UI/breadcrumbs';
 import CarCard from '@/components/cars/car-card';
 import CarSearch from '@/components/cars/car-search';
 import { useCarsStore } from '@/store/cars.store';
@@ -12,7 +13,7 @@ import H1 from '@/components/UI/h1';
 
 const SHOW_DATA_CARS_LIMIT = 12;
 
-const CarsContent = ({ initialCars = null, initialPage = 1, initialNumber = '' }) => {
+const CarsContent = ({ initialCars = null, initialPage = 1, initialNumber = '', breadcrumbs = [] }) => {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -58,6 +59,7 @@ const CarsContent = ({ initialCars = null, initialPage = 1, initialNumber = '' }
   return (
     <div className="cars-page ppt ppb">
       <div className="container">
+        <Breadcrumbs items={breadcrumbs} />
         <H1 className="cars-page__title pageTitle">Список автомобилей</H1>
 
         {isDataLoading && <Loader />}

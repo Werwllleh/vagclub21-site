@@ -1,5 +1,6 @@
 "use client"
 import React, {useEffect, useState} from 'react';
+import Breadcrumbs from "@/components/UI/breadcrumbs";
 import {useMeet} from "@/hooks/useMeet";
 import {RichText} from "@payloadcms/richtext-lexical/react";
 import Loading from "@/components/loading";
@@ -21,7 +22,7 @@ dayjs.extend(utc);
 dayjs.extend(timezone);
 
 
-const Meet = ({meetData, initialIsCurrent = false}) => {
+const Meet = ({meetData, initialIsCurrent = false, breadcrumbs = []}) => {
 
   // useMeet ждёт формат {data: {meet}} — оборачиваем серверный JSON
   const {meet, isLoading, meetDate, meetTimezone} = useMeet(meetData ? {data: meetData} : undefined);
@@ -47,6 +48,7 @@ const Meet = ({meetData, initialIsCurrent = false}) => {
   return (
     <AnimateSection className={"meet ppt ppb"}>
       <div className="container">
+        <Breadcrumbs items={breadcrumbs} />
         <H1 className="meet__title pageTitle">Встреча клуба</H1>
         <div className="meet__body">
           {meet && isCurrent ? (

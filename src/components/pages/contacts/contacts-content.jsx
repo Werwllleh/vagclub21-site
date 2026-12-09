@@ -1,5 +1,6 @@
 'use client';
 import React from 'react';
+import Breadcrumbs from '@/components/UI/breadcrumbs';
 import Link from 'next/link';
 import styled from 'styled-components';
 import Container from '@/components/container';
@@ -124,10 +125,11 @@ const InfoText = styled.div`
   }
 `;
 
-const ContactsContent = () => {
+const ContactsContent = ({ breadcrumbs = [] }) => {
   return (
     <ContactsPage className="ppt ppb">
       <Container>
+        <Breadcrumbs items={breadcrumbs} />
         <H1 className="pageTitle">Контакты</H1>
         <ContactsLead>
           Свяжитесь с&nbsp;автоклубом VAGClub21 в&nbsp;Чебоксарах и&nbsp;Чувашии по&nbsp;вопросам вступления,

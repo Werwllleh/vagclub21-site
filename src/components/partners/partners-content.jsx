@@ -1,5 +1,6 @@
 'use client'
 import H1 from "../UI/h1";
+import Breadcrumbs from "../UI/breadcrumbs";
 import {usePartners} from "@/hooks/usePartners";
 import styled from "styled-components";
 import PartnerCategories, {PCList, PCWrapper} from "@/components/partners/partner-categories";
@@ -211,7 +212,7 @@ const PartnersBanner = styled.div`
 
 const SHOW_DATA_PARTNERS_LIMIT = 10
 
-const PartnersContent = ({initialPartners = null, initialPage = 1, initialCategories = null}) => {
+const PartnersContent = ({initialPartners = null, initialPage = 1, initialCategories = null, breadcrumbs = []}) => {
 
   const router = useRouter();
   const pathname = usePathname();
@@ -257,6 +258,7 @@ const PartnersContent = ({initialPartners = null, initialPage = 1, initialCatego
   return (
     <PartnersWrap className="page ppt ppb">
       <Container>
+        <Breadcrumbs items={breadcrumbs} />
         <H1>Партнеры клуба</H1>
         <PartnersGrid>
           <PartnersCategoriesButton

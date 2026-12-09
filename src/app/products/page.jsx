@@ -36,7 +36,7 @@ const Page = async () => {
   return (
     <>
       <JsonLd data={generateBreadcrumbsJsonLd(breadcrumbs)} />
-      <ProductsPage initialData={products} />
+      <ProductsPage initialData={products} breadcrumbs={breadcrumbs} />
     </>
   );
 };
