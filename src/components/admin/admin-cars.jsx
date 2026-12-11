@@ -370,7 +370,7 @@ export default function AdminCars() {
       });
       return res.data;
     },
-    enabled: isFullAdmin(user),
+    enabled: isFullAdmin(user?.roles),
   });
 
   const { data: usersData, isLoading: usersLoading } = useQuery({
@@ -487,7 +487,7 @@ export default function AdminCars() {
     setOwnerSearch('');
   };
 
-  if (!isFullAdmin(user)) {
+  if (!isFullAdmin(user?.roles)) {
     return (
       <AdminCard>
         <EmptyState>Раздел «Автомобили» доступен только администраторам.</EmptyState>
