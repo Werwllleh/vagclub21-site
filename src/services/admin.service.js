@@ -59,6 +59,26 @@ class AdminService {
     );
   }
 
+  // Список всех автомобилей с фото и владельцем
+  async getCars({search, brand, hasPhotos, page = 1, limit = 40} = {}) {
+    return instance.get(`${this.ADMIN}/cars`, {
+      params: {
+        page,
+        limit,
+        ...(search ? {search} : {}),
+        ...(brand ? {brand} : {}),
+        ...(hasPhotos ? {hasPhotos} : {}),
+      },
+    });
+  }
+
+  // Перепривязать автомобиль к другому пользователю
+  async changeCarOwner(carId, newChatId) {
+    return instance.patch(`${this.ADMIN}/cars/${encodeURIComponent(carId)}/owner`, {
+      newChatId,
+    });
+  }
+
   // Удалить авто пользователя
   async deleteUserCar(chatId, carId) {
     return instance.delete(`${this.ADMIN}/users/${encodeURIComponent(chatId)}/cars/${encodeURIComponent(carId)}`);

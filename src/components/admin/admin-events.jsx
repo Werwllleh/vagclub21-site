@@ -375,7 +375,7 @@ const FILTER_TABS = [
   {
     key: 'admin',
     label: 'Действия админов',
-    types: 'admin_user_updated,admin_role_changed,admin_car_updated,admin_car_deleted,admin_company_attached,admin_company_detached',
+    types: 'admin_user_updated,admin_role_changed,admin_car_updated,admin_car_deleted,admin_car_owner_changed,admin_company_attached,admin_company_detached',
   },
 ];
 
@@ -469,6 +469,13 @@ const EVENT_META = {
     badge: 'Админ · Удаление авто',
     isAdmin: true,
     text: (p, ev) => `Админ удалил авто: ${formatCarName(p, ev?.carRef)}`,
+  },
+  admin_car_owner_changed: {
+    color: '#0284c7',
+    badge: 'Админ · Смена владельца',
+    isAdmin: true,
+    text: (p, ev) =>
+      `Смена владельца авто ${formatCarName(p, ev?.carRef)}: ${p?.prevOwnerName || p?.prevChatId || '—'} → ${p?.newOwnerName || p?.newChatId || '—'}`,
   },
   admin_company_attached: {
     color: '#16a34a',
@@ -633,7 +640,7 @@ const AdminEvents = () => {
   const changes = Array.isArray(p.changes) ? p.changes : [];
 
   const isCarEvent = selectedEvent
-    ? ['car_added', 'car_updated', 'car_deleted', 'admin_car_updated', 'admin_car_deleted'].includes(
+    ? ['car_added', 'car_updated', 'car_deleted', 'admin_car_updated', 'admin_car_deleted', 'admin_car_owner_changed'].includes(
         selectedEvent.type,
       )
     : false;

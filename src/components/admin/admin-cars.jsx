@@ -1,0 +1,899 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import styled from 'styled-components';
+import { Modal, Pagination, Popconfirm } from 'antd';
+import {
+  CarOutlined,
+  DeleteOutlined,
+  EditOutlined,
+  ExportOutlined,
+  PictureOutlined,
+  SearchOutlined,
+  SwapOutlined,
+  UploadOutlined,
+  UserOutlined,
+} from '@ant-design/icons';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import toast from 'react-hot-toast';
+import AdminService from '@/services/admin.service';
+import { useUser } from '@/hooks/useUser';
+import { isFullAdmin } from '@/config/roles';
+import { PUBLIC_API_URL } from '@/constants';
+import { getImageObjectPosition } from '@/utils/imageFocal';
+import { customTheme } from '@/styles/theme';
+import {
+  ActionButton,
+  AdminCard,
+  EmptyState,
+  FieldLabel,
+  FilterPill,
+  FilterRow,
+  FormField,
+  FormGrid,
+  PageHeader,
+  PageSubtitle,
+  PageTitle,
+  PageTitleGroup,
+  SearchInput,
+  StatusBadge,
+  TextArea,
+  TextInput,
+  Toolbar,
+} from './admin-ui';
+
+const SearchWrap = styled.div`
+  position: relative;
+  width: 100%;
+
+  @media (min-width: ${customTheme.breakpoint.tablet}) {
+    max-width: 36rem;
+  }
+
+  .search-icon {
+    position: absolute;
+    left: 1.3rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: ${customTheme.color.grey};
+    font-size: 1.5rem;
+    pointer-events: none;
+  }
+
+  input {
+    max-width: 100%;
+    padding-left: 3.8rem;
+  }
+`;
+
+const CarsGrid = styled.div`
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.4rem;
+
+  @media (min-width: ${customTheme.breakpoint.tablet}) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @media (min-width: ${customTheme.breakpoint.w1250}) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+`;
+
+const CarItemCard = styled.div`
+  display: flex;
+  flex-direction: column;
+  background-color: ${customTheme.color.white};
+  border: 1px solid rgba(24, 34, 50, 0.08);
+  border-radius: ${customTheme.radius.r15};
+  overflow: hidden;
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+
+  &:hover {
+    border-color: rgba(0, 76, 157, 0.25);
+    box-shadow: 0 0.8rem 2.4rem rgba(24, 34, 50, 0.07);
+  }
+`;
+
+const CarMedia = styled.div`
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  background: linear-gradient(145deg, #182232 0%, #0e1520 100%);
+  overflow: hidden;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+`;
+
+const NoPhotoBox = styled.div`
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  color: rgba(255, 255, 255, 0.45);
+  font-size: 1.25rem;
+
+  svg {
+    font-size: 2.8rem;
+  }
+`;
+
+const PhotoCountBadge = styled.span`
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.8rem;
+  border-radius: 999px;
+  background-color: rgba(14, 21, 32, 0.72);
+  color: ${customTheme.color.white};
+  font-size: 1.15rem;
+  font-weight: 600;
+`;
+
+const CarContent = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1.4rem 1.6rem;
+  flex: 1;
+`;
+
+const CarTitleRow = styled.div`
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.8rem;
+`;
+
+const CarName = styled.div`
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: ${customTheme.color.primaryDark};
+  line-height: 1.25;
+`;
+
+const PlateBadge = styled.span`
+  display: inline-flex;
+  align-items: center;
+  padding: 0.3rem 0.8rem;
+  border-radius: 0.6rem;
+  background-color: ${customTheme.color.lightBlue};
+  border: 1px solid rgba(24, 34, 50, 0.12);
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: ${customTheme.color.primaryDark};
+  white-space: nowrap;
+  flex-shrink: 0;
+`;
+
+const OwnerRow = styled.div`
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.8rem 1rem;
+  border-radius: ${customTheme.radius.r10};
+  background-color: #f7f9fc;
+  border: 1px solid rgba(24, 34, 50, 0.06);
+`;
+
+const OwnerDot = styled.div`
+  width: 3.2rem;
+  height: 3.2rem;
+  border-radius: 50%;
+  background-color: ${({ $bg }) => $bg || customTheme.color.primary};
+  color: ${customTheme.color.white};
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.35rem;
+  font-weight: 700;
+  flex-shrink: 0;
+`;
+
+const OwnerInfo = styled.div`
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+
+  strong {
+    font-size: 1.3rem;
+    font-weight: 600;
+    color: ${customTheme.color.primaryDark};
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  span {
+    font-size: 1.15rem;
+    color: ${customTheme.color.grey};
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+`;
+
+const CarActions = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: auto;
+  padding-top: 0.6rem;
+  border-top: 1px solid rgba(24, 34, 50, 0.06);
+`;
+
+const PhotosGrid = styled.div`
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+  gap: 1rem;
+  margin-top: 0.8rem;
+`;
+
+const PhotoThumb = styled.div`
+  position: relative;
+  aspect-ratio: 4 / 3;
+  border-radius: ${customTheme.radius.r10};
+  overflow: hidden;
+  border: 1px solid rgba(24, 34, 50, 0.12);
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  button {
+    position: absolute;
+    top: 0.4rem;
+    right: 0.4rem;
+    width: 2.6rem;
+    height: 2.6rem;
+    border-radius: 50%;
+    background-color: rgba(24, 34, 50, 0.78);
+    color: #fff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.2rem;
+
+    &:hover {
+      background-color: ${customTheme.color.red};
+    }
+  }
+`;
+
+const OwnerPickList = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  max-height: 30rem;
+  overflow-y: auto;
+  margin-top: 1rem;
+`;
+
+const OwnerPickItem = styled.button`
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  width: 100%;
+  text-align: left;
+  padding: 0.9rem 1.2rem;
+  border-radius: ${customTheme.radius.r10};
+  border: 1.5px solid ${({ $selected }) => ($selected ? customTheme.color.primary : 'rgba(24, 34, 50, 0.1)')};
+  background-color: ${({ $selected }) => ($selected ? 'rgba(0, 76, 157, 0.06)' : customTheme.color.white)};
+  cursor: pointer;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+
+  &:hover {
+    border-color: ${customTheme.color.primary};
+  }
+`;
+
+const PaginationWrap = styled.div`
+  display: flex;
+  justify-content: center;
+  margin-top: 2.4rem;
+`;
+
+const buildCarUrl = (car) => {
+  const b = String(car?.brand || '').slice(0, 1);
+  const m = String(car?.model || '').slice(0, 1);
+  return `/cars/${b}${m}_${car?.id}`;
+};
+
+export default function AdminCars() {
+  const { user } = useUser();
+  const queryClient = useQueryClient();
+
+  const [searchInput, setSearchInput] = useState('');
+  const [search, setSearch] = useState('');
+  const [brandFilter, setBrandFilter] = useState('');
+  const [photoFilter, setPhotoFilter] = useState('');
+  const [page, setPage] = useState(1);
+
+  // Редактирование авто
+  const [editingCar, setEditingCar] = useState(null);
+  const [carForm, setCarForm] = useState({
+    brand: '',
+    model: '',
+    year: '',
+    number: '',
+    drive2: '',
+    note: '',
+  });
+  const [uploadingPhotos, setUploadingPhotos] = useState(false);
+
+  // Перепривязка владельца
+  const [ownerCar, setOwnerCar] = useState(null);
+  const [ownerSearchInput, setOwnerSearchInput] = useState('');
+  const [ownerSearch, setOwnerSearch] = useState('');
+  const [selectedNewChatId, setSelectedNewChatId] = useState('');
+
+  useEffect(() => {
+    const t = setTimeout(() => {
+      setSearch(searchInput.trim());
+      setPage(1);
+    }, 280);
+    return () => clearTimeout(t);
+  }, [searchInput]);
+
+  useEffect(() => {
+    const t = setTimeout(() => {
+      setOwnerSearch(ownerSearchInput.trim());
+    }, 250);
+    return () => clearTimeout(t);
+  }, [ownerSearchInput]);
+
+  const { data, isLoading } = useQuery({
+    queryKey: ['admin-cars', search, brandFilter, photoFilter, page],
+    queryFn: async () => {
+      const res = await AdminService.getCars({
+        search,
+        brand: brandFilter,
+        hasPhotos: photoFilter,
+        page,
+        limit: 24,
+      });
+      return res.data;
+    },
+    enabled: isFullAdmin(user),
+  });
+
+  const { data: usersData, isLoading: usersLoading } = useQuery({
+    queryKey: ['admin-users-picker', ownerSearch],
+    queryFn: async () => {
+      const res = await AdminService.getUsers(ownerSearch);
+      return res.data?.users || [];
+    },
+    enabled: Boolean(ownerCar),
+  });
+
+  const cars = data?.cars || [];
+  const total = data?.total || 0;
+  const brands = data?.brands || [];
+
+  const invalidateAll = () => {
+    queryClient.invalidateQueries({ queryKey: ['admin-cars'] });
+    queryClient.invalidateQueries({ queryKey: ['admin-users'] });
+    queryClient.invalidateQueries({ queryKey: ['admin-stats'] });
+    queryClient.invalidateQueries({ queryKey: ['admin-events'] });
+  };
+
+  const updateCarMutation = useMutation({
+    mutationFn: ({ chatId, carId, payload }) => AdminService.updateUserCar(chatId, carId, payload),
+    onSuccess: () => {
+      toast.success('Автомобиль обновлён');
+      setEditingCar(null);
+      invalidateAll();
+    },
+    onError: (err) => {
+      toast.error(err?.response?.data?.error || 'Не удалось обновить автомобиль');
+    },
+  });
+
+  const deleteCarMutation = useMutation({
+    mutationFn: ({ chatId, carId }) => AdminService.deleteUserCar(chatId, carId),
+    onSuccess: () => {
+      toast.success('Автомобиль удалён');
+      invalidateAll();
+    },
+    onError: (err) => {
+      toast.error(err?.response?.data?.error || 'Не удалось удалить автомобиль');
+    },
+  });
+
+  const deleteImageMutation = useMutation({
+    mutationFn: ({ chatId, carId, imageId }) => AdminService.deleteUserCarImage(chatId, carId, imageId),
+    onSuccess: (_, vars) => {
+      toast.success('Фото удалено');
+      setEditingCar((prev) =>
+        prev ? { ...prev, carsImages: (prev.carsImages || []).filter((i) => i.id !== vars.imageId) } : null
+      );
+      invalidateAll();
+    },
+    onError: (err) => {
+      toast.error(err?.response?.data?.error || 'Не удалось удалить фото');
+    },
+  });
+
+  const changeOwnerMutation = useMutation({
+    mutationFn: ({ carId, newChatId }) => AdminService.changeCarOwner(carId, newChatId),
+    onSuccess: (res) => {
+      if (res?.data?.changed === false) {
+        toast('Этот пользователь уже является владельцем');
+      } else {
+        toast.success('Владелец автомобиля изменён');
+      }
+      setOwnerCar(null);
+      setSelectedNewChatId('');
+      setOwnerSearchInput('');
+      invalidateAll();
+    },
+    onError: (err) => {
+      toast.error(err?.response?.data?.error || 'Не удалось перепривязать автомобиль');
+    },
+  });
+
+  const openEditModal = (car) => {
+    setEditingCar(car);
+    setCarForm({
+      brand: car.brand || '',
+      model: car.model || '',
+      year: car.year ?? '',
+      number: car.number || '',
+      drive2: car.drive2 || '',
+      note: car.note || '',
+    });
+  };
+
+  const handleUploadPhotos = async (e) => {
+    const files = Array.from(e.target.files || []);
+    e.target.value = '';
+    if (!files.length || !editingCar) return;
+    setUploadingPhotos(true);
+    try {
+      const res = await AdminService.uploadUserCarImages(editingCar.chatId, editingCar.id, files);
+      const created = res?.data?.images || [];
+      setEditingCar((prev) =>
+        prev ? { ...prev, carsImages: [...(prev.carsImages || []), ...created] } : null
+      );
+      toast.success(`Загружено фото: ${created.length}`);
+      invalidateAll();
+    } catch (err) {
+      toast.error(err?.response?.data?.error || 'Ошибка загрузки фото');
+    } finally {
+      setUploadingPhotos(false);
+    }
+  };
+
+  const openOwnerModal = (car) => {
+    setOwnerCar(car);
+    setSelectedNewChatId(String(car.chatId || ''));
+    setOwnerSearchInput('');
+    setOwnerSearch('');
+  };
+
+  if (!isFullAdmin(user)) {
+    return (
+      <AdminCard>
+        <EmptyState>Раздел «Автомобили» доступен только администраторам.</EmptyState>
+      </AdminCard>
+    );
+  }
+
+  return (
+    <>
+      <PageHeader>
+        <PageTitleGroup>
+          <PageTitle>Автомобили</PageTitle>
+          <PageSubtitle>
+            Всего найдено: {total}. Редактирование, фото, удаление и перепривязка владельца.
+          </PageSubtitle>
+        </PageTitleGroup>
+      </PageHeader>
+
+      <AdminCard>
+        <Toolbar>
+          <SearchWrap>
+            <SearchOutlined className="search-icon" />
+            <SearchInput
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              placeholder="Поиск по марке, модели, госномеру, владельцу..."
+            />
+          </SearchWrap>
+
+          <FilterRow>
+            <FilterPill
+              type="button"
+              $active={photoFilter === ''}
+              onClick={() => {
+                setPhotoFilter('');
+                setPage(1);
+              }}
+            >
+              Все
+            </FilterPill>
+            <FilterPill
+              type="button"
+              $active={photoFilter === 'yes'}
+              onClick={() => {
+                setPhotoFilter('yes');
+                setPage(1);
+              }}
+            >
+              С фото
+            </FilterPill>
+            <FilterPill
+              type="button"
+              $active={photoFilter === 'no'}
+              onClick={() => {
+                setPhotoFilter('no');
+                setPage(1);
+              }}
+            >
+              Без фото
+            </FilterPill>
+          </FilterRow>
+        </Toolbar>
+
+        {brands.length > 0 && (
+          <FilterRow style={{ marginBottom: '2rem' }}>
+            <FilterPill
+              type="button"
+              $active={brandFilter === ''}
+              onClick={() => {
+                setBrandFilter('');
+                setPage(1);
+              }}
+            >
+              Все марки
+            </FilterPill>
+            {brands.map((b) => (
+              <FilterPill
+                key={b}
+                type="button"
+                $active={brandFilter === b}
+                onClick={() => {
+                  setBrandFilter(b);
+                  setPage(1);
+                }}
+              >
+                {b}
+              </FilterPill>
+            ))}
+          </FilterRow>
+        )}
+
+        {isLoading ? (
+          <EmptyState>Загрузка автомобилей...</EmptyState>
+        ) : cars.length === 0 ? (
+          <EmptyState>Автомобили не найдены</EmptyState>
+        ) : (
+          <>
+            <CarsGrid>
+              {cars.map((car) => {
+                const cover = car.carsImages?.[0];
+                const ownerName = car.user?.name || `Пользователь #${car.chatId}`;
+                const ownerInitial = ownerName.trim().charAt(0).toUpperCase() || 'U';
+                return (
+                  <CarItemCard key={car.id}>
+                    <CarMedia>
+                      {cover?.source ? (
+                        <img
+                          src={`${PUBLIC_API_URL}/image/${cover.source}`}
+                          alt={`${car.brand} ${car.model}`}
+                          loading="lazy"
+                          style={{ objectPosition: getImageObjectPosition(cover) }}
+                        />
+                      ) : (
+                        <NoPhotoBox>
+                          <CarOutlined />
+                          <span>Нет фото</span>
+                        </NoPhotoBox>
+                      )}
+                      <PhotoCountBadge>
+                        <PictureOutlined /> {car.carsImages?.length || 0}
+                      </PhotoCountBadge>
+                    </CarMedia>
+
+                    <CarContent>
+                      <CarTitleRow>
+                        <CarName>
+                          {car.brand} {car.model} {car.year ? `(${car.year})` : ''}
+                        </CarName>
+                        {car.number && <PlateBadge>{car.number}</PlateBadge>}
+                      </CarTitleRow>
+
+                      <OwnerRow>
+                        <OwnerDot $bg={car.user?.color}>{ownerInitial}</OwnerDot>
+                        <OwnerInfo>
+                          <strong>{ownerName}</strong>
+                          <span>
+                            {car.user?.telegramUsername
+                              ? `@${car.user.telegramUsername}`
+                              : car.user?.email || `ID: ${car.chatId}`}
+                          </span>
+                        </OwnerInfo>
+                        {car.user?.banned && <StatusBadge $tone="danger">Бан</StatusBadge>}
+                      </OwnerRow>
+
+                      <CarActions>
+                        <ActionButton type="button" onClick={() => openEditModal(car)}>
+                          <EditOutlined /> Редактировать
+                        </ActionButton>
+                        <ActionButton type="button" onClick={() => openOwnerModal(car)}>
+                          <SwapOutlined /> Владелец
+                        </ActionButton>
+                        <Link
+                          href={buildCarUrl(car)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          style={{ display: 'inline-flex' }}
+                        >
+                          <ActionButton as="span">
+                            <ExportOutlined />
+                          </ActionButton>
+                        </Link>
+                        <Popconfirm
+                          title="Удалить автомобиль?"
+                          description="Автомобиль и все его фотографии будут удалены безвозвратно."
+                          okText="Удалить"
+                          cancelText="Отмена"
+                          okButtonProps={{ danger: true }}
+                          onConfirm={() => deleteCarMutation.mutate({ chatId: car.chatId, carId: car.id })}
+                        >
+                          <ActionButton type="button" $variant="danger">
+                            <DeleteOutlined />
+                          </ActionButton>
+                        </Popconfirm>
+                      </CarActions>
+                    </CarContent>
+                  </CarItemCard>
+                );
+              })}
+            </CarsGrid>
+
+            {total > 24 && (
+              <PaginationWrap>
+                <Pagination
+                  current={page}
+                  pageSize={24}
+                  total={total}
+                  showSizeChanger={false}
+                  onChange={(nextPage) => setPage(nextPage)}
+                />
+              </PaginationWrap>
+            )}
+          </>
+        )}
+      </AdminCard>
+
+      {/* Модалка редактирования авто и фото */}
+      <Modal
+        open={Boolean(editingCar)}
+        onCancel={() => setEditingCar(null)}
+        title={editingCar ? `Редактирование: ${editingCar.brand} ${editingCar.model}` : 'Автомобиль'}
+        okText="Сохранить"
+        cancelText="Отмена"
+        confirmLoading={updateCarMutation.isPending}
+        onOk={() => {
+          if (!editingCar) return;
+          updateCarMutation.mutate({
+            chatId: editingCar.chatId,
+            carId: editingCar.id,
+            payload: {
+              brand: carForm.brand.trim(),
+              model: carForm.model.trim(),
+              year: Number(carForm.year) || editingCar.year,
+              number: carForm.number.trim(),
+              drive2: carForm.drive2.trim(),
+              note: carForm.note.trim(),
+            },
+          });
+        }}
+        width={640}
+      >
+        {editingCar && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '1.4rem', marginTop: '1.2rem' }}>
+            <FormGrid>
+              <FormField>
+                <FieldLabel>Марка</FieldLabel>
+                <TextInput
+                  value={carForm.brand}
+                  onChange={(e) => setCarForm((f) => ({ ...f, brand: e.target.value }))}
+                />
+              </FormField>
+              <FormField>
+                <FieldLabel>Модель</FieldLabel>
+                <TextInput
+                  value={carForm.model}
+                  onChange={(e) => setCarForm((f) => ({ ...f, model: e.target.value }))}
+                />
+              </FormField>
+              <FormField>
+                <FieldLabel>Год выпуска</FieldLabel>
+                <TextInput
+                  type="number"
+                  value={carForm.year}
+                  onChange={(e) => setCarForm((f) => ({ ...f, year: e.target.value }))}
+                />
+              </FormField>
+              <FormField>
+                <FieldLabel>Госномер</FieldLabel>
+                <TextInput
+                  value={carForm.number}
+                  onChange={(e) => setCarForm((f) => ({ ...f, number: e.target.value }))}
+                />
+              </FormField>
+            </FormGrid>
+
+            <FormField>
+              <FieldLabel>Drive2 (ссылка)</FieldLabel>
+              <TextInput
+                value={carForm.drive2}
+                onChange={(e) => setCarForm((f) => ({ ...f, drive2: e.target.value }))}
+                placeholder="https://www.drive2.ru/..."
+              />
+            </FormField>
+
+            <FormField>
+              <FieldLabel>Описание / заметка</FieldLabel>
+              <TextArea
+                rows={3}
+                value={carForm.note}
+                onChange={(e) => setCarForm((f) => ({ ...f, note: e.target.value }))}
+              />
+            </FormField>
+
+            <FormField>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem' }}>
+                <FieldLabel style={{ margin: 0 }}>Фотографии ({editingCar.carsImages?.length || 0})</FieldLabel>
+                <label style={{ display: 'inline-flex', cursor: 'pointer' }}>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    style={{ display: 'none' }}
+                    onChange={handleUploadPhotos}
+                    disabled={uploadingPhotos}
+                  />
+                  <ActionButton as="span" $variant="primary">
+                    <UploadOutlined /> {uploadingPhotos ? 'Загрузка...' : 'Добавить фото'}
+                  </ActionButton>
+                </label>
+              </div>
+
+              {editingCar.carsImages?.length > 0 ? (
+                <PhotosGrid>
+                  {editingCar.carsImages.map((img) => (
+                    <PhotoThumb key={img.id}>
+                      <img src={`${PUBLIC_API_URL}/image/${img.source}`} alt="" />
+                      <Popconfirm
+                        title="Удалить фото?"
+                        okText="Да"
+                        cancelText="Нет"
+                        onConfirm={() =>
+                          deleteImageMutation.mutate({
+                            chatId: editingCar.chatId,
+                            carId: editingCar.id,
+                            imageId: img.id,
+                          })
+                        }
+                      >
+                        <button type="button" aria-label="Удалить фото">
+                          <DeleteOutlined />
+                        </button>
+                      </Popconfirm>
+                    </PhotoThumb>
+                  ))}
+                </PhotosGrid>
+              ) : (
+                <span style={{ fontSize: '1.25rem', color: customTheme.color.grey }}>Фотографии не загружены</span>
+              )}
+            </FormField>
+          </div>
+        )}
+      </Modal>
+
+      {/* Модалка перепривязки владельца */}
+      <Modal
+        open={Boolean(ownerCar)}
+        onCancel={() => setOwnerCar(null)}
+        title={
+          ownerCar
+            ? `Перепривязать владельца: ${ownerCar.brand} ${ownerCar.model} (${ownerCar.number || `#${ownerCar.id}`})`
+            : 'Смена владельца'
+        }
+        okText="Перепривязать"
+        cancelText="Отмена"
+        confirmLoading={changeOwnerMutation.isPending}
+        okButtonProps={{
+          disabled: !selectedNewChatId || String(selectedNewChatId) === String(ownerCar?.chatId),
+        }}
+        onOk={() => {
+          if (!ownerCar || !selectedNewChatId) return;
+          changeOwnerMutation.mutate({
+            carId: ownerCar.id,
+            newChatId: selectedNewChatId,
+          });
+        }}
+        width={560}
+      >
+        {ownerCar && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', marginTop: '1rem' }}>
+            <div style={{ fontSize: '1.3rem', color: customTheme.color.grey }}>
+              Текущий владелец:{' '}
+              <strong style={{ color: customTheme.color.primaryDark }}>
+                {ownerCar.user?.name || `ID ${ownerCar.chatId}`}
+              </strong>{' '}
+              ({ownerCar.user?.telegramUsername ? `@${ownerCar.user.telegramUsername}` : ownerCar.chatId})
+            </div>
+
+            <SearchWrap style={{ maxWidth: '100%' }}>
+              <SearchOutlined className="search-icon" />
+              <SearchInput
+                value={ownerSearchInput}
+                onChange={(e) => setOwnerSearchInput(e.target.value)}
+                placeholder="Найти нового владельца (имя, @username, email, chatId)..."
+              />
+            </SearchWrap>
+
+            <OwnerPickList data-lenis-prevent>
+              {usersLoading ? (
+                <EmptyState>Поиск пользователей...</EmptyState>
+              ) : (usersData || []).length === 0 ? (
+                <EmptyState>Пользователи не найдены</EmptyState>
+              ) : (
+                (usersData || []).slice(0, 40).map((u) => {
+                  const uid = String(u.chatId);
+                  const isCurrent = uid === String(ownerCar.chatId);
+                  const isSelected = uid === String(selectedNewChatId);
+                  return (
+                    <OwnerPickItem
+                      key={uid}
+                      type="button"
+                      $selected={isSelected}
+                      onClick={() => setSelectedNewChatId(uid)}
+                    >
+                      <OwnerDot $bg={u.color}>
+                        {(u.name || 'U').trim().charAt(0).toUpperCase()}
+                      </OwnerDot>
+                      <OwnerInfo>
+                        <strong>{u.name || `ID ${uid}`}</strong>
+                        <span>
+                          {u.telegramUsername ? `@${u.telegramUsername}` : u.email || `chatId: ${uid}`}
+                          {' · '}авто: {u.cars?.length || 0}
+                        </span>
+                      </OwnerInfo>
+                      {isCurrent && <StatusBadge $tone="neutral">Текущий</StatusBadge>}
+                      {!isCurrent && isSelected && (
+                        <StatusBadge $tone="success">
+                          <UserOutlined /> Выбран
+                        </StatusBadge>
+                      )}
+                    </OwnerPickItem>
+                  );
+                })
+              )}
+            </OwnerPickList>
+          </div>
+        )}
+      </Modal>
+    </>
+  );
+}

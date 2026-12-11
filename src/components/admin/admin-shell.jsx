@@ -10,6 +10,7 @@ import AdminService from '@/services/admin.service';
 import {
   AppstoreOutlined,
   CalendarOutlined,
+  CarOutlined,
   DashboardOutlined,
   FileTextOutlined,
   MenuOutlined,
@@ -57,6 +58,7 @@ export const ADMIN_SECTIONS = [
     group: 'Пользователи и доступ',
     items: [
       { title: 'Пользователи и роли', href: '/admin/users', icon: TeamOutlined, adminOnly: true },
+      { title: 'Автомобили', href: '/admin/cars', icon: CarOutlined, adminOnly: true },
     ],
   },
 ];
