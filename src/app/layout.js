@@ -36,7 +36,7 @@ export const metadata = {
     description: PUBLIC_PAGES.HOME.SEO_DESCRIPTION,
     images: [
       {
-        url: '/images/og-main.jpg',
+        url: '/images/og-main.jpg?v=2',
         width: 1200,
         height: 630,
         alt: 'Автоклуб VAGClub21 Чебоксары',
@@ -48,7 +48,7 @@ export const metadata = {
     card: 'summary_large_image',
     title: PUBLIC_PAGES.HOME.SEO_TITLE,
     description: PUBLIC_PAGES.HOME.SEO_DESCRIPTION,
-    images: ['/images/og-main.jpg']
+    images: ['/images/og-main.jpg?v=2']
   },
   verification: {
     yandex: 'e1783a4d4e4edd5b'
