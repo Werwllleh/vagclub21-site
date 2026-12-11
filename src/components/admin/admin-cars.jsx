@@ -26,6 +26,7 @@ import { customTheme } from '@/styles/theme';
 import {
   ActionButton,
   AdminCard,
+  DrawerFooterBar,
   EmptyState,
   FieldLabel,
   FilterPill,
@@ -228,11 +229,32 @@ const OwnerInfo = styled.div`
 
 const CarActions = styled.div`
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.6rem;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.55rem;
   margin-top: auto;
-  padding-top: 0.6rem;
+  padding-top: 0.8rem;
   border-top: 1px solid rgba(24, 34, 50, 0.06);
+
+  & > button,
+  & > a {
+    flex-shrink: 0;
+  }
+`;
+
+const CompactActionButton = styled(ActionButton)`
+  padding: 0.55rem 0.95rem;
+  min-height: 3.4rem;
+  font-size: 1.25rem;
+  white-space: nowrap;
+`;
+
+const IconActionButton = styled(ActionButton)`
+  padding: 0;
+  width: 3.4rem;
+  min-width: 3.4rem;
+  min-height: 3.4rem;
+  justify-content: center;
 `;
 
 const PhotosGrid = styled.div`
@@ -633,21 +655,22 @@ export default function AdminCars() {
                       </OwnerRow>
 
                       <CarActions>
-                        <ActionButton type="button" onClick={() => openEditModal(car)}>
-                          <EditOutlined /> Редактировать
-                        </ActionButton>
-                        <ActionButton type="button" onClick={() => openOwnerModal(car)}>
+                        <CompactActionButton type="button" $size="sm" onClick={() => openEditModal(car)}>
+                          <EditOutlined /> Править
+                        </CompactActionButton>
+                        <CompactActionButton type="button" $size="sm" onClick={() => openOwnerModal(car)}>
                           <SwapOutlined /> Владелец
-                        </ActionButton>
+                        </CompactActionButton>
                         <Link
                           href={buildCarUrl(car)}
                           target="_blank"
                           rel="noopener noreferrer"
-                          style={{ display: 'inline-flex' }}
+                          title="Открыть на сайте"
+                          style={{ display: 'inline-flex', marginLeft: 'auto' }}
                         >
-                          <ActionButton as="span">
+                          <IconActionButton as="span" $size="sm">
                             <ExportOutlined />
-                          </ActionButton>
+                          </IconActionButton>
                         </Link>
                         <Popconfirm
                           title="Удалить автомобиль?"
@@ -657,9 +680,9 @@ export default function AdminCars() {
                           okButtonProps={{ danger: true }}
                           onConfirm={() => deleteCarMutation.mutate({ chatId: car.chatId, carId: car.id })}
                         >
-                          <ActionButton type="button" $variant="danger">
+                          <IconActionButton type="button" $size="sm" $variant="danger" title="Удалить автомобиль">
                             <DeleteOutlined />
-                          </ActionButton>
+                          </IconActionButton>
                         </Popconfirm>
                       </CarActions>
                     </CarContent>
@@ -688,25 +711,37 @@ export default function AdminCars() {
         open={Boolean(editingCar)}
         onCancel={() => setEditingCar(null)}
         title={editingCar ? `Редактирование: ${editingCar.brand} ${editingCar.model}` : 'Автомобиль'}
-        okText="Сохранить"
-        cancelText="Отмена"
-        confirmLoading={updateCarMutation.isPending}
-        onOk={() => {
-          if (!editingCar) return;
-          updateCarMutation.mutate({
-            chatId: editingCar.chatId,
-            carId: editingCar.id,
-            payload: {
-              brand: carForm.brand.trim(),
-              model: carForm.model.trim(),
-              year: Number(carForm.year) || editingCar.year,
-              number: carForm.number.trim(),
-              drive2: carForm.drive2.trim(),
-              note: carForm.note.trim(),
-            },
-          });
-        }}
         width={640}
+        footer={
+          <DrawerFooterBar>
+            <ActionButton type="button" $size="sm" onClick={() => setEditingCar(null)}>
+              Отмена
+            </ActionButton>
+            <ActionButton
+              type="button"
+              $variant="primary"
+              $size="sm"
+              disabled={updateCarMutation.isPending}
+              onClick={() => {
+                if (!editingCar) return;
+                updateCarMutation.mutate({
+                  chatId: editingCar.chatId,
+                  carId: editingCar.id,
+                  payload: {
+                    brand: carForm.brand.trim(),
+                    model: carForm.model.trim(),
+                    year: Number(carForm.year) || editingCar.year,
+                    number: carForm.number.trim(),
+                    drive2: carForm.drive2.trim(),
+                    note: carForm.note.trim(),
+                  },
+                });
+              }}
+            >
+              {updateCarMutation.isPending ? 'Сохранение...' : 'Сохранить'}
+            </ActionButton>
+          </DrawerFooterBar>
+        }
       >
         {editingCar && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1.4rem', marginTop: '1.2rem' }}>
@@ -819,20 +854,33 @@ export default function AdminCars() {
             ? `Перепривязать владельца: ${ownerCar.brand} ${ownerCar.model} (${ownerCar.number || `#${ownerCar.id}`})`
             : 'Смена владельца'
         }
-        okText="Перепривязать"
-        cancelText="Отмена"
-        confirmLoading={changeOwnerMutation.isPending}
-        okButtonProps={{
-          disabled: !selectedNewChatId || String(selectedNewChatId) === String(ownerCar?.chatId),
-        }}
-        onOk={() => {
-          if (!ownerCar || !selectedNewChatId) return;
-          changeOwnerMutation.mutate({
-            carId: ownerCar.id,
-            newChatId: selectedNewChatId,
-          });
-        }}
         width={560}
+        footer={
+          <DrawerFooterBar>
+            <ActionButton type="button" $size="sm" onClick={() => setOwnerCar(null)}>
+              Отмена
+            </ActionButton>
+            <ActionButton
+              type="button"
+              $variant="primary"
+              $size="sm"
+              disabled={
+                changeOwnerMutation.isPending ||
+                !selectedNewChatId ||
+                String(selectedNewChatId) === String(ownerCar?.chatId)
+              }
+              onClick={() => {
+                if (!ownerCar || !selectedNewChatId) return;
+                changeOwnerMutation.mutate({
+                  carId: ownerCar.id,
+                  newChatId: selectedNewChatId,
+                });
+              }}
+            >
+              {changeOwnerMutation.isPending ? 'Сохранение...' : 'Перепривязать'}
+            </ActionButton>
+          </DrawerFooterBar>
+        }
       >
         {ownerCar && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', marginTop: '1rem' }}>
