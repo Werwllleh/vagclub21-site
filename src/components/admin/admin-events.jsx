@@ -369,7 +369,7 @@ const formatCarName = (p, carRef) => {
 
 const FILTER_TABS = [
   { key: 'all', label: 'Все', types: null },
-  { key: 'users', label: 'Пользователи', types: 'user_registered,user_updated' },
+  { key: 'users', label: 'Пользователи', types: 'user_registered,user_login,user_updated' },
   { key: 'cars', label: 'Авто', types: 'car_added,car_updated,car_deleted' },
   { key: 'partners', label: 'Партнёры', types: 'partner_created,company_updated' },
   {
@@ -386,6 +386,15 @@ const EVENT_META = {
     badge: 'Регистрация',
     text: (p, ev) => `Регистрация: ${p?.name || ev?.actor?.name || '—'}`,
   },
+  user_login: {
+    color: '#16a34a',
+    badge: 'Вход',
+    text: (p, ev) => {
+      const who = p?.name || ev?.actor?.name || (p?.username ? `@${p.username}` : '—');
+      const via = p?.method === 'telegram' ? 'Telegram' : p?.method === 'email' ? 'Email' : null;
+      return via ? `Вход (${via}): ${who}` : `Вход: ${who}`;
+    },
+  },
   user_updated: {
     color: '#eab000',
     badge: 'Профиль',
@@ -396,6 +405,12 @@ const EVENT_META = {
       }
       if (p?.action === 'password_reset_completed') {
         return `Пароль обновлён: ${who}`;
+      }
+      if (p?.action === 'avatar_updated') {
+        return `Обновлён аватар: ${who}`;
+      }
+      if (p?.action === 'avatar_deleted') {
+        return `Удалён аватар: ${who}`;
       }
       return `Обновление профиля: ${who}`;
     },
@@ -408,7 +423,16 @@ const EVENT_META = {
   car_updated: {
     color: '#0891b2',
     badge: 'Обновление авто',
-    text: (p, ev) => `Обновлено авто: ${formatCarName(p, ev?.carRef)}`,
+    text: (p, ev) => {
+      const carLabel = formatCarName(p, ev?.carRef);
+      if (p?.action === 'images_added') {
+        return `Добавлены фото (${p?.addedCount || 1} шт.) к авто: ${carLabel}`;
+      }
+      if (p?.action === 'image_deleted') {
+        return `Удалено фото авто: ${carLabel}`;
+      }
+      return `Обновлено авто: ${carLabel}`;
+    },
   },
   car_deleted: {
     color: '#dc2626',
