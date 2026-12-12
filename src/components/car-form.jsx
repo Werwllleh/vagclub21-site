@@ -254,6 +254,9 @@ const CarForm = ({carIndex, initialValues, type, step = 1, images = [], onClose}
         return;
       }
 
+      let firstErrorMsg = '';
+      let isPayloadTooLarge = false;
+
       for (let i = 0; i < uploadQueue.length; i += 1) {
         const { rawFile: originalFile, focalX, focalY } = uploadQueue[i];
         setUploadProgressText(`Загрузка ${i + 1} из ${uploadQueue.length}...`);
@@ -270,9 +273,13 @@ const CarForm = ({carIndex, initialValues, type, step = 1, images = [], onClose}
         } catch (err) {
           console.error('Ошибка загрузки фото:', err);
           failedNames.push(originalFile.name || `Фото #${i + 1}`);
-          const msg = err?.response?.data?.message || err?.message;
-          if (msg && uploadQueue.length === 1) {
-            toast.error(msg);
+          const status = err?.response?.status;
+          if (status === 413) {
+            isPayloadTooLarge = true;
+          }
+          const msg = err?.response?.data?.message || err?.response?.data?.error || err?.message;
+          if (msg && !firstErrorMsg) {
+            firstErrorMsg = msg;
           }
         }
       }
@@ -286,10 +293,16 @@ const CarForm = ({carIndex, initialValues, type, step = 1, images = [], onClose}
         toast.success(uploadedCount === 1 ? "Фото успешно загружено!" : `Загружено фото: ${uploadedCount}`);
         closeFormModal();
       } else if (uploadedCount > 0) {
-        toast.error(`Загружено ${uploadedCount}, не удалось: ${failedNames.join(', ')}`);
+        toast.error(
+          firstErrorMsg
+            ? `Загружено ${uploadedCount}, ошибка для остальных: ${firstErrorMsg}`
+            : `Загружено ${uploadedCount}, не удалось: ${failedNames.join(', ')}`
+        );
         setFileList([]);
-      } else if (uploadQueue.length > 1) {
-        toast.error('Не удалось загрузить фотографии. Попробуйте фото меньшего размера');
+      } else if (isPayloadTooLarge) {
+        toast.error('Файл слишком большой. Попробуйте фото меньшего размера');
+      } else {
+        toast.error(firstErrorMsg || 'Не удалось загрузить фотографии. Попробуйте позже');
       }
     } finally {
       setUploadingImages(false);
@@ -351,11 +364,12 @@ const CarForm = ({carIndex, initialValues, type, step = 1, images = [], onClose}
         } catch (error) {
           const status = error?.response?.status || error?.status;
           const serverCarId = error?.response?.data?.carId;
+          const isOwner = error?.response?.data?.isOwner;
           const serverMsg = error?.response?.data?.message;
 
-          if (status === 409 && serverCarId) {
+          if (status === 409 && serverCarId && isOwner === true) {
             setCarId(serverCarId);
-            toast.error(serverMsg || 'Этот номер уже зарегистрирован');
+            toast.error(serverMsg || 'Этот автомобиль уже в вашем гараже — можно добавить фото');
             setCarRegisterStep(2);
             return;
           }
