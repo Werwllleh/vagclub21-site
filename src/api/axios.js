@@ -44,46 +44,51 @@ const processQueue = (error, token = null) => {
   failedQueue = [];
 };
 
-instance.interceptors.response.use(
-  (config) => config,
-  async (error) => {
-    const originalRequest = error.config;
-    if (!originalRequest) throw error;
+const attachRefreshInterceptor = (client) => {
+  client.interceptors.response.use(
+    (config) => config,
+    async (error) => {
+      const originalRequest = error.config;
+      if (!originalRequest) throw error;
 
-    const statusCode = error?.response?.status || error?.status;
-    const errorMessage = errorCatch(error);
+      const statusCode = error?.response?.status || error?.status;
+      const errorMessage = errorCatch(error);
 
-    if (
-      (statusCode === 401 ||
-        errorMessage === 'jwt expired' ||
-        errorMessage === 'missing token' ||
-        errorMessage === 'jwt must be provided') &&
-      !originalRequest._isRetry
-    ) {
-      if (isRefreshing) {
-        return new Promise((resolve, reject) => {
-          failedQueue.push({ resolve, reject });
-        })
-          .then(() => instance.request(originalRequest))
-          .catch((err) => Promise.reject(err));
+      if (
+        (statusCode === 401 ||
+          errorMessage === 'jwt expired' ||
+          errorMessage === 'missing token' ||
+          errorMessage === 'jwt must be provided') &&
+        !originalRequest._isRetry
+      ) {
+        if (isRefreshing) {
+          return new Promise((resolve, reject) => {
+            failedQueue.push({ resolve, reject });
+          })
+            .then(() => client.request(originalRequest))
+            .catch((err) => Promise.reject(err));
+        }
+
+        originalRequest._isRetry = true;
+        isRefreshing = true;
+
+        try {
+          await authService.getNewTokens();
+          processQueue(null);
+          return client.request(originalRequest);
+        } catch (refreshError) {
+          processQueue(refreshError, null);
+          authTokenService.clearSession();
+          throw refreshError;
+        } finally {
+          isRefreshing = false;
+        }
       }
 
-      originalRequest._isRetry = true;
-      isRefreshing = true;
-
-      try {
-        await authService.getNewTokens();
-        processQueue(null);
-        return instance.request(originalRequest);
-      } catch (refreshError) {
-        processQueue(refreshError, null);
-        authTokenService.clearSession();
-        throw refreshError;
-      } finally {
-        isRefreshing = false;
-      }
+      throw error;
     }
+  );
+};
 
-    throw error;
-  }
-);
+attachRefreshInterceptor(instance);
+attachRefreshInterceptor(instanceCms);

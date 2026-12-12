@@ -184,6 +184,84 @@ const DISCOUNT_OPTIONS = Array.from(
   },
 );
 
+const formatPhoneForMask = (raw) => {
+  if (!raw) return '';
+  const digits = String(raw).replace(/\D/g, '');
+  if (digits.length === 11 && /^[78]/.test(digits)) {
+    return `+7 (${digits.slice(1, 4)})-${digits.slice(4, 7)}-${digits.slice(7, 9)}-${digits.slice(9, 11)}`;
+  }
+  if (digits.length === 10) {
+    return `+7 (${digits.slice(0, 3)})-${digits.slice(3, 6)}-${digits.slice(6, 8)}-${digits.slice(8, 10)}`;
+  }
+  return String(raw);
+};
+
+const mapCompanyToFormValues = (values) => ({
+  title: values?.title ?? '',
+  description: values?.description ?? '',
+
+  categories: Array.isArray(values?.categories)
+    ? values.categories
+      .map((category) => (
+        typeof category === 'object' && category !== null
+          ? category.id
+          : category
+      ))
+      .filter((id) => id !== null && id !== undefined)
+    : [],
+
+  address: values?.address ?? undefined,
+  discount: values?.discount != null && values?.discount !== '' ? String(values.discount) : undefined,
+
+  contacts: {
+    instagram:
+      values?.contacts?.instagram ?? undefined,
+
+    telegram:
+      values?.contacts?.telegram ?? undefined,
+
+    max:
+      values?.contacts?.max ?? undefined,
+
+    vk:
+      values?.contacts?.vk ?? undefined,
+
+    avito:
+      values?.contacts?.avito ?? undefined,
+
+    site:
+      values?.contacts?.site ?? undefined,
+
+    yandexMaps:
+      values?.contacts?.yandexMaps ?? undefined,
+
+    phones: Array.isArray(values?.contacts?.phones)
+      ? values.contacts.phones.map((item) => ({
+        ...(item?.id !== null &&
+        item?.id !== undefined
+          ? {id: item.id}
+          : {}),
+        phone: formatPhoneForMask(item?.phone ?? ''),
+      }))
+      : [],
+
+    emails: Array.isArray(values?.contacts?.emails)
+      ? values.contacts.emails.map((item) => ({
+        ...(item?.id !== null &&
+        item?.id !== undefined
+          ? {id: item.id}
+          : {}),
+        email: item?.email ?? '',
+      }))
+      : [],
+  },
+
+  coordinates: {
+    lat: values?.coordinates?.lat ?? undefined,
+    lng: values?.coordinates?.lng ?? undefined,
+  },
+});
+
 const PartnerForm = ({type, onSuccess, onClose, values}) => {
   const DEFAULT_FORM_VALUES = {
     contacts: {
@@ -197,137 +275,15 @@ const PartnerForm = ({type, onSuccess, onClose, values}) => {
 
   const isUpdate = type === TYPE.UPDATE;
 
-  useEffect(() => {
-    if (!isUpdate || !values) {
-      form.resetFields();
-
-      setLogo(null);
-      setGallery([]);
-
-      return;
-    }
-
-    form.resetFields();
-
-    form.setFieldsValue({
-      title:
-        values.title ?? '',
-
-      description:
-        values.description ?? '',
-
-      categories: Array.isArray(values.categories)
-        ? values.categories
-          .map((category) => {
-            if (
-              typeof category === 'object' &&
-              category !== null
-            ) {
-              return category.id;
-            }
-
-            return category;
-          })
-          .filter(
-            (categoryId) =>
-              categoryId !== null &&
-              categoryId !== undefined,
-          )
-        : [],
-
-      address:
-        values.address ?? undefined,
-
-      discount:
-        values.discount ?? undefined,
-
-      contacts: {
-        instagram:
-          values.contacts?.instagram ??
-          undefined,
-
-        telegram:
-          values.contacts?.telegram ??
-          undefined,
-
-        max:
-          values.contacts?.max ??
-          undefined,
-
-        vk:
-          values.contacts?.vk ??
-          undefined,
-
-        avito:
-          values.contacts?.avito ??
-          undefined,
-
-        site:
-          values.contacts?.site ??
-          undefined,
-
-        yandexMaps:
-          values.contacts?.yandexMaps ??
-          undefined,
-
-        phones: Array.isArray(
-          values.contacts?.phones,
-        )
-          ? values.contacts.phones.map(
-            (item) => ({
-              id: item.id,
-              phone: item.phone ?? '',
-            }),
-          )
-          : [],
-
-        emails: Array.isArray(
-          values.contacts?.emails,
-        )
-          ? values.contacts.emails.map(
-            (item) => ({
-              id: item.id,
-              email: item.email ?? '',
-            }),
-          )
-          : [],
-      },
-
-      coordinates: {
-        lat:
-          values.coordinates?.lat ??
-          undefined,
-
-        lng:
-          values.coordinates?.lng ??
-          undefined,
-      },
-    });
-
-    setLogo(values.logo ?? null);
-
-    setGallery(
-      Array.isArray(values.gallery)
-        ? values.gallery
-        : [],
-    );
-  }, [
-    form,
-    isUpdate,
-    values,
-  ]);
-
   const {partnerCategories = [], isLoading: categoriesLoading} = usePartnerCategories();
 
   const [submitting, setSubmitting] = useState(false);
 
   const [logo, setLogo] = useState(null);
   const [logoUploading, setLogoUploading] = useState(false);
-  const [logoDeleting, setLogoDeleting] = useState(false);
 
   const [gallery, setGallery] = useState([]);
   const [galleryUploading, setGalleryUploading] = useState(false);
-  const [deletingMediaIds, setDeletingMediaIds] = useState([]);
 
   const categoryOptions = useMemo(
     () => partnerCategories?.map((category) => ({
@@ -339,8 +295,6 @@ const PartnerForm = ({type, onSuccess, onClose, values}) => {
 
   useEffect(() => {
     form.resetFields();
-
-    setDeletingMediaIds([]);
 
     if (isUpdate && values) {
       form.setFieldsValue(
@@ -361,73 +315,6 @@ const PartnerForm = ({type, onSuccess, onClose, values}) => {
     setLogo(null);
     setGallery([]);
   }, [values, form, isUpdate]);
-
-
-  const mapCompanyToFormValues = (values) => ({
-    title: values?.title ?? '',
-    description: values?.description ?? '',
-
-    categories: Array.isArray(values?.categories)
-      ? values.categories
-        .map((category) => (
-          typeof category === 'object' && category !== null
-            ? category.id
-            : category
-        ))
-        .filter((id) => id !== null && id !== undefined)
-      : [],
-
-    address: values?.address ?? undefined,
-    discount: values?.discount ?? undefined,
-
-    contacts: {
-      instagram:
-        values?.contacts?.instagram ?? undefined,
-
-      telegram:
-        values?.contacts?.telegram ?? undefined,
-
-      max:
-        values?.contacts?.max ?? undefined,
-
-      vk:
-        values?.contacts?.vk ?? undefined,
-
-      avito:
-        values?.contacts?.avito ?? undefined,
-
-      site:
-        values?.contacts?.site ?? undefined,
-
-      yandexMaps:
-        values?.contacts?.yandexMaps ?? undefined,
-
-      phones: Array.isArray(values?.contacts?.phones)
-        ? values.contacts.phones.map((item) => ({
-          ...(item?.id !== null &&
-          item?.id !== undefined
-            ? {id: item.id}
-            : {}),
-          phone: item?.phone ?? '',
-        }))
-        : [],
-
-      emails: Array.isArray(values?.contacts?.emails)
-        ? values.contacts.emails.map((item) => ({
-          ...(item?.id !== null &&
-          item?.id !== undefined
-            ? {id: item.id}
-            : {}),
-          email: item?.email ?? '',
-        }))
-        : [],
-    },
-
-    coordinates: {
-      lat: values?.coordinates?.lat ?? undefined,
-      lng: values?.coordinates?.lng ?? undefined,
-    },
-  });
 
   const handleLogoUpload = async (uploadFile) => {
     setLogoUploading(true);
@@ -496,70 +383,18 @@ const PartnerForm = ({type, onSuccess, onClose, values}) => {
     return Upload.LIST_IGNORE;
   };
 
-  const handleRemoveLogo = async () => {
-    if (!logo?.id || logoDeleting) {
-      return;
-    }
-
-    setLogoDeleting(true);
-
-    try {
-      await CmsService.deletePartnerMedia(logo.id);
-
-      setLogo(null);
-
-      toast.success('Логотип удалён');
-    } catch (error) {
-      console.error(
-        'Ошибка удаления логотипа:',
-        error?.response?.data ?? error,
-      );
-
-      toast.error(
-        'Не удалось удалить логотип',
-      );
-    } finally {
-      setLogoDeleting(false);
-    }
+  // Отложенное удаление: убираем из состояния формы, а физически старые медиа
+  // удаляются на бэкенде только после сохранения компании (с проверкой владельца).
+  const handleRemoveLogo = () => {
+    if (!logo) return;
+    setLogo(null);
   };
 
-  const handleRemoveGalleryItem = async (mediaId) => {
-    if (
-      !mediaId ||
-      deletingMediaIds.includes(mediaId)
-    ) {
-      return;
-    }
-
-    setDeletingMediaIds((current) => [
-      ...current,
-      mediaId,
-    ]);
-
-    try {
-      await CmsService.deletePartnerMedia(mediaId);
-
-      setGallery((currentGallery) =>
-        currentGallery.filter(
-          (item) => item.id !== mediaId,
-        ),
-      );
-
-      toast.success('Фотография удалена');
-    } catch (error) {
-      console.error(
-        'Ошибка удаления фотографии:',
-        error?.response?.data ?? error,
-      );
-
-      toast.error(
-        'Не удалось удалить фотографию',
-      );
-    } finally {
-      setDeletingMediaIds((current) =>
-        current.filter((id) => id !== mediaId),
-      );
-    }
+  const handleRemoveGalleryItem = (mediaId) => {
+    if (!mediaId) return;
+    setGallery((currentGallery) =>
+      currentGallery.filter((item) => item.id !== mediaId),
+    );
   };
 
   const onSubmit = async (formValues) => {
@@ -774,7 +609,7 @@ const PartnerForm = ({type, onSuccess, onClose, values}) => {
       );
 
       if (typeof onSuccess === 'function') {
-        onSuccess(response.values);
+        onSuccess(response?.company ?? response);
       }
 
       if (!isUpdate) {
@@ -914,7 +749,6 @@ const PartnerForm = ({type, onSuccess, onClose, values}) => {
                   className="btn default remove"
                   aria-label="Удалить логотип"
                   onClick={handleRemoveLogo}
-                  disabled={logoDeleting}
                 >
                   <DeleteOutlined/>
                 </button>
@@ -964,7 +798,6 @@ const PartnerForm = ({type, onSuccess, onClose, values}) => {
                     onClick={() => {
                       handleRemoveGalleryItem(media.id);
                     }}
-                    disabled={deletingMediaIds.includes(media.id)}
                   >
                     <DeleteOutlined/>
                   </button>
@@ -1241,9 +1074,7 @@ const PartnerForm = ({type, onSuccess, onClose, values}) => {
             loading={submitting}
             disabled={
               logoUploading ||
-              galleryUploading ||
-              logoDeleting ||
-              deletingMediaIds.length > 0
+              galleryUploading
             }
           >
             {isUpdate
