@@ -210,8 +210,8 @@ const MainPage = ({
                       <div className="home-car__body">
                         <div className="home-car__name">{fullName}</div>
                         <div className="home-car__meta">
-                          {car.ownerName && <span className="home-car__owner">{car.ownerName}</span>}
                           {car.number && <span className="home-car__plate">{car.number}</span>}
+                          {car.ownerName && <span className="home-car__owner">{car.ownerName}</span>}
                         </div>
                       </div>
                     </Link>
