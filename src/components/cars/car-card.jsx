@@ -44,8 +44,8 @@ const CarCard = ({car, non_gallery = false, cardIndex}) => {
                         <Image
                           width={720}
                           height={540}
-                          quality={90}
-                          sizes="(max-width: 640px) 50vw, (max-width: 1024px) 50vw, 480px"
+                          quality={95}
+                          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
                           style={{
                             width: '100%',
                             height: '100%',
@@ -66,8 +66,8 @@ const CarCard = ({car, non_gallery = false, cardIndex}) => {
                 <Image
                   width={720}
                   height={540}
-                  quality={90}
-                  sizes="(max-width: 640px) 50vw, (max-width: 1024px) 50vw, 480px"
+                  quality={95}
+                  sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
                   style={{
                     width: '100%',
                     height: '100%',

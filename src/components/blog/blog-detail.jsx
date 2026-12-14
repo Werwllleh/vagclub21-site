@@ -23,6 +23,7 @@ import { customTheme } from '@/styles/theme';
 import { CMS_URL } from '@/constants';
 const PUBLIC_CMS_URL = process.env.NEXT_PUBLIC_URL_CMS || CMS_URL || '';
 import AdminCmsService from '@/services/admin-cms.service';
+import { blogRichTextConverters } from './blog-inline-media';
 
 dayjs.locale('ru');
 
@@ -284,7 +285,7 @@ export default function BlogDetail({ post, isPreview = false, breadcrumbs = [] }
 
           <ContentCard className="payload-richtext">
             {post.content?.root ? (
-              <RichText data={post.content} />
+              <RichText data={post.content} converters={blogRichTextConverters} />
             ) : (
               <p>Текст статьи пока пуст.</p>
             )}

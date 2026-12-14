@@ -446,6 +446,49 @@ function lexicalBlockToTiptap(node) {
     return { type: 'horizontalRule' };
   }
 
+  if (node.type === 'inlineImage' && node.fields?.src) {
+    return {
+      type: 'inlineImage',
+      attrs: {
+        mediaId: node.fields.mediaId ?? null,
+        src: String(node.fields.src),
+        alt: String(node.fields.alt || ''),
+        caption: String(node.fields.caption || ''),
+        layout: node.fields.layout === 'wide' ? 'wide' : 'normal',
+      },
+    };
+  }
+
+  if (node.type === 'upload' && node.value && typeof node.value === 'object' && node.value.url) {
+    return {
+      type: 'inlineImage',
+      attrs: {
+        mediaId: node.value.id ?? null,
+        src: String(node.value.url),
+        alt: String(node.value.alt || ''),
+        caption: String(node.fields?.caption || ''),
+        layout: node.fields?.layout === 'wide' ? 'wide' : 'normal',
+      },
+    };
+  }
+
+  if (node.type === 'imageCarousel' && Array.isArray(node.fields?.items) && node.fields.items.length) {
+    return {
+      type: 'imageCarousel',
+      attrs: {
+        caption: String(node.fields.caption || ''),
+        items: node.fields.items
+          .filter((item) => item?.src)
+          .map((item) => ({
+            mediaId: item.mediaId ?? null,
+            src: String(item.src),
+            alt: String(item.alt || ''),
+            caption: String(item.caption || ''),
+          })),
+      },
+    };
+  }
+
   // Fallback для неизвестных блочных узлов с детьми
   if (Array.isArray(node.children)) {
     const content = lexicalInlineToTiptap(node.children);
@@ -609,6 +652,38 @@ function tiptapBlockToLexical(node) {
     return {
       type: 'horizontalrule',
       version: 1,
+    };
+  }
+
+  if (node.type === 'inlineImage' && node.attrs?.src) {
+    return {
+      type: 'inlineImage',
+      version: 1,
+      fields: {
+        mediaId: node.attrs.mediaId ?? null,
+        src: String(node.attrs.src),
+        alt: String(node.attrs.alt || ''),
+        caption: String(node.attrs.caption || ''),
+        layout: node.attrs.layout === 'wide' ? 'wide' : 'normal',
+      },
+    };
+  }
+
+  if (node.type === 'imageCarousel' && Array.isArray(node.attrs?.items) && node.attrs.items.length) {
+    return {
+      type: 'imageCarousel',
+      version: 1,
+      fields: {
+        caption: String(node.attrs.caption || ''),
+        items: node.attrs.items
+          .filter((item) => item?.src)
+          .map((item) => ({
+            mediaId: item.mediaId ?? null,
+            src: String(item.src),
+            alt: String(item.alt || ''),
+            caption: String(item.caption || ''),
+          })),
+      },
     };
   }
 

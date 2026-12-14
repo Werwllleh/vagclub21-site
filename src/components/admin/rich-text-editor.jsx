@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import styled from 'styled-components';
+import { Modal } from 'antd';
 import { EditorContent, useEditor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import TextAlign from '@tiptap/extension-text-align';
@@ -10,6 +11,9 @@ import LinkExtension from '@tiptap/extension-link';
 import Placeholder from '@tiptap/extension-placeholder';
 import { customTheme } from '@/styles/theme';
 import { lexicalToTiptap, tiptapToLexical } from '@/lib/lexical-converter';
+import MediaPicker, { resolveMediaUrl } from './media-picker';
+import { ImageCarouselNode, InlineImageNode } from './tiptap-media-nodes';
+import { ActionButton, FieldLabel, FormField, TextInput } from './admin-ui';
 
 const EditorWrap = styled.div`
   border: 1px solid rgba(24, 34, 50, 0.16);
@@ -275,9 +279,18 @@ const AlignJustifyIcon = () => (
   </svg>
 );
 
-export default function RichTextEditor({ value = null, onChange, placeholder, minHeight }) {
+export default function RichTextEditor({ value = null, onChange, placeholder, minHeight, enableMedia = true }) {
   const [linkBarOpen, setLinkBarOpen] = useState(false);
   const [linkUrl, setLinkUrl] = useState('');
+  const [imageModalOpen, setImageModalOpen] = useState(false);
+  const [pickedImage, setPickedImage] = useState(null);
+  const [imageCaption, setImageCaption] = useState('');
+  const [imageLayout, setImageLayout] = useState('normal');
+
+  const [carouselModalOpen, setCarouselModalOpen] = useState(false);
+  const [pickedCarousel, setPickedCarousel] = useState([]);
+  const [carouselCaption, setCarouselCaption] = useState('');
+
   const lastEmittedRef = useRef(null);
 
   const editor = useEditor({
@@ -299,6 +312,8 @@ export default function RichTextEditor({ value = null, onChange, placeholder, mi
       Placeholder.configure({
         placeholder: placeholder || 'Начните вводить текст...',
       }),
+      InlineImageNode,
+      ImageCarouselNode,
     ],
     content: lexicalToTiptap(value),
     onUpdate: ({ editor: ed }) => {
@@ -348,6 +363,64 @@ export default function RichTextEditor({ value = null, onChange, placeholder, mi
     editor.chain().focus().extendMarkRange('link').unsetLink().run();
     setLinkUrl('');
     setLinkBarOpen(false);
+  };
+
+  const handleInsertImage = () => {
+    if (!editor || !pickedImage) return;
+    const src = resolveMediaUrl(pickedImage);
+    if (!src) return;
+    editor
+      .chain()
+      .focus()
+      .insertContent([
+        {
+          type: 'inlineImage',
+          attrs: {
+            mediaId: pickedImage.id ?? null,
+            src,
+            alt: pickedImage.alt || pickedImage.filename || '',
+            caption: imageCaption.trim(),
+            layout: imageLayout,
+          },
+        },
+        { type: 'paragraph' },
+      ])
+      .run();
+    setPickedImage(null);
+    setImageCaption('');
+    setImageLayout('normal');
+    setImageModalOpen(false);
+  };
+
+  const handleInsertCarousel = () => {
+    if (!editor || !pickedCarousel.length) return;
+    const items = pickedCarousel
+      .map((doc) => ({
+        mediaId: doc?.id ?? null,
+        src: resolveMediaUrl(doc),
+        alt: doc?.alt || doc?.filename || '',
+        caption: '',
+      }))
+      .filter((it) => it.src);
+
+    if (!items.length) return;
+    editor
+      .chain()
+      .focus()
+      .insertContent([
+        {
+          type: 'imageCarousel',
+          attrs: {
+            caption: carouselCaption.trim(),
+            items,
+          },
+        },
+        { type: 'paragraph' },
+      ])
+      .run();
+    setPickedCarousel([]);
+    setCarouselCaption('');
+    setCarouselModalOpen(false);
   };
 
   const plainText = editor ? editor.getText().trim() : '';
@@ -517,7 +590,7 @@ export default function RichTextEditor({ value = null, onChange, placeholder, mi
           </ToolBtn>
         </ToolGroup>
 
-        {/* Ссылка и очистка */}
+        {/* Ссылка, медиа и очистка */}
         <ToolGroup>
           <ToolBtn
             type="button"
@@ -527,6 +600,24 @@ export default function RichTextEditor({ value = null, onChange, placeholder, mi
           >
             URL
           </ToolBtn>
+          {enableMedia && (
+            <>
+              <ToolBtn
+                type="button"
+                title="Вставить фото в текст"
+                onClick={() => setImageModalOpen(true)}
+              >
+                + Фото
+              </ToolBtn>
+              <ToolBtn
+                type="button"
+                title="Вставить карусель фотографий"
+                onClick={() => setCarouselModalOpen(true)}
+              >
+                + Карусель
+              </ToolBtn>
+            </>
+          )}
           <ToolBtn
             type="button"
             title="Сбросить форматирование"
@@ -581,6 +672,118 @@ export default function RichTextEditor({ value = null, onChange, placeholder, mi
           {wordCount} слов · {plainText.length} симв.
         </span>
       </StatusBar>
+
+      {enableMedia && (
+        <>
+          <Modal
+            title="Вставить фото в статью"
+            open={imageModalOpen}
+            onCancel={() => setImageModalOpen(false)}
+            footer={null}
+            width={620}
+          >
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '1.4rem', paddingTop: '0.6rem' }}>
+              <FormField>
+                <FieldLabel>Изображение</FieldLabel>
+                <MediaPicker
+                  collection="media"
+                  value={pickedImage}
+                  onChange={setPickedImage}
+                  multiple={false}
+                  label="Выбрать фото из медиатеки"
+                />
+              </FormField>
+
+              <FormField>
+                <FieldLabel>Подпись под фото (необязательно)</FieldLabel>
+                <TextInput
+                  value={imageCaption}
+                  onChange={(e) => setImageCaption(e.target.value)}
+                  placeholder="Например: Установка пружин на Golf 7"
+                />
+              </FormField>
+
+              <FormField>
+                <FieldLabel>Ширина в статье</FieldLabel>
+                <div style={{ display: 'flex', gap: '0.8rem' }}>
+                  <ToolBtn
+                    type="button"
+                    $active={imageLayout === 'normal'}
+                    onClick={() => setImageLayout('normal')}
+                  >
+                    Обычная
+                  </ToolBtn>
+                  <ToolBtn
+                    type="button"
+                    $active={imageLayout === 'wide'}
+                    onClick={() => setImageLayout('wide')}
+                  >
+                    На всю ширину
+                  </ToolBtn>
+                </div>
+              </FormField>
+
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.8rem', marginTop: '0.4rem' }}>
+                <ActionButton type="button" $variant="ghost" onClick={() => setImageModalOpen(false)}>
+                  Отмена
+                </ActionButton>
+                <ActionButton
+                  type="button"
+                  $variant="primary"
+                  disabled={!pickedImage}
+                  onClick={handleInsertImage}
+                >
+                  Вставить фото
+                </ActionButton>
+              </div>
+            </div>
+          </Modal>
+
+          <Modal
+            title="Вставить карусель фотографий"
+            open={carouselModalOpen}
+            onCancel={() => setCarouselModalOpen(false)}
+            footer={null}
+            width={640}
+          >
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '1.4rem', paddingTop: '0.6rem' }}>
+              <FormField>
+                <FieldLabel>Выберите фотографии (2 и более)</FieldLabel>
+                <MediaPicker
+                  collection="media"
+                  value={pickedCarousel}
+                  onChange={setPickedCarousel}
+                  multiple={true}
+                  label="Выбрать фото для карусели"
+                />
+              </FormField>
+
+              <FormField>
+                <FieldLabel>Общая подпись под каруселью (необязательно)</FieldLabel>
+                <TextInput
+                  value={carouselCaption}
+                  onChange={(e) => setCarouselCaption(e.target.value)}
+                  placeholder="Например: Фотоотчёт со встречи в Чебоксарах"
+                />
+              </FormField>
+
+              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.8rem', marginTop: '0.4rem' }}>
+                <ActionButton type="button" $variant="ghost" onClick={() => setCarouselModalOpen(false)}>
+                  Отмена
+                </ActionButton>
+                <ActionButton
+                  type="button"
+                  $variant="primary"
+                  disabled={!pickedCarousel.length}
+                  onClick={handleInsertCarousel}
+                >
+                  Вставить карусель ({pickedCarousel.length})
+                </ActionButton>
+              </div>
+            </div>
+          </Modal>
+        </>
+      )}
     </EditorWrap>
   );
 }

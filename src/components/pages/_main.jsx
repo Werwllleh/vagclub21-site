@@ -199,9 +199,9 @@ const MainPage = ({
                           alt={fullName || 'Автомобиль клуба'}
                           width={760}
                           height={570}
-                          quality={90}
+                          quality={95}
                           loading="lazy"
-                          sizes="(max-width: 768px) 50vw, 420px"
+                          sizes="(max-width: 768px) 50vw, 33vw"
                           className="home-car__img"
                           style={{ objectPosition: getImageObjectPosition(car) }}
                         />
@@ -397,9 +397,9 @@ const MainPage = ({
                           alt={partner.title}
                           width={760}
                           height={475}
-                          quality={90}
+                          quality={95}
                           loading="lazy"
-                          sizes="(max-width: 768px) 50vw, 420px"
+                          sizes="(max-width: 768px) 50vw, 33vw"
                           className="home-partner__cover"
                         />
                       ) : (
@@ -478,9 +478,9 @@ const MainPage = ({
                             alt={post.title}
                             width={760}
                             height={475}
-                            quality={90}
+                            quality={95}
                             loading="lazy"
-                            sizes="(max-width: 768px) 100vw, 420px"
+                            sizes="(max-width: 768px) 100vw, 33vw"
                             className="home-blog__img"
                           />
                         </div>
@@ -518,7 +518,7 @@ const MainPage = ({
                 width={960}
                 height={660}
                 quality={90}
-                sizes="(max-width: 768px) 100vw, 640px"
+                sizes="(max-width: 768px) 100vw, 50vw"
                 src="/images/cars.webp"
                 alt="Автомобили клуба VAGCLUB21"
                 className="home-community__img"

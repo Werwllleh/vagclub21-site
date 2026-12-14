@@ -20,7 +20,7 @@ const ProductTypes = () => {
                   <div className="product-types__image">
                     <Image
                       loading="lazy"
-                      sizes="(max-width: 768px) 50vw, 300px"
+                      sizes="(max-width: 768px) 50vw, 25vw"
                       width={300}
                       height={300}
                       src={`/images/products/${product.image}`}

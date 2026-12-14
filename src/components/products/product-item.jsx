@@ -23,7 +23,7 @@ const ProductItem = ({info, headingTag = 'h3'}) => {
               width={720}
               height={540}
               quality={90}
-              sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 420px"
+              sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
               style={{width: '100%', height: '100%', objectFit: 'cover'}}
             />
           ) : null}

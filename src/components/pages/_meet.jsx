@@ -143,7 +143,7 @@ const Meet = ({meetData, initialIsCurrent = false, breadcrumbs = []}) => {
                   width={900}
                   height={640}
                   quality={90}
-                  sizes="(max-width: 992px) 100vw, 560px"
+                  sizes="(max-width: 992px) 100vw, 50vw"
                   className="meet-empty__img"
                 />
                 <div className="meet-empty__caption">

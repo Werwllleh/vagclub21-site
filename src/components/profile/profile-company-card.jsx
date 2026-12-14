@@ -1,185 +1,193 @@
 'use client'
 import styled from "styled-components";
-import {customTheme} from "@/styles/theme";
+import { customTheme } from "@/styles/theme";
 import Image from "next/image";
-import {useEffect, useState} from "react";
-import {Modal} from "antd";
+import { useState } from "react";
+import { Modal } from "antd";
 import PartnerForm from "@/components/forms/partner-form";
-import {TYPE} from "@/constants";
-import {useLenis} from "lenis/react";
+import { TYPE } from "@/constants";
+import { useLenis } from "lenis/react";
 import SvgIcon from "@/components/svg-icon";
 
-
 const CompanyCard = styled.div`
-    position: relative;
-    border-radius: ${customTheme.radius.r10};
-    border: 1px solid ${customTheme.color.greyLight};
-    cursor: pointer;
-    aspect-ratio: 0.8;
-    display: flex;
-    flex-direction: column;
-`
+  position: relative;
+  height: 100%;
+  border-radius: 1.8rem;
+  border: 1px solid #e4ebf4;
+  background-color: ${customTheme.color.white};
+  cursor: ${({ $disabled }) => ($disabled ? 'not-allowed' : 'pointer')};
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.45s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.6s cubic-bezier(0.16, 1, 0.3, 1);
 
-const CompanyCardInner = styled.div`
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    gap: 2rem;
-`
+  @media (hover: hover) {
+    &:hover {
+      transform: ${({ $disabled }) => ($disabled ? 'none' : 'translateY(-4px)')};
+      border-color: ${({ $disabled }) => ($disabled ? '#e4ebf4' : 'rgba(0, 76, 157, 0.4)')};
+      box-shadow: ${({ $disabled }) => ($disabled ? 'none' : '0 16px 32px rgba(24, 34, 50, 0.08)')};
 
-const CompanyCardLogo = styled.div`
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding-inline: 1rem;
-    height: 20rem;
-    flex: 0 0 auto;
-
-    img {
-        pointer-events: none;
-        user-select: none;
+      .company-edit-arrow {
+        transform: translateX(4px);
+      }
     }
-    
-    svg {
-        width: 7rem;
-        height: 7rem;
-        color: ${customTheme.color.primary};
-    }
-`
+  }
+`;
 
-const CompanyCardInfo = styled.div`
-    flex: 1;
-    padding-inline: 1rem;
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
-    padding-block: 2rem;
-    background-color: ${customTheme.color.greyLight};
-`
+const CompanyTop = styled.div`
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 18rem;
+  padding: 2rem;
+  background: linear-gradient(145deg, #f4f7fb 0%, #ebf1f8 100%);
+  border-bottom: 1px solid #edf2f8;
 
-const CompanyCardTitle = styled.div`
-    text-align: center;
-    font-weight: 500;
-    font-size: clamp(1.4rem, 3vw, 1.8rem);
-`
-
-const CompanyCardTags = styled.div`
-    margin-top: auto;
-
-    ul {
-        display: flex;
-        justify-content: center;
-        flex-wrap: wrap;
-
-        li {
-            position: relative;
-
-            &:not(:last-child) {
-                padding-right: 1.6rem;
-
-                &::before {
-                    content: "";
-                    position: absolute;
-                    top: 0;
-                    right: 0.6rem;
-                    bottom: 0;
-                    margin-block: auto;
-                    width: .5rem;
-                    height: .5rem;
-                    border-radius: 100%;
-                    background-color: ${customTheme.color.primaryLight};
-                }
-            }
-
-            span {
-                font-size: 1.1rem;
-                font-weight: 300;
-            }
-        }
-    }
-`
-
-const CompanyLabel = styled.span`
-    position: absolute;
-    top: 0;
-    right: 0;
+  img {
+    max-width: 11rem;
+    max-height: 11rem;
     width: auto;
     height: auto;
-    
-    span {
-        border-radius: ${customTheme.radius.r15};
-        padding-block: .75rem;
-        padding-inline: 1.25rem;
-        font-size: 1.4rem;
-        font-weight: 500;
-        color: ${customTheme.color.white};
-    }
-`
+    object-fit: contain;
+    pointer-events: none;
+    user-select: none;
+  }
 
+  svg {
+    width: 6rem;
+    height: 6rem;
+    color: ${customTheme.color.primary};
+    opacity: 0.7;
+  }
+`;
 
-const ProfileCompanyCard = ({company}) => {
+const StatusPill = styled.span`
+  position: absolute;
+  top: 1.2rem;
+  right: 1.2rem;
+  display: inline-flex;
+  align-items: center;
+  padding: 0.45rem 1.05rem;
+  border-radius: 999px;
+  font-size: 1.2rem;
+  font-weight: 600;
+  color: ${customTheme.color.white};
+  background-color: ${({ $bg }) => $bg};
+`;
 
+const CompanyBody = styled.div`
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 1.2rem;
+  padding: 1.8rem 2rem 2rem;
+`;
+
+const CompanyTitle = styled.h3`
+  margin: 0;
+  font-size: 1.85rem;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #182232;
+`;
+
+const TagsList = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+`;
+
+const TagItem = styled.span`
+  display: inline-flex;
+  padding: 0.3rem 0.85rem;
+  border-radius: 0.55rem;
+  background-color: #f4f7fb;
+  color: #465366;
+  font-size: 1.2rem;
+  font-weight: 500;
+`;
+
+const CardCta = styled.div`
+  margin-top: auto;
+  padding-top: 1.2rem;
+  border-top: 1px solid #edf2f8;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 1.35rem;
+  font-weight: 600;
+  color: ${customTheme.color.primary};
+
+  .company-edit-arrow {
+    display: inline-block;
+    transition: transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+`;
+
+const ProfileCompanyCard = ({ company }) => {
   const [isModalOpen, setIsModalOpen] = useState(false);
 
-  // блокировка скролла страницы при открытой модалке; колбэк-паттерн,
-  // как в partner-banner — присваивание в рендере (useLenis()._isLocked) не работает
   useLenis((lenis) => {
     lenis._isLocked = isModalOpen;
   });
 
+  if (!company) return null;
+
+  const isBlacklisted = Boolean(company.blacklist);
+
   const openModal = () => {
-    if (!company.blacklist) {
+    if (!isBlacklisted) {
       setIsModalOpen(true);
     }
-  }
+  };
 
   const closeModal = () => {
     setIsModalOpen(false);
-  }
-
-  if (!company) return null;
+  };
 
   return (
     <>
-      <CompanyCard onClick={openModal}>
-        <CompanyLabel>
-          {company.active && <span style={{backgroundColor: customTheme.color.positive}}>Опубликована</span>}
-          {company.blacklist && <span style={{backgroundColor: customTheme.color.red}}>Заблокирована</span>}
-          {company.on_check && <span style={{backgroundColor: customTheme.color.new}}>На проверке</span>}
-        </CompanyLabel>
-        <CompanyCardInner>
-          <CompanyCardLogo>
-            {company.logo && company.logo?.url ? (
-              <Image src={company.logo.url} alt={company.title} width={70} height={70}/>
-            ) : (
-              <SvgIcon name="no_photo" />
-            )}
-          </CompanyCardLogo>
-          <CompanyCardInfo>
-            <CompanyCardTitle>
-              <h5>{company.title}</h5>
-            </CompanyCardTitle>
-            {company?.categories?.length && (
-              <CompanyCardTags>
-                <ul>
-                  {company.categories.map((category) => (
-                    <li key={category.id}>
-                      <span>{category?.title}</span>
-                    </li>
-                  ))}
-                </ul>
-              </CompanyCardTags>
-            )}
-          </CompanyCardInfo>
-        </CompanyCardInner>
+      <CompanyCard onClick={openModal} $disabled={isBlacklisted}>
+        <CompanyTop>
+          {company.active && <StatusPill $bg={customTheme.color.positive}>Опубликована</StatusPill>}
+          {company.blacklist && <StatusPill $bg={customTheme.color.red}>Заблокирована</StatusPill>}
+          {company.on_check && <StatusPill $bg={customTheme.color.new}>На проверке</StatusPill>}
+
+          {company.logo?.url ? (
+            <Image src={company.logo.url} alt={company.title} width={110} height={110} quality={95} />
+          ) : (
+            <SvgIcon name="no_photo" />
+          )}
+        </CompanyTop>
+
+        <CompanyBody>
+          <CompanyTitle>{company.title}</CompanyTitle>
+
+          {!!company?.categories?.length && (
+            <TagsList>
+              {company.categories.map((category) => (
+                <TagItem key={category.id}>{category?.title}</TagItem>
+              ))}
+            </TagsList>
+          )}
+
+          <CardCta>
+            <span>{isBlacklisted ? 'Редактирование ограничено' : 'Редактировать компанию'}</span>
+            {!isBlacklisted && <span className="company-edit-arrow" aria-hidden="true">→</span>}
+          </CardCta>
+        </CompanyBody>
       </CompanyCard>
+
       <Modal
         className="custom-modal"
-        centered={true}
+        centered
         open={isModalOpen}
         onCancel={closeModal}
         footer={false}
-        width={'auto'}
+        width="auto"
       >
         <PartnerForm type={TYPE.UPDATE} onClose={closeModal} values={company} />
       </Modal>
