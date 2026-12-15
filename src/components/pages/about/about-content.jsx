@@ -92,23 +92,38 @@ const STORIES = [
 const TIMELINE = [
   {
     year: '2020',
-    title: 'Старт сообщества',
-    text: 'Первый чат владельцев Volkswagen, Audi, Škoda и SEAT в Чебоксарах и дебютные встречи на городских площадках.',
+    title: 'Основание клуба',
+    text: 'Первая встреча клуба прошла в июне 2020 года — с неё началась история сообщества VAG в Чувашии.',
   },
   {
-    year: '2021–2022',
-    title: 'Традиции и атрибутика',
-    text: 'Сформировался костяк клуба: появились ежемесячные встречи, первые автоквесты, фирменные наклейки и рамки.',
+    year: '2021',
+    title: 'Чат, партнёры и слияние со Škoda',
+    text: 'Создание клубного чата, подключение первых партнёров и слияние Škoda Club 21 с Volkswagen Club 21.',
   },
   {
-    year: '2023–2024',
-    title: 'Партнёрская сеть',
-    text: 'К клубу подключились проверенные автосервисы, детейлинг-студии и магазины Чувашии со скидками для участников.',
+    year: '2022',
+    title: 'Первый ВАГквест, атрибутика и бот',
+    text: 'Первый ВАГквест в коллаборации с официальным дилером Volkswagen «Фердинанд-Моторс», выпуск первой атрибутики и запуск клубного Telegram-бота.',
   },
   {
-    year: '2025–2026',
-    title: 'Цифровая платформа',
-    text: 'Запущен единый портал vagclub21.ru: клубный гараж, каталог партнёров, учёт расходов на авто и журнал сообщества.',
+    year: '2023',
+    title: 'Благотворительность и новые ароматы',
+    text: 'Первый благотворительный выезд в собачий приют и пополнение клубной атрибутики собственными ароматизаторами.',
+  },
+  {
+    year: '2024',
+    title: 'Слияние с Audi Club 21',
+    text: 'Объединение с Audi Club 21, большой приток новых участников и серьёзное обновление партнёрской программы.',
+  },
+  {
+    year: '2025',
+    title: 'Цифровая платформа клуба',
+    text: 'Запуск единой клубной цифровой платформы — сайта vagclub21.ru с гаражом, партнёрами и личным кабинетом.',
+  },
+  {
+    year: '2026',
+    title: 'Новые форматы встреч и квестов',
+    text: 'Создание и запуск нового формата клубных квестов и обновлённых форматов живых встреч сообщества.',
   },
 ];
 
@@ -348,44 +363,57 @@ const AboutContent = ({ breadcrumbs = [], stats = {} }) => {
         </Container>
       </section>
 
-      {/* 4. ХРОНОЛОГИЯ КЛУБА С ПЛАВНОЙ ЛИНИЕЙ ПРОГРЕССА */}
+      {/* 4. ХРОНОЛОГИЯ КЛУБА С ПЛАВНОЙ ВЕРТИКАЛЬНОЙ ЛИНИЕЙ ПРОГРЕССА */}
       <section className="about-section about-timeline" ref={timelineRef}>
         <Container>
-          <motion.div
-            className="about-section__head"
-            initial={reduced ? false : { opacity: 0, y: 22 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: "some" }}
-            transition={{ duration: 0.75, ease: EXPO_OUT }}
-          >
-            <span className="about-kicker">Путь клуба</span>
-            <h2 className="about-section__title">От первого чата до платформы</h2>
-          </motion.div>
+          <div className="about-timeline__layout">
+            <motion.div
+              className="about-timeline__intro"
+              initial={reduced ? false : { opacity: 0, y: 22 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: "some" }}
+              transition={{ duration: 0.75, ease: EXPO_OUT }}
+            >
+              <span className="about-kicker">Путь клуба</span>
+              <h2 className="about-section__title">История VAG&nbsp;Club&nbsp;21</h2>
+              <p className="about-timeline__lead">
+                От первой встречи в июне 2020 года до большого сообщества владельцев Volkswagen,
+                Škoda и Audi со своей цифровой платформой и квестами.
+              </p>
+              <div className="about-timeline__span" aria-hidden="true">
+                <span>2020</span>
+                <span className="about-timeline__span-line" />
+                <span>2026</span>
+              </div>
+            </motion.div>
 
-          <div className="about-timeline__track-wrap">
-            <div className="about-timeline__rail" aria-hidden="true">
-              <motion.div
-                className="about-timeline__progress"
-                style={{ scaleX: reduced ? 1 : timelineScroll }}
-              />
-            </div>
-
-            <div className="about-timeline__grid">
-              {TIMELINE.map((step, idx) => (
+            <div className="about-timeline__track-wrap">
+              <div className="about-timeline__rail" aria-hidden="true">
                 <motion.div
-                  key={step.year}
-                  className="about-timeline__item"
-                  initial={reduced ? false : { opacity: 0, y: 24 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, amount: "some" }}
-                  transition={{ duration: 0.75, delay: idx * 0.09, ease: EXPO_OUT }}
-                >
-                  <span className="about-timeline__dot" aria-hidden="true" />
-                  <span className="about-timeline__year">{step.year}</span>
-                  <h3 className="about-timeline__title">{step.title}</h3>
-                  <p className="about-timeline__text">{step.text}</p>
-                </motion.div>
-              ))}
+                  className="about-timeline__progress"
+                  style={{ scaleY: reduced ? 1 : timelineScroll }}
+                />
+              </div>
+
+              <div className="about-timeline__list">
+                {TIMELINE.map((step, idx) => (
+                  <motion.div
+                    key={step.year}
+                    className="about-timeline__item"
+                    initial={reduced ? false : { opacity: 0, y: 22 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true, amount: "some" }}
+                    transition={{ duration: 0.7, delay: Math.min(idx * 0.05, 0.25), ease: EXPO_OUT }}
+                  >
+                    <span className="about-timeline__dot" aria-hidden="true" />
+                    <div className="about-timeline__card">
+                      <span className="about-timeline__year">{step.year} год</span>
+                      <h3 className="about-timeline__title">{step.title}</h3>
+                      <p className="about-timeline__text">{step.text}</p>
+                    </div>
+                  </motion.div>
+                ))}
+              </div>
             </div>
           </div>
         </Container>
