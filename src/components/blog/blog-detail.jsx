@@ -157,10 +157,100 @@ const CoverWrap = styled.div`
 const ContentCard = styled.div`
   background-color: ${customTheme.color.white};
   border-radius: ${customTheme.radius.r20};
-  padding: clamp(2rem, 4vw, 4rem);
+  padding: clamp(2.2rem, 4vw, 4.4rem);
   border: 1px solid rgba(24, 34, 50, 0.06);
-  font-size: 1.6rem;
-  line-height: 1.75;
+  color: rgba(24, 34, 50, 0.9);
+
+  &.payload-richtext {
+    h1 {
+      font-size: clamp(2.2rem, 2.8vw, 2.8rem);
+      font-weight: 700;
+      line-height: 1.28;
+      letter-spacing: -0.02em;
+      margin: 2.8rem 0 1.2rem;
+    }
+
+    h2 {
+      font-size: clamp(2rem, 2.4vw, 2.5rem);
+      font-weight: 700;
+      line-height: 1.3;
+      letter-spacing: -0.015em;
+      margin: 3.2rem 0 1.2rem;
+    }
+
+    h3 {
+      font-size: clamp(1.75rem, 2vw, 2.05rem);
+      font-weight: 600;
+      line-height: 1.35;
+      letter-spacing: -0.01em;
+      margin: 2.4rem 0 1rem;
+    }
+
+    h4 {
+      font-size: clamp(1.6rem, 1.7vw, 1.8rem);
+      font-weight: 600;
+      line-height: 1.4;
+      margin: 2rem 0 0.8rem;
+    }
+
+    h5,
+    h6 {
+      font-size: clamp(1.5rem, 1.6vw, 1.65rem);
+      font-weight: 600;
+      line-height: 1.45;
+      margin: 1.8rem 0 0.8rem;
+    }
+
+    p,
+    li,
+    ol,
+    ul,
+    a {
+      font-size: clamp(1.5rem, 1.5vw, 1.7rem);
+      line-height: 1.75;
+    }
+
+    p {
+      margin: 0 0 1.4rem;
+    }
+
+    ul,
+    ol {
+      margin: 1.4rem 0 1.8rem;
+    }
+
+    .list-bullet li {
+      padding-left: 1.8rem;
+
+      &::before {
+        top: 1.15rem;
+      }
+    }
+
+    li + li {
+      margin-top: 0.7rem;
+    }
+
+    blockquote {
+      margin: 2.2rem 0;
+      font-size: clamp(1.45rem, 1.6vw, 1.65rem);
+      line-height: 1.65;
+    }
+
+    hr {
+      margin: 2.8rem 0;
+    }
+
+    > :first-child,
+    > div > :first-child {
+      margin-top: 0;
+    }
+
+    > :last-child,
+    > div > :last-child {
+      margin-bottom: 0;
+    }
+  }
 `;
 
 const GallerySection = styled.div`

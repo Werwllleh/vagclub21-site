@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import {customTheme} from "@/styles/theme";
 import SvgIcon from "@/components/svg-icon";
+import { extractPlainDescription } from "@/lib/lexical-converter";
 
 const PartnerCardLabel = styled.span`
     position: absolute;
@@ -238,7 +239,7 @@ const PartnerCard = ({partner}) => {
           {partner?.title && <PartnerCardTitle>{partner.title}</PartnerCardTitle>}
           {partner?.description && (
             <PartnerCardText>
-              <p>{partner.description}</p>
+              <p>{extractPlainDescription(partner.description)}</p>
             </PartnerCardText>
           )}
           <PartnerCardButton className="btn default m">

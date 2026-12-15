@@ -297,6 +297,9 @@ export default function AdminSlider() {
               value={form.descriptionMarkdown}
               onChange={(val) => setForm((f) => ({ ...f, descriptionMarkdown: val }))}
               minHeight="14rem"
+              enableMedia={false}
+              enableAi={true}
+              aiContext="slider"
             />
           </FormField>
         </FormGrid>

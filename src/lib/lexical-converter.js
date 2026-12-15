@@ -715,3 +715,56 @@ export function tiptapToLexical(tiptapJson) {
     },
   };
 }
+
+// Безопасная работа с полями описания, которые в CMS могут храниться как
+// обычный текст (legacy) или как сериализованный Lexical JSON (WYSIWYG).
+export function parseRichDescription(raw) {
+  if (!raw) return null;
+  if (typeof raw === 'object' && raw.root) return raw;
+  if (typeof raw === 'string') {
+    const trimmed = raw.trim();
+    if (trimmed.startsWith('{') && trimmed.includes('"root"')) {
+      try {
+        const parsed = JSON.parse(trimmed);
+        if (parsed && typeof parsed === 'object' && parsed.root) {
+          return parsed;
+        }
+      } catch {
+        return null;
+      }
+    }
+  }
+  return null;
+}
+
+export function serializeRichDescription(value) {
+  if (!value) return '';
+  if (typeof value === 'string') return value.trim();
+  if (typeof value === 'object' && value.root) {
+    return JSON.stringify(value);
+  }
+  return '';
+}
+
+function collectNodeText(node, acc) {
+  if (!node || typeof node !== 'object') return;
+  if (typeof node.text === 'string' && node.text.trim()) {
+    acc.push(node.text.trim());
+  }
+  if (Array.isArray(node.children)) {
+    for (const child of node.children) {
+      collectNodeText(child, acc);
+    }
+  }
+}
+
+export function extractPlainDescription(raw) {
+  if (!raw) return '';
+  const parsed = parseRichDescription(raw);
+  if (parsed?.root) {
+    const parts = [];
+    collectNodeText(parsed.root, parts);
+    return parts.join(' ').replace(/\s+/g, ' ').trim();
+  }
+  return typeof raw === 'string' ? raw.trim() : '';
+}

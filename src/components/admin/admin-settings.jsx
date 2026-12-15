@@ -134,6 +134,9 @@ export default function AdminSettings() {
               value={policyMarkdown}
               onChange={setPolicyMarkdown}
               minHeight="28rem"
+              enableMedia={false}
+              enableAi={true}
+              aiContext="settings"
             />
           </FormField>
         </FormGrid>

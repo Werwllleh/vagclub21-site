@@ -47,6 +47,18 @@ const AdminCmsService = {
   updateGlobal(slug, data) {
     return instance.patch(`/admin/cms/globals/${slug}`, data).then((r) => r.data);
   },
+
+  generateBlogDraft(payload) {
+    return instance
+      .post('/admin/blog/generate', payload, { timeout: 120000 })
+      .then((r) => r.data);
+  },
+
+  generateRichText(payload) {
+    return instance
+      .post('/admin/ai/text', payload, { timeout: 120000 })
+      .then((r) => r.data);
+  },
 };
 
 export default AdminCmsService;

@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react';
 import styled from 'styled-components';
-import { Modal } from 'antd';
+import { Modal, Spin } from 'antd';
+import toast from 'react-hot-toast';
 import { EditorContent, useEditor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import TextAlign from '@tiptap/extension-text-align';
@@ -10,10 +11,11 @@ import Underline from '@tiptap/extension-underline';
 import LinkExtension from '@tiptap/extension-link';
 import Placeholder from '@tiptap/extension-placeholder';
 import { customTheme } from '@/styles/theme';
-import { lexicalToTiptap, tiptapToLexical } from '@/lib/lexical-converter';
+import AdminCmsService from '@/services/admin-cms.service';
+import { lexicalToTiptap, markdownToLexical, tiptapToLexical } from '@/lib/lexical-converter';
 import MediaPicker, { resolveMediaUrl } from './media-picker';
 import { ImageCarouselNode, InlineImageNode } from './tiptap-media-nodes';
-import { ActionButton, FieldLabel, FormField, TextInput } from './admin-ui';
+import { ActionButton, FieldHint, FieldLabel, FormField, FormGrid, SelectInput, TextArea, TextInput } from './admin-ui';
 
 const EditorWrap = styled.div`
   border: 1px solid rgba(24, 34, 50, 0.16);
@@ -91,6 +93,43 @@ const ToolBtn = styled.button`
     }
   }
 `;
+
+const AiToolBtn = styled(ToolBtn)`
+  border-color: rgba(0, 76, 157, 0.32);
+  background: linear-gradient(135deg, rgba(0, 76, 157, 0.08) 0%, rgba(0, 76, 157, 0.14) 100%);
+  color: ${customTheme.color.primary};
+  gap: 0.4rem;
+`;
+
+const PresetRow = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+`;
+
+const PresetChip = styled.button`
+  padding: 0.45rem 0.9rem;
+  border-radius: ${customTheme.radius.r7};
+  border: 1px solid rgba(0, 76, 157, 0.2);
+  background-color: rgba(0, 76, 157, 0.05);
+  color: ${customTheme.color.primaryDark};
+  font-size: 1.25rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+
+  &:hover {
+    background-color: rgba(0, 76, 157, 0.12);
+    border-color: ${customTheme.color.primary};
+  }
+`;
+
+const AI_IMPROVE_PRESETS = [
+  { label: 'Сделать живее', prompt: 'Сделай текст более живым и естественным, убери канцелярит' },
+  { label: 'Сократить', prompt: 'Сократи текст, оставь только главное без воды' },
+  { label: 'Структурировать', prompt: 'Разбей текст на понятные абзацы, добавь подзаголовки и маркированный список' },
+  { label: 'Исправить ошибки', prompt: 'Исправь орфографию, пунктуацию и стилистику, сохранив исходный смысл' },
+];
 
 const LinkBar = styled.div`
   display: flex;
@@ -279,17 +318,36 @@ const AlignJustifyIcon = () => (
   </svg>
 );
 
-export default function RichTextEditor({ value = null, onChange, placeholder, minHeight, enableMedia = true }) {
+export default function RichTextEditor({
+  value = null,
+  onChange,
+  placeholder,
+  minHeight,
+  enableMedia = false,
+  mediaCollection = 'media',
+  onUploadMedia = null,
+  enableAi = true,
+  aiContext = 'general',
+}) {
+  const [, setEditorTick] = useState(0);
   const [linkBarOpen, setLinkBarOpen] = useState(false);
   const [linkUrl, setLinkUrl] = useState('');
   const [imageModalOpen, setImageModalOpen] = useState(false);
   const [pickedImage, setPickedImage] = useState(null);
   const [imageCaption, setImageCaption] = useState('');
   const [imageLayout, setImageLayout] = useState('normal');
+  const [mediaUploading, setMediaUploading] = useState(false);
 
   const [carouselModalOpen, setCarouselModalOpen] = useState(false);
   const [pickedCarousel, setPickedCarousel] = useState([]);
   const [carouselCaption, setCarouselCaption] = useState('');
+
+  const [aiModalOpen, setAiModalOpen] = useState(false);
+  const [aiMode, setAiMode] = useState('generate');
+  const [aiPrompt, setAiPrompt] = useState('');
+  const [aiTone, setAiTone] = useState('club');
+  const [aiInsertMode, setAiInsertMode] = useState('replace');
+  const [aiLoading, setAiLoading] = useState(false);
 
   const lastEmittedRef = useRef(null);
 
@@ -320,6 +378,12 @@ export default function RichTextEditor({ value = null, onChange, placeholder, mi
       const lexical = tiptapToLexical(ed.getJSON());
       lastEmittedRef.current = lexical;
       onChange?.(lexical);
+    },
+    onSelectionUpdate: () => {
+      setEditorTick((t) => t + 1);
+    },
+    onTransaction: () => {
+      setEditorTick((t) => t + 1);
     },
   });
 
@@ -363,6 +427,27 @@ export default function RichTextEditor({ value = null, onChange, placeholder, mi
     editor.chain().focus().extendMarkRange('link').unsetLink().run();
     setLinkUrl('');
     setLinkBarOpen(false);
+  };
+
+  const handleDirectUpload = async (files, multiple = false) => {
+    if (!onUploadMedia || !files?.length) return;
+    setMediaUploading(true);
+    try {
+      const uploaded = [];
+      for (const file of Array.from(files)) {
+        const res = await onUploadMedia(file);
+        if (res) uploaded.push(res);
+      }
+      if (multiple) {
+        setPickedCarousel((prev) => [...prev, ...uploaded]);
+      } else if (uploaded[0]) {
+        setPickedImage(uploaded[0]);
+      }
+    } catch (err) {
+      toast.error(err?.response?.data?.message || err?.message || 'Не удалось загрузить фото');
+    } finally {
+      setMediaUploading(false);
+    }
   };
 
   const handleInsertImage = () => {
@@ -425,6 +510,52 @@ export default function RichTextEditor({ value = null, onChange, placeholder, mi
 
   const plainText = editor ? editor.getText().trim() : '';
   const wordCount = plainText ? plainText.split(/\s+/).filter(Boolean).length : 0;
+
+  const openAiModal = () => {
+    setAiMode(plainText.length >= 20 ? 'improve' : 'generate');
+    setAiPrompt('');
+    setAiModalOpen(true);
+  };
+
+  const handleAiGenerate = async () => {
+    if (!editor) return;
+    if (aiMode === 'generate' && aiPrompt.trim().length < 5) {
+      toast.error('Опишите задачу или тезисы (минимум 5 символов)');
+      return;
+    }
+    if (aiMode === 'improve' && plainText.length < 5) {
+      toast.error('В редакторе пока нет текста для улучшения');
+      return;
+    }
+
+    setAiLoading(true);
+    try {
+      const data = await AdminCmsService.generateRichText({
+        mode: aiMode,
+        context: aiContext,
+        tone: aiTone,
+        prompt: aiPrompt.trim(),
+        currentText: plainText,
+      });
+
+      const nextDoc = lexicalToTiptap(markdownToLexical(data.markdown || ''));
+      if (aiInsertMode === 'append' && plainText.length > 0) {
+        const blocks = Array.isArray(nextDoc?.content) ? nextDoc.content : [];
+        if (blocks.length) {
+          editor.chain().focus('end').insertContent(blocks).run();
+        }
+      } else {
+        editor.commands.setContent(nextDoc, { emitUpdate: true });
+      }
+
+      setAiModalOpen(false);
+      toast.success(aiMode === 'improve' ? 'Текст обновлён' : 'Текст сгенерирован');
+    } catch (err) {
+      toast.error(err?.response?.data?.error || err?.message || 'Не удалось сгенерировать текст');
+    } finally {
+      setAiLoading(false);
+    }
+  };
 
   return (
     <EditorWrap>
@@ -625,6 +756,15 @@ export default function RichTextEditor({ value = null, onChange, placeholder, mi
           >
             ✕
           </ToolBtn>
+          {enableAi && (
+            <AiToolBtn
+              type="button"
+              title="Сгенерировать или улучшить текст через ИИ"
+              onClick={openAiModal}
+            >
+              ✦ ИИ
+            </AiToolBtn>
+          )}
         </ToolGroup>
       </ToolbarRow>
 
@@ -685,13 +825,50 @@ export default function RichTextEditor({ value = null, onChange, placeholder, mi
             <div style={{ display: 'flex', flexDirection: 'column', gap: '1.4rem', paddingTop: '0.6rem' }}>
               <FormField>
                 <FieldLabel>Изображение</FieldLabel>
-                <MediaPicker
-                  collection="media"
-                  value={pickedImage}
-                  onChange={setPickedImage}
-                  multiple={false}
-                  label="Выбрать фото из медиатеки"
-                />
+                {onUploadMedia ? (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                    <label
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        padding: '1rem 1.4rem',
+                        borderRadius: '1rem',
+                        border: '1px dashed rgba(0, 76, 157, 0.4)',
+                        background: 'rgba(0, 76, 157, 0.04)',
+                        color: customTheme.color.primary,
+                        fontWeight: 600,
+                        fontSize: '1.35rem',
+                        cursor: mediaUploading ? 'wait' : 'pointer',
+                      }}
+                    >
+                      {mediaUploading ? 'Загрузка…' : 'Загрузить фото с устройства'}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        disabled={mediaUploading}
+                        style={{ display: 'none' }}
+                        onChange={(e) => {
+                          handleDirectUpload(e.target.files, false);
+                          e.target.value = '';
+                        }}
+                      />
+                    </label>
+                    {pickedImage && (
+                      <div style={{ position: 'relative', width: '16rem', borderRadius: '0.8rem', overflow: 'hidden', border: '1px solid rgba(24,34,50,0.12)' }}>
+                        <img src={resolveMediaUrl(pickedImage)} alt="" style={{ width: '100%', height: '10rem', objectFit: 'cover', display: 'block' }} />
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <MediaPicker
+                    collection={mediaCollection}
+                    value={pickedImage}
+                    onChange={setPickedImage}
+                    multiple={false}
+                    label="Выбрать фото из медиатеки"
+                  />
+                )}
               </FormField>
 
               <FormField>
@@ -749,13 +926,76 @@ export default function RichTextEditor({ value = null, onChange, placeholder, mi
             <div style={{ display: 'flex', flexDirection: 'column', gap: '1.4rem', paddingTop: '0.6rem' }}>
               <FormField>
                 <FieldLabel>Выберите фотографии (2 и более)</FieldLabel>
-                <MediaPicker
-                  collection="media"
-                  value={pickedCarousel}
-                  onChange={setPickedCarousel}
-                  multiple={true}
-                  label="Выбрать фото для карусели"
-                />
+                {onUploadMedia ? (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                    <label
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        padding: '1rem 1.4rem',
+                        borderRadius: '1rem',
+                        border: '1px dashed rgba(0, 76, 157, 0.4)',
+                        background: 'rgba(0, 76, 157, 0.04)',
+                        color: customTheme.color.primary,
+                        fontWeight: 600,
+                        fontSize: '1.35rem',
+                        cursor: mediaUploading ? 'wait' : 'pointer',
+                      }}
+                    >
+                      {mediaUploading ? 'Загрузка…' : 'Загрузить фотографии (можно несколько)'}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        multiple
+                        disabled={mediaUploading}
+                        style={{ display: 'none' }}
+                        onChange={(e) => {
+                          handleDirectUpload(e.target.files, true);
+                          e.target.value = '';
+                        }}
+                      />
+                    </label>
+                    {pickedCarousel.length > 0 && (
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.8rem' }}>
+                        {pickedCarousel.map((item, idx) => (
+                          <div key={item.id || idx} style={{ position: 'relative', width: '9rem', height: '6.5rem', borderRadius: '0.8rem', overflow: 'hidden', border: '1px solid rgba(24,34,50,0.12)' }}>
+                            <img src={resolveMediaUrl(item)} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
+                            <button
+                              type="button"
+                              aria-label="Убрать фото"
+                              onClick={() => setPickedCarousel((prev) => prev.filter((_, i) => i !== idx))}
+                              style={{
+                                position: 'absolute',
+                                top: '0.3rem',
+                                right: '0.3rem',
+                                width: '2rem',
+                                height: '2rem',
+                                borderRadius: '50%',
+                                border: 'none',
+                                background: 'rgba(14,21,32,0.75)',
+                                color: '#fff',
+                                fontSize: '1.1rem',
+                                cursor: 'pointer',
+                                lineHeight: 1,
+                              }}
+                            >
+                              ✕
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <MediaPicker
+                    collection={mediaCollection}
+                    value={pickedCarousel}
+                    onChange={setPickedCarousel}
+                    multiple={true}
+                    label="Выбрать фото для карусели"
+                  />
+                )}
               </FormField>
 
               <FormField>
@@ -783,6 +1023,131 @@ export default function RichTextEditor({ value = null, onChange, placeholder, mi
             </div>
           </Modal>
         </>
+      )}
+      {enableAi && (
+        <Modal
+          title="ИИ-помощник для текста"
+          open={aiModalOpen}
+          onCancel={() => !aiLoading && setAiModalOpen(false)}
+          footer={null}
+          width={620}
+        >
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '1.4rem', paddingTop: '0.6rem' }}>
+            <div style={{ display: 'flex', gap: '0.8rem', flexWrap: 'wrap' }}>
+              <ToolBtn
+                type="button"
+                $active={aiMode === 'generate'}
+                disabled={aiLoading}
+                onClick={() => setAiMode('generate')}
+              >
+                Написать по тезисам
+              </ToolBtn>
+              <ToolBtn
+                type="button"
+                $active={aiMode === 'improve'}
+                disabled={aiLoading || plainText.length < 5}
+                title={plainText.length < 5 ? 'Сначала введите текст в редактор' : 'Улучшить текущий текст'}
+                onClick={() => setAiMode('improve')}
+              >
+                Улучшить текущий текст
+              </ToolBtn>
+            </div>
+
+            {aiMode === 'improve' && (
+              <PresetRow>
+                {AI_IMPROVE_PRESETS.map((preset) => (
+                  <PresetChip
+                    key={preset.label}
+                    type="button"
+                    disabled={aiLoading}
+                    onClick={() => setAiPrompt(preset.prompt)}
+                  >
+                    {preset.label}
+                  </PresetChip>
+                ))}
+              </PresetRow>
+            )}
+
+            <FormField>
+              <FieldLabel>
+                {aiMode === 'improve'
+                  ? 'Что сделать с текстом? (необязательно)'
+                  : 'Тезисы или описание задачи *'}
+              </FieldLabel>
+              <TextArea
+                value={aiPrompt}
+                onChange={(e) => setAiPrompt(e.target.value)}
+                disabled={aiLoading}
+                placeholder={
+                  aiMode === 'improve'
+                    ? 'Например: сделай короче и добавь маркированный список преимуществ'
+                    : 'Опишите тезисы, факты или суть текста, который нужно написать...'
+                }
+                style={{ minHeight: '9rem' }}
+              />
+            </FormField>
+
+            <FormGrid $cols={2}>
+              <FormField>
+                <FieldLabel>Стиль текста</FieldLabel>
+                <SelectInput
+                  value={aiTone}
+                  onChange={(e) => setAiTone(e.target.value)}
+                  disabled={aiLoading}
+                >
+                  <option value="club">Клубный дружеский</option>
+                  <option value="story">Живой репортаж</option>
+                  <option value="expert">Экспертный / деловой</option>
+                </SelectInput>
+              </FormField>
+
+              <FormField>
+                <FieldLabel>Вставка в редактор</FieldLabel>
+                <SelectInput
+                  value={aiInsertMode}
+                  onChange={(e) => setAiInsertMode(e.target.value)}
+                  disabled={aiLoading}
+                >
+                  <option value="replace">Заменить весь текст</option>
+                  <option value="append">Добавить в конец</option>
+                </SelectInput>
+              </FormField>
+            </FormGrid>
+
+            <FieldHint style={{ margin: 0 }}>
+              {aiInsertMode === 'append'
+                ? 'Сгенерированный текст добавится в конец редактора, существующие абзацы и фото сохранятся.'
+                : 'Текущее содержимое редактора будет заменено новым текстом (отменить можно через Ctrl+Z).'}
+            </FieldHint>
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.8rem', marginTop: '0.4rem' }}>
+              <ActionButton
+                type="button"
+                $variant="ghost"
+                disabled={aiLoading}
+                onClick={() => setAiModalOpen(false)}
+              >
+                Отмена
+              </ActionButton>
+              <ActionButton
+                type="button"
+                $variant="primary"
+                disabled={aiLoading || (aiMode === 'generate' && aiPrompt.trim().length < 5)}
+                onClick={handleAiGenerate}
+              >
+                {aiLoading ? (
+                  <>
+                    <Spin size="small" /> Генерируем…
+                  </>
+                ) : aiMode === 'improve' ? (
+                  'Улучшить текст'
+                ) : (
+                  'Сгенерировать'
+                )}
+              </ActionButton>
+            </div>
+          </div>
+        </Modal>
       )}
     </EditorWrap>
   );

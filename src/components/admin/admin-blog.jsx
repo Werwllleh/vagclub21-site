@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import dayjs from 'dayjs';
+import styled from 'styled-components';
 import { Drawer, Modal, Popconfirm, Spin } from 'antd';
 import {
   CheckCircleOutlined,
@@ -12,11 +13,13 @@ import {
   FileTextOutlined,
   PlusOutlined,
   TagOutlined,
+  ThunderboltOutlined,
 } from '@ant-design/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
+import { customTheme } from '@/styles/theme';
 import AdminCmsService from '@/services/admin-cms.service';
-import { ensureLexical, estimateReadingTime } from '@/lib/lexical-converter';
+import { ensureLexical, estimateReadingTime, markdownToLexical } from '@/lib/lexical-converter';
 import RichTextEditor from './rich-text-editor';
 import MediaPicker, { resolveMediaUrl } from './media-picker';
 import {
@@ -52,6 +55,62 @@ import {
   TextInput,
   Toolbar,
 } from './admin-ui';
+
+const AiPanel = styled.div`
+  border: 1px solid rgba(0, 76, 157, 0.16);
+  border-radius: ${customTheme.radius.r15};
+  background: linear-gradient(135deg, rgba(0, 76, 157, 0.04) 0%, rgba(240, 246, 255, 0.85) 100%);
+  padding: 1.4rem 1.6rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.2rem;
+  transition: border-color 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+`;
+
+const AiPanelHeader = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+`;
+
+const AiPanelTitle = styled.div`
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7rem;
+  font-size: 1.45rem;
+  font-weight: 700;
+  color: ${customTheme.color.primaryDark};
+
+  svg {
+    color: ${customTheme.color.primary};
+  }
+`;
+
+const AiToggleBtn = styled.button`
+  background: transparent;
+  border: none;
+  padding: 0.3rem 0.6rem;
+  font-size: 1.3rem;
+  font-weight: 600;
+  color: ${customTheme.color.primary};
+  cursor: pointer;
+  border-radius: ${customTheme.radius.r7};
+  transition: background-color 0.25s ease;
+
+  &:hover {
+    background-color: rgba(0, 76, 157, 0.08);
+  }
+`;
+
+const AiActionsRow = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+`;
 
 const EMPTY_POST_FORM = {
   id: null,
@@ -90,6 +149,11 @@ export default function AdminBlog() {
 
   const [postDrawerOpen, setPostDrawerOpen] = useState(false);
   const [postForm, setPostForm] = useState(EMPTY_POST_FORM);
+
+  const [aiOpen, setAiOpen] = useState(false);
+  const [aiBrief, setAiBrief] = useState('');
+  const [aiTone, setAiTone] = useState('club');
+  const [aiLength, setAiLength] = useState('medium');
 
   const [catModalOpen, setCatModalOpen] = useState(false);
   const [catForm, setCatForm] = useState(EMPTY_CAT_FORM);
@@ -134,15 +198,19 @@ export default function AdminBlog() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editIdParam]);
 
-  const openCreatePost = () => {
+  const openCreatePost = (withAi = false) => {
     setPostForm({
       ...EMPTY_POST_FORM,
       category: categories[0]?.id ? String(categories[0].id) : '',
     });
+    setAiBrief('');
+    setAiOpen(Boolean(withAi));
     setPostDrawerOpen(true);
   };
 
   const openEditPost = (doc) => {
+    setAiOpen(false);
+    setAiBrief('');
     setPostForm({
       id: doc.id,
       title: doc.title || '',
@@ -161,6 +229,39 @@ export default function AdminBlog() {
     });
     setPostDrawerOpen(true);
   };
+
+  const generateDraftMutation = useMutation({
+    mutationFn: async () => {
+      if (aiBrief.trim().length < 10) {
+        throw new Error('Опишите тезисы подробнее (минимум 10 символов)');
+      }
+      const selectedCat = categories.find((c) => String(c.id) === String(postForm.category));
+      return AdminCmsService.generateBlogDraft({
+        brief: aiBrief.trim(),
+        categoryTitle: selectedCat?.title || '',
+        tone: aiTone,
+        length: aiLength,
+        existingTitle: postForm.title.trim(),
+      });
+    },
+    onSuccess: (draft) => {
+      const lexicalContent = markdownToLexical(draft.contentMarkdown || '');
+      setPostForm((prev) => ({
+        ...prev,
+        title: draft.title || prev.title,
+        excerpt: draft.excerpt || prev.excerpt,
+        contentMarkdown: lexicalContent,
+        readingTime: draft.readingTime || estimateReadingTime(lexicalContent),
+        seoTitle: draft.seoTitle || prev.seoTitle,
+        seoDescription: draft.seoDescription || prev.seoDescription,
+      }));
+      setAiOpen(false);
+      toast.success('Черновик сгенерирован — проверьте текст и добавьте фото');
+    },
+    onError: (err) => {
+      toast.error(err?.response?.data?.error || err?.message || 'Не удалось сгенерировать статью');
+    },
+  });
 
   const savePostMutation = useMutation({
     mutationFn: async ({ overrideStatus, openPreviewAfter }) => {
@@ -272,9 +373,14 @@ export default function AdminBlog() {
 
         <HeaderActions>
           {tab === 'posts' ? (
-            <ActionButton type="button" $variant="primary" onClick={openCreatePost}>
-              <PlusOutlined /> Новая статья
-            </ActionButton>
+            <>
+              <ActionButton type="button" onClick={() => openCreatePost(true)}>
+                <ThunderboltOutlined /> Сгенерировать с ИИ
+              </ActionButton>
+              <ActionButton type="button" $variant="primary" onClick={() => openCreatePost(false)}>
+                <PlusOutlined /> Новая статья
+              </ActionButton>
+            </>
           ) : (
             <ActionButton
               type="button"
@@ -523,6 +629,83 @@ export default function AdminBlog() {
         }
       >
         <FormGrid>
+          <AiPanel>
+            <AiPanelHeader>
+              <AiPanelTitle>
+                <ThunderboltOutlined /> Генерация черновика по тезисам (ИИ)
+              </AiPanelTitle>
+              <AiToggleBtn type="button" onClick={() => setAiOpen((v) => !v)}>
+                {aiOpen ? 'Свернуть' : 'Открыть генератор'}
+              </AiToggleBtn>
+            </AiPanelHeader>
+
+            {aiOpen && (
+              <>
+                <FormField>
+                  <FieldLabel>Тезисы, пересказ или заметки *</FieldLabel>
+                  <TextArea
+                    value={aiBrief}
+                    onChange={(e) => setAiBrief(e.target.value)}
+                    placeholder="Например: Провели весеннюю встречу VAGClub21 на набережной в Чебоксарах, приехало около 40 машин — Golf GTI, Octavia RS, Audi A4. Пообщались, сделали общие фото, обсудили планы на открытие сезона и выезд на трек..."
+                    style={{ minHeight: '9.5rem' }}
+                    disabled={generateDraftMutation.isPending}
+                  />
+                </FormField>
+
+                <FormGrid $cols={2}>
+                  <FormField>
+                    <FieldLabel>Стиль текста</FieldLabel>
+                    <SelectInput
+                      value={aiTone}
+                      onChange={(e) => setAiTone(e.target.value)}
+                      disabled={generateDraftMutation.isPending}
+                    >
+                      <option value="club">Клубный дружеский</option>
+                      <option value="story">Живой репортаж</option>
+                      <option value="expert">Экспертный / технический</option>
+                    </SelectInput>
+                  </FormField>
+
+                  <FormField>
+                    <FieldLabel>Объём статьи</FieldLabel>
+                    <SelectInput
+                      value={aiLength}
+                      onChange={(e) => setAiLength(e.target.value)}
+                      disabled={generateDraftMutation.isPending}
+                    >
+                      <option value="short">Короткая заметка (~300 слов)</option>
+                      <option value="medium">Стандартная статья (~600 слов)</option>
+                      <option value="long">Подробный материал (~1000 слов)</option>
+                    </SelectInput>
+                  </FormField>
+                </FormGrid>
+
+                <AiActionsRow>
+                  <FieldHint style={{ margin: 0 }}>
+                    Заполнит заголовок, анонс, текст статьи и SEO-поля. Существующий текст будет заменён.
+                  </FieldHint>
+                  <ActionButton
+                    type="button"
+                    $size="sm"
+                    $variant="primary"
+                    disabled={generateDraftMutation.isPending || aiBrief.trim().length < 10}
+                    onClick={() => generateDraftMutation.mutate()}
+                  >
+                    {generateDraftMutation.isPending ? (
+                      <>
+                        <Spin size="small" /> Генерируем…
+                      </>
+                    ) : (
+                      <>
+                        <ThunderboltOutlined /> Сгенерировать черновик
+                      </>
+                    )}
+                  </ActionButton>
+                </AiActionsRow>
+              </>
+            )}
+          </AiPanel>
+
           <FormField>
             <FieldLabel>Заголовок *</FieldLabel>
             <TextInput
@@ -628,6 +811,9 @@ export default function AdminBlog() {
             <RichTextEditor
               value={postForm.contentMarkdown}
               onChange={(val) => setPostForm((p) => ({ ...p, contentMarkdown: val }))}
+              enableMedia={true}
+              enableAi={true}
+              aiContext="blog"
             />
             <FieldHint>
               Оценка времени чтения: ~{estimateReadingTime(postForm.contentMarkdown)} мин

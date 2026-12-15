@@ -20,7 +20,15 @@ import {
 } from '@ant-design/icons';
 
 import {usePartnerCategories} from '@/hooks/usePartnerCategories';
-import TextArea from "antd/lib/input/TextArea";
+import {useUser} from '@/hooks/useUser';
+import {hasAdminAccess} from '@/config/roles';
+import RichTextEditor from '@/components/admin/rich-text-editor';
+import {
+  ensureLexical,
+  extractPlainDescription,
+  parseRichDescription,
+  serializeRichDescription,
+} from '@/lib/lexical-converter';
 import CmsService from "@/services/cms.service";
 import toast from "react-hot-toast";
 import {TYPE} from "@/constants";
@@ -198,7 +206,7 @@ const formatPhoneForMask = (raw) => {
 
 const mapCompanyToFormValues = (values) => ({
   title: values?.title ?? '',
-  description: values?.description ?? '',
+  description: ensureLexical(parseRichDescription(values?.description) || values?.description || ''),
 
   categories: Array.isArray(values?.categories)
     ? values.categories
@@ -274,6 +282,16 @@ const PartnerForm = ({type, onSuccess, onClose, values}) => {
   const [form] = Form.useForm();
 
   const isUpdate = type === TYPE.UPDATE;
+  const {data: currentUser} = useUser();
+  const canUseAi = hasAdminAccess(currentUser?.roles);
+
+  const uploadInlinePartnerMedia = async (file) => {
+    const compressed = await compressImageFile(file);
+    const res = await CmsService.uploadPartnerMedia(compressed);
+    const doc = res?.doc || res?.data?.doc || res?.data || res;
+    if (!doc?.url) throw new Error('Не удалось загрузить фото');
+    return doc;
+  };
 
   const {partnerCategories = [], isLoading: categoriesLoading} = usePartnerCategories();
 
@@ -493,7 +511,7 @@ const PartnerForm = ({type, onSuccess, onClose, values}) => {
           formValues.title.trim(),
 
         description:
-          formValues.description.trim(),
+          serializeRichDescription(ensureLexical(formValues.description)),
 
         categories:
           formValues.categories ?? [],
@@ -680,12 +698,19 @@ const PartnerForm = ({type, onSuccess, onClose, values}) => {
               label="Описание компании"
               rules={[
                 {
-                  required: true,
-                  message: 'Добавь описание компании',
+                  validator: (_, val) =>
+                    extractPlainDescription(val)
+                      ? Promise.resolve()
+                      : Promise.reject(new Error('Добавь описание компании')),
                 },
               ]}
             >
-              <TextArea
+              <RichTextEditor
+                minHeight="18rem"
+                enableMedia={true}
+                onUploadMedia={uploadInlinePartnerMedia}
+                enableAi={canUseAi}
+                aiContext="partner"
                 placeholder="Расскажи о компании, товарах и услугах"
               />
             </Form.Item>

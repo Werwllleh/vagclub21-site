@@ -1,10 +1,12 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import styled from 'styled-components';
+import { Image } from 'antd';
 import { Swiper, SwiperSlide } from 'swiper/react';
-import { Keyboard, Navigation, Pagination } from 'swiper/modules';
+import { EffectFade, Keyboard, Pagination } from 'swiper/modules';
 import 'swiper/css';
+import 'swiper/css/effect-fade';
 import 'swiper/css/pagination';
 import { customTheme } from '@/styles/theme';
 import { CMS_URL } from '@/constants';
@@ -26,27 +28,35 @@ const Figure = styled.figure`
   gap: 0.9rem;
 `;
 
-const ImageFrame = styled.button`
+const ImageFrame = styled.div`
   position: relative;
   display: block;
   width: 100%;
-  padding: 0;
   border: 1px solid rgba(24, 34, 50, 0.08);
   border-radius: 1.6rem;
   overflow: hidden;
   background-color: #f4f7fb;
   cursor: zoom-in;
 
-  img {
-    width: 100%;
-    max-height: 60rem;
-    object-fit: cover;
+  .ant-image.ant-image {
     display: block;
-    transition: transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+    width: 100%;
+
+    img {
+      width: 100%;
+      max-height: 60rem;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .ant-image-cover {
+      display: none;
+    }
   }
 
   @media (hover: hover) {
-    &:hover img {
+    &:hover .ant-image.ant-image img {
       transform: scale(1.025);
     }
   }
@@ -64,121 +74,221 @@ const CarouselFigure = styled.figure`
   width: 100%;
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: 1.2rem;
 `;
 
 const CarouselBox = styled.div`
   position: relative;
-  border-radius: 1.6rem;
-  overflow: hidden;
-  background-color: #182232;
-  border: 1px solid rgba(24, 34, 50, 0.08);
-
-  .swiper-slide {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    background-color: #182232;
-  }
-
-  .swiper-pagination-bullet {
-    background: rgba(255, 255, 255, 0.55);
-    opacity: 1;
-    transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.4s ease;
-  }
-
-  .swiper-pagination-bullet-active {
-    background: #ffffff;
-    transform: scale(1.25);
-  }
-`;
-
-const SlideButton = styled.button`
-  display: block;
   width: 100%;
-  padding: 0;
-  border: none;
-  background: transparent;
-  cursor: zoom-in;
-
-  img {
-    width: 100%;
-    aspect-ratio: 16 / 10;
-    max-height: 54rem;
-    object-fit: cover;
-    display: block;
-  }
-`;
-
-const CounterBadge = styled.span`
-  position: absolute;
-  top: 1.2rem;
-  right: 1.2rem;
-  z-index: 4;
-  padding: 0.45rem 1rem;
-  border-radius: 999px;
-  background-color: rgba(24, 34, 50, 0.72);
-  backdrop-filter: blur(8px);
-  color: ${customTheme.color.white};
-  font-family: ${customTheme.font.main};
-  font-size: 1.2rem;
-  font-weight: 600;
-  pointer-events: none;
-`;
-
-const NavBtn = styled.button`
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  ${({ $dir }) => ($dir === 'prev' ? 'left: 1.2rem;' : 'right: 1.2rem;')}
-  z-index: 4;
-  width: 4rem;
-  height: 4rem;
-  border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  background-color: rgba(24, 34, 50, 0.65);
-  backdrop-filter: blur(8px);
-  color: ${customTheme.color.white};
-  font-size: 1.8rem;
-  line-height: 1;
-  display: none;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: background-color 0.4s cubic-bezier(0.16, 1, 0.3, 1),
-    transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  min-width: 0;
+  aspect-ratio: 1 / 1;
+  border-radius: 2rem;
+  overflow: hidden;
+  border: 1px solid rgba(24, 34, 50, 0.08);
+  box-shadow: 0 1.4rem 3.8rem rgba(24, 34, 50, 0.1);
+  background-color: #0e1520;
 
   @media (min-width: ${customTheme.breakpoint.tablet}) {
-    display: inline-flex;
+    aspect-ratio: 4 / 3;
+    max-height: 58rem;
   }
 
-  @media (hover: hover) {
-    &:hover {
-      background-color: rgba(0, 76, 157, 0.9);
-      transform: translateY(-50%) scale(1.06);
+  &:hover {
+    .inline-carousel__nav {
+      opacity: 1;
+      transform: translateY(-50%) scale(1);
+    }
+  }
+
+  .swiper {
+    width: 100%;
+    height: 100%;
+
+    .swiper-wrapper {
+      height: 100%;
+    }
+
+    .swiper-slide {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      cursor: zoom-in;
+      overflow: hidden;
+      background-color: #0e1520;
+
+      &::after {
+        content: '';
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 7rem;
+        background: linear-gradient(to top, rgba(13, 21, 32, 0.42), transparent);
+        pointer-events: none;
+        z-index: 3;
+      }
+
+      .ant-image.ant-image {
+        display: block;
+        width: 100%;
+        height: 100%;
+        position: relative;
+        z-index: 2;
+
+        img {
+          width: 100%;
+          height: 100%;
+          object-fit: cover;
+          object-position: center;
+          display: block;
+          transform: scale(1.05);
+          transition: transform 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .ant-image-cover {
+          display: none;
+        }
+      }
+
+      &.swiper-slide-active {
+        .ant-image.ant-image img {
+          transform: scale(1);
+        }
+      }
+    }
+
+    .swiper-pagination {
+      bottom: 1.6rem;
+      z-index: 4;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.6rem;
+      pointer-events: none;
+    }
+
+    .swiper-pagination-bullet {
+      pointer-events: auto;
+      width: 0.7rem;
+      height: 0.7rem;
+      margin: 0;
+      background-color: rgba(255, 255, 255, 0.45);
+      opacity: 1;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.28);
+      transition: width 0.45s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.35s ease;
+    }
+
+    .swiper-pagination-bullet-active {
+      width: 2.6rem;
+      border-radius: 999px;
+      background-color: ${customTheme.color.white};
+    }
+  }
+
+  .inline-carousel__nav {
+    position: absolute;
+    top: 50%;
+    z-index: 5;
+    width: 4.4rem;
+    height: 4.4rem;
+    border-radius: 50%;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background-color: rgba(255, 255, 255, 0.9);
+    color: ${customTheme.color.primaryDark};
+    border: 1px solid rgba(24, 34, 50, 0.08);
+    box-shadow: 0 0.8rem 2.4rem rgba(14, 21, 32, 0.18);
+    cursor: pointer;
+    opacity: 0;
+    transform: translateY(-50%) scale(0.92);
+    transition:
+      opacity 0.45s cubic-bezier(0.16, 1, 0.3, 1),
+      transform 0.45s cubic-bezier(0.16, 1, 0.3, 1),
+      background-color 0.3s ease,
+      color 0.3s ease;
+
+    @media (min-width: ${customTheme.breakpoint.tablet}) {
+      display: inline-flex;
+    }
+
+    svg {
+      width: 1.8rem;
+      height: 1.8rem;
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        background-color: ${customTheme.color.primaryDark};
+        color: ${customTheme.color.white};
+      }
+    }
+
+    &--prev {
+      left: 1.6rem;
+    }
+
+    &--next {
+      right: 1.6rem;
+    }
+  }
+
+  .inline-carousel__counter {
+    position: absolute;
+    right: 1.6rem;
+    bottom: 1.4rem;
+    z-index: 5;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.55rem 1.1rem;
+    border-radius: 999px;
+    background-color: rgba(14, 21, 32, 0.62);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    color: rgba(255, 255, 255, 0.72);
+    font-family: ${customTheme.font.primary};
+    font-size: 1.15rem;
+    font-weight: 500;
+    line-height: 1;
+    pointer-events: none;
+
+    strong {
+      color: ${customTheme.color.white};
+      font-weight: 700;
     }
   }
 `;
 
 const ThumbsStrip = styled.div`
+  position: relative;
   display: flex;
-  gap: 0.7rem;
+  gap: 1.1rem;
   overflow-x: auto;
-  padding-bottom: 0.2rem;
+  padding-bottom: 0.4rem;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
 `;
 
 const ThumbItem = styled.button`
-  flex: 0 0 auto;
-  width: 7.4rem;
-  height: 5.2rem;
+  width: 8.4rem;
+  height: 6.8rem;
+  flex-shrink: 0;
   padding: 0;
-  border-radius: 0.8rem;
+  border-radius: 1.2rem;
   overflow: hidden;
   border: 2px solid ${({ $active }) => ($active ? customTheme.color.primary : 'transparent')};
-  opacity: ${({ $active }) => ($active ? 1 : 0.6)};
-  background-color: #eef2f6;
+  opacity: ${({ $active }) => ($active ? 1 : 0.62)};
+  background-color: #f4f7fb;
+  box-shadow: ${({ $active }) => ($active ? '0 0.6rem 1.6rem rgba(0, 76, 157, 0.2)' : 'none')};
   cursor: pointer;
-  transition: opacity 0.35s ease, border-color 0.35s ease;
+  transition:
+    opacity 0.4s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.35s ease,
+    transform 0.4s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.4s ease;
 
   img {
     width: 100%;
@@ -187,141 +297,15 @@ const ThumbItem = styled.button`
     display: block;
   }
 
-  &:hover {
-    opacity: 1;
+  @media (hover: hover) {
+    &:hover {
+      opacity: 0.92;
+      transform: translateY(-2px);
+    }
   }
 `;
-
-const LightboxBackdrop = styled.div`
-  position: fixed;
-  inset: 0;
-  z-index: 2000;
-  background-color: rgba(12, 18, 28, 0.92);
-  backdrop-filter: blur(8px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 2rem;
-`;
-
-const LightboxInner = styled.div`
-  position: relative;
-  max-width: 92vw;
-  max-height: 88vh;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 1.2rem;
-
-  img {
-    max-width: 92vw;
-    max-height: 78vh;
-    object-fit: contain;
-    border-radius: 1rem;
-    display: block;
-  }
-`;
-
-const LightboxClose = styled.button`
-  position: fixed;
-  top: 1.8rem;
-  right: 1.8rem;
-  width: 4.4rem;
-  height: 4.4rem;
-  border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  background-color: rgba(24, 34, 50, 0.7);
-  color: ${customTheme.color.white};
-  font-size: 2rem;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-`;
-
-const LightboxNav = styled.button`
-  position: fixed;
-  top: 50%;
-  transform: translateY(-50%);
-  ${({ $dir }) => ($dir === 'prev' ? 'left: 1.8rem;' : 'right: 1.8rem;')}
-  width: 4.6rem;
-  height: 4.6rem;
-  border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  background-color: rgba(24, 34, 50, 0.7);
-  color: ${customTheme.color.white};
-  font-size: 2.2rem;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-`;
-
-const LightboxCaption = styled.p`
-  margin: 0;
-  color: rgba(255, 255, 255, 0.85);
-  font-size: 1.4rem;
-  text-align: center;
-  max-width: 68rem;
-`;
-
-function SimpleLightbox({ slides, startIndex = 0, onClose }) {
-  const [idx, setIdx] = useState(startIndex);
-  const current = slides[idx];
-
-  useEffect(() => {
-    const onKey = (e) => {
-      if (e.key === 'Escape') onClose();
-      if (e.key === 'ArrowRight' && slides.length > 1) setIdx((p) => (p + 1) % slides.length);
-      if (e.key === 'ArrowLeft' && slides.length > 1) setIdx((p) => (p - 1 + slides.length) % slides.length);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose, slides.length]);
-
-  if (!current) return null;
-
-  return (
-    <LightboxBackdrop onClick={onClose}>
-      <LightboxClose type="button" onClick={onClose} aria-label="Закрыть">
-        ✕
-      </LightboxClose>
-      {slides.length > 1 && (
-        <>
-          <LightboxNav
-            type="button"
-            $dir="prev"
-            aria-label="Предыдущее фото"
-            onClick={(e) => {
-              e.stopPropagation();
-              setIdx((p) => (p - 1 + slides.length) % slides.length);
-            }}
-          >
-            ‹
-          </LightboxNav>
-          <LightboxNav
-            type="button"
-            $dir="next"
-            aria-label="Следующее фото"
-            onClick={(e) => {
-              e.stopPropagation();
-              setIdx((p) => (p + 1) % slides.length);
-            }}
-          >
-            ›
-          </LightboxNav>
-        </>
-      )}
-      <LightboxInner onClick={(e) => e.stopPropagation()}>
-        <img src={current.src} alt={current.alt || ''} />
-        {current.caption ? <LightboxCaption>{current.caption}</LightboxCaption> : null}
-      </LightboxInner>
-    </LightboxBackdrop>
-  );
-}
 
 export function BlogInlineImage({ fields }) {
-  const [lightboxOpen, setLightboxOpen] = useState(false);
   const src = normalizeSrc(fields?.src);
   if (!src) return null;
 
@@ -330,121 +314,157 @@ export function BlogInlineImage({ fields }) {
   const isWide = fields?.layout === 'wide';
 
   return (
-    <>
-      <Figure $wide={isWide}>
-        <ImageFrame type="button" onClick={() => setLightboxOpen(true)} aria-label="Открыть фото на весь экран">
-          <img src={src} alt={alt} loading="lazy" />
-        </ImageFrame>
-        {caption ? <FigCaption>{caption}</FigCaption> : null}
-      </Figure>
-      {lightboxOpen && (
-        <SimpleLightbox
-          slides={[{ src, alt, caption }]}
-          startIndex={0}
-          onClose={() => setLightboxOpen(false)}
+    <Figure $wide={isWide}>
+      <ImageFrame>
+        <Image
+          src={src}
+          alt={alt}
+          loading="lazy"
+          style={{
+            width: '100%',
+            maxHeight: '60rem',
+            objectFit: 'cover',
+            display: 'block',
+          }}
+          preview={{
+            mask: false,
+            movable: false,
+          }}
         />
-      )}
-    </>
+      </ImageFrame>
+      {caption ? <FigCaption>{caption}</FigCaption> : null}
+    </Figure>
   );
 }
 
 export function BlogInlineCarousel({ fields }) {
   const [swiperInst, setSwiperInst] = useState(null);
   const [activeIndex, setActiveIndex] = useState(0);
-  const [lightboxIndex, setLightboxIndex] = useState(null);
+  const thumbsRef = useRef(null);
 
-  const items = Array.isArray(fields?.items)
-    ? fields.items
-        .map((it) => ({
-          src: normalizeSrc(it?.src),
-          alt: it?.alt || fields?.caption || 'Фото карусели',
-          caption: it?.caption || fields?.caption || '',
-        }))
-        .filter((it) => it.src)
-    : [];
+  useEffect(() => {
+    const strip = thumbsRef.current;
+    if (!strip) return;
+    const activeEl = strip.children[activeIndex];
+    if (!activeEl) return;
+    const targetLeft = activeEl.offsetLeft - (strip.clientWidth - activeEl.offsetWidth) / 2;
+    strip.scrollTo({
+      left: Math.max(0, targetLeft),
+      behavior: 'smooth',
+    });
+  }, [activeIndex]);
+
+  const items = useMemo(
+    () =>
+      Array.isArray(fields?.items)
+        ? fields.items
+            .map((it) => ({
+              src: normalizeSrc(it?.src),
+              alt: it?.alt || fields?.caption || 'Фото карусели',
+              caption: it?.caption || fields?.caption || '',
+            }))
+            .filter((it) => it.src)
+        : [],
+    [fields],
+  );
+
+  const previewItems = useMemo(() => items.map((it) => it.src), [items]);
 
   if (!items.length) return null;
 
   return (
-    <>
-      <CarouselFigure>
-        <CarouselBox>
-          <CounterBadge>
-            {activeIndex + 1} / {items.length}
-          </CounterBadge>
-
-          {items.length > 1 && (
-            <>
-              <NavBtn
-                type="button"
-                $dir="prev"
-                aria-label="Предыдущий слайд"
-                onClick={() => swiperInst?.slidePrev()}
-              >
-                ‹
-              </NavBtn>
-              <NavBtn
-                type="button"
-                $dir="next"
-                aria-label="Следующий слайд"
-                onClick={() => swiperInst?.slideNext()}
-              >
-                ›
-              </NavBtn>
-            </>
-          )}
-
+    <CarouselFigure>
+      <CarouselBox>
+        <Image.PreviewGroup items={previewItems}>
           <Swiper
-            modules={[Navigation, Pagination, Keyboard]}
+            modules={[EffectFade, Pagination, Keyboard]}
+            effect="fade"
+            fadeEffect={{ crossFade: true }}
+            speed={700}
+            rewind={items.length > 1}
+            className="custom-pagination"
             onSwiper={setSwiperInst}
             onSlideChange={(sw) => setActiveIndex(sw.realIndex)}
-            pagination={{ clickable: true }}
+            pagination={{
+              enabled: items.length > 1,
+              clickable: true,
+            }}
             keyboard={{ enabled: true }}
-            speed={650}
             spaceBetween={0}
             slidesPerView={1}
           >
             {items.map((item, idx) => (
               <SwiperSlide key={`${item.src}-${idx}`}>
-                <SlideButton
-                  type="button"
-                  onClick={() => setLightboxIndex(idx)}
-                  aria-label={`Открыть фото ${idx + 1} на весь экран`}
-                >
-                  <img src={item.src} alt={item.alt} loading="lazy" />
-                </SlideButton>
+                <Image
+                  loading={idx === 0 ? 'eager' : 'lazy'}
+                  fetchPriority={idx === 0 ? 'high' : 'auto'}
+                  src={item.src}
+                  alt={item.alt}
+                  style={{
+                    height: '100%',
+                    width: '100%',
+                    objectFit: 'cover',
+                    objectPosition: 'center',
+                  }}
+                  preview={{
+                    mask: false,
+                    movable: false,
+                  }}
+                />
               </SwiperSlide>
             ))}
           </Swiper>
-        </CarouselBox>
+        </Image.PreviewGroup>
 
         {items.length > 1 && (
-          <ThumbsStrip>
-            {items.map((item, idx) => (
-              <ThumbItem
-                key={`thumb-${item.src}-${idx}`}
-                type="button"
-                $active={idx === activeIndex}
-                onClick={() => swiperInst?.slideTo(idx)}
-                aria-label={`Слайд ${idx + 1}`}
-              >
-                <img src={item.src} alt="" loading="lazy" />
-              </ThumbItem>
-            ))}
-          </ThumbsStrip>
+          <>
+            <button
+              type="button"
+              className="inline-carousel__nav inline-carousel__nav--prev"
+              aria-label="Предыдущее фото"
+              onClick={() => swiperInst?.slidePrev()}
+            >
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M10 3.5L5.5 8L10 12.5" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              className="inline-carousel__nav inline-carousel__nav--next"
+              aria-label="Следующее фото"
+              onClick={() => swiperInst?.slideNext()}
+            >
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M6 3.5L10.5 8L6 12.5" />
+              </svg>
+            </button>
+            <span className="inline-carousel__counter" aria-hidden="true">
+              <strong>{String(activeIndex + 1).padStart(2, '0')}</strong>
+              <span>/</span>
+              <span>{String(items.length).padStart(2, '0')}</span>
+            </span>
+          </>
         )}
+      </CarouselBox>
 
-        {fields?.caption ? <FigCaption>{fields.caption}</FigCaption> : null}
-      </CarouselFigure>
-
-      {lightboxIndex !== null && (
-        <SimpleLightbox
-          slides={items}
-          startIndex={lightboxIndex}
-          onClose={() => setLightboxIndex(null)}
-        />
+      {items.length > 1 && (
+        <ThumbsStrip ref={thumbsRef} data-lenis-prevent>
+          {items.map((item, idx) => (
+            <ThumbItem
+              key={`thumb-${item.src}-${idx}`}
+              type="button"
+              $active={idx === activeIndex}
+              onClick={() => swiperInst?.slideTo(idx)}
+              aria-label={`Слайд ${idx + 1}`}
+            >
+              <img src={item.src} alt="" loading="lazy" />
+            </ThumbItem>
+          ))}
+        </ThumbsStrip>
       )}
-    </>
+
+      {fields?.caption ? <FigCaption>{fields.caption}</FigCaption> : null}
+    </CarouselFigure>
   );
 }
 

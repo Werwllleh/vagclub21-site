@@ -10,7 +10,7 @@ import 'swiper/css/effect-fade';
 import 'swiper/css/pagination';
 import Link from "next/link";
 import Drive2Icon from "@/components/icons/drive2-icon";
-import {useMemo, useState} from "react";
+import {useEffect, useMemo, useRef, useState} from "react";
 import {Image} from "antd";
 import CarsOthers from "@/components/cars/cars-others";
 import SvgIcon from "@/components/svg-icon";
@@ -688,6 +688,7 @@ const Drive2Button = styled(Link)`
 `
 
 const ThumbsRow = styled.div`
+    position: relative;
     display: flex;
     gap: 1.1rem;
     overflow-x: auto;
@@ -733,6 +734,19 @@ const ThumbBtn = styled.button`
 const CarDetail = ({carData, breadcrumbs = []}) => {
   const [swiperRef, setSwiperRef] = useState(null);
   const [activeSlide, setActiveSlide] = useState(0);
+  const thumbsRef = useRef(null);
+
+  useEffect(() => {
+    const strip = thumbsRef.current;
+    if (!strip) return;
+    const activeEl = strip.children[activeSlide];
+    if (!activeEl) return;
+    const targetLeft = activeEl.offsetLeft - (strip.clientWidth - activeEl.offsetWidth) / 2;
+    strip.scrollTo({
+      left: Math.max(0, targetLeft),
+      behavior: 'smooth',
+    });
+  }, [activeSlide]);
 
   const carImages = useMemo(() => {
     if (!Array.isArray(carData?.carsImages) || !carData.carsImages.length) return [];
@@ -856,7 +870,7 @@ const CarDetail = ({carData, breadcrumbs = []}) => {
               </Gallery>
 
               {carImages.length > 1 && (
-                <ThumbsRow data-lenis-prevent>
+                <ThumbsRow ref={thumbsRef} data-lenis-prevent>
                   {carImages.map((image, idx) => (
                     <ThumbBtn
                       key={image.url}

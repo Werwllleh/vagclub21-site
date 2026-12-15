@@ -95,6 +95,13 @@ const Navigation = styled.div`
 `
 
 const Gallery = styled.div`
+    user-select: none;
+
+    a,
+    img {
+        -webkit-user-drag: none;
+        user-select: none;
+    }
 
     .swiper {
         overflow: unset;
@@ -143,6 +150,30 @@ const CarsOthers = ({title}) => {
   }, [pathname])
 
   const swiperRef = useRef(null);
+  const pointerStartRef = useRef({x: 0, y: 0});
+  const isDraggingRef = useRef(false);
+
+  const handlePointerDownCapture = (e) => {
+    pointerStartRef.current = {x: e.clientX, y: e.clientY};
+    isDraggingRef.current = false;
+  };
+
+  const handlePointerMoveCapture = (e) => {
+    if (isDraggingRef.current) return;
+    const dx = e.clientX - pointerStartRef.current.x;
+    const dy = e.clientY - pointerStartRef.current.y;
+    if (Math.hypot(dx, dy) > 6) {
+      isDraggingRef.current = true;
+    }
+  };
+
+  const handleClickCapture = (e) => {
+    if (isDraggingRef.current) {
+      e.preventDefault();
+      e.stopPropagation();
+      isDraggingRef.current = false;
+    }
+  };
 
   return (
     <>
@@ -168,13 +199,20 @@ const CarsOthers = ({title}) => {
             </Navigation>
           </Head>
           <Main>
-            <Gallery>
+            <Gallery
+              onPointerDownCapture={handlePointerDownCapture}
+              onPointerMoveCapture={handlePointerMoveCapture}
+              onClickCapture={handleClickCapture}
+            >
               <Swiper
                 onSwiper={(swiper) => {
                   swiperRef.current = swiper;
                 }}
                 spaceBetween={20}
                 slidesPerView={"auto"}
+                threshold={6}
+                preventClicks={true}
+                preventClicksPropagation={true}
               >
                 {otherCarsData.map((car) => {
                   return (

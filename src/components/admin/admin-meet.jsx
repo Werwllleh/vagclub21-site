@@ -176,6 +176,9 @@ export default function AdminMeet() {
             <RichTextEditor
               value={form.descriptionMarkdown}
               onChange={(val) => setForm((f) => ({ ...f, descriptionMarkdown: val }))}
+              enableMedia={true}
+              enableAi={true}
+              aiContext="meet"
             />
           </FormField>
         </FormGrid>

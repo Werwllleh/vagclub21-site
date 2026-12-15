@@ -28,6 +28,9 @@ import {useLenis} from "lenis/react";
 import {useQuery} from "@tanstack/react-query";
 import PartnersService from "@/services/partners.service";
 import Loader from "@/components/loader";
+import { RichText } from "@payloadcms/richtext-lexical/react";
+import { blogRichTextConverters } from "@/components/blog/blog-inline-media";
+import { parseRichDescription } from "@/lib/lexical-converter";
 
 // оверлей на время загрузки чанка с модалками: пользователь видит отклик сразу,
 // а не паузу до открытия формы (на медленной сети чанк грузится 1-3 сек)
@@ -142,12 +145,73 @@ const PartnerInfoBody = styled.div`
 
 const PartnerInfoDescription = styled.div`
     max-width: 105rem;
-    font-size: 1.3rem;
-    white-space: pre-wrap;
-    line-height: 1.55;
+    font-size: 1.5rem;
+    line-height: 1.7;
 
     @media (min-width: ${customTheme.breakpoint.mobile}) {
-        font-size: clamp(1.4rem, 5vw, 1.6rem);
+        font-size: clamp(1.5rem, 1.5vw, 1.7rem);
+    }
+
+    &.payload-richtext {
+        white-space: normal;
+
+        h1 {
+            font-size: clamp(2.2rem, 2.8vw, 2.8rem);
+            font-weight: 700;
+            line-height: 1.28;
+            margin: 2.6rem 0 1.2rem;
+        }
+
+        h2 {
+            font-size: clamp(2rem, 2.4vw, 2.5rem);
+            font-weight: 700;
+            line-height: 1.3;
+            margin: 2.8rem 0 1.2rem;
+        }
+
+        h3 {
+            font-size: clamp(1.75rem, 2vw, 2.05rem);
+            font-weight: 600;
+            line-height: 1.35;
+            margin: 2.2rem 0 1rem;
+        }
+
+        h4 {
+            font-size: clamp(1.6rem, 1.7vw, 1.8rem);
+            font-weight: 600;
+            line-height: 1.4;
+            margin: 1.8rem 0 0.8rem;
+        }
+
+        p,
+        li,
+        ol,
+        ul,
+        a {
+            font-size: clamp(1.5rem, 1.5vw, 1.7rem);
+            line-height: 1.75;
+        }
+
+        p {
+            margin: 0 0 1.4rem;
+        }
+
+        ul,
+        ol {
+            margin: 1.2rem 0 1.6rem;
+        }
+
+        .list-bullet li {
+            padding-left: 1.8rem;
+
+            &::before {
+                top: 1.15rem;
+            }
+        }
+
+        > div > :first-child {
+            margin-top: 0;
+        }
     }
 `
 
@@ -576,27 +640,34 @@ const PartnerDetail = ({partnerData, breadcrumbs = []}) => {
       <PartnerMain>
         <Container>
           <Breadcrumbs items={breadcrumbs} />
-          {partnerData?.description && (
-            <PartnerInfoDescription>
-              <p>{partnerData.description}</p>
-              {partnerData?.discount && (
-                <PartnerDiscount>
-                  Компания предоставляет клубную скидку до&nbsp;<b>{partnerData?.discount}%</b>
-                </PartnerDiscount>
-              )}
-              {partnerData?.address && (
-                <PartnerInfoAddress>
-                  {partnerData?.contacts?.yandexMaps ? (
-                    <Link href={partnerData?.contacts?.yandexMaps} target="_blank" rel="noopener noreferrer">
-                      | {partnerData.address}
-                    </Link>) : (
-                    <p>
-                      | {partnerData.address}
-                    </p>
-                  )}
-                </PartnerInfoAddress>)}
-            </PartnerInfoDescription>
-          )}
+          {partnerData?.description && (() => {
+            const richDesc = parseRichDescription(partnerData.description);
+            return (
+              <PartnerInfoDescription className={richDesc ? 'payload-richtext' : undefined}>
+                {richDesc ? (
+                  <RichText data={richDesc} converters={blogRichTextConverters} />
+                ) : (
+                  <p style={{ whiteSpace: 'pre-wrap' }}>{partnerData.description}</p>
+                )}
+                {partnerData?.discount && (
+                  <PartnerDiscount>
+                    Компания предоставляет клубную скидку до&nbsp;<b>{partnerData?.discount}%</b>
+                  </PartnerDiscount>
+                )}
+                {partnerData?.address && (
+                  <PartnerInfoAddress>
+                    {partnerData?.contacts?.yandexMaps ? (
+                      <Link href={partnerData?.contacts?.yandexMaps} target="_blank" rel="noopener noreferrer">
+                        | {partnerData.address}
+                      </Link>) : (
+                      <p>
+                        | {partnerData.address}
+                      </p>
+                    )}
+                  </PartnerInfoAddress>)}
+              </PartnerInfoDescription>
+            );
+          })()}
           <PartnerFooter>
             {partnerData?.contacts && (
               <PartnerContacts>

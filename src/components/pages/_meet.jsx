@@ -3,6 +3,7 @@ import React, {useEffect, useState} from 'react';
 import Breadcrumbs from "@/components/UI/breadcrumbs";
 import {useMeet} from "@/hooks/useMeet";
 import {RichText} from "@payloadcms/richtext-lexical/react";
+import {blogRichTextConverters} from "@/components/blog/blog-inline-media";
 import Loading from "@/components/loading";
 import Link from "next/link";
 import Image from "next/image";
@@ -58,7 +59,7 @@ const Meet = ({meetData, initialIsCurrent = false, breadcrumbs = []}) => {
                 {meet?.description && (
                   <div className="meet-info__description">
                     <h3 className="meet-info__group-title">Описание:</h3>
-                    <RichText data={meet.description}/>
+                    <RichText data={meet.description} converters={blogRichTextConverters}/>
                   </div>
                 )}
                 {meet?.address && (

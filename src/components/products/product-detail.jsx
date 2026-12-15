@@ -12,6 +12,7 @@ import { Image as AntImage } from 'antd';
 import { SendOutlined } from '@ant-design/icons';
 import Loader from '@/components/loader';
 import { RichText } from '@payloadcms/richtext-lexical/react';
+import { blogRichTextConverters } from '@/components/blog/blog-inline-media';
 import Link from 'next/link';
 import ProductLabel from '@/components/products/product-label';
 import AnimateSection from '@/components/blocks/animate-section';
@@ -216,7 +217,7 @@ const ProductDetail = ({ slug, initialData = null, breadcrumbs = [] }) => {
                       <RichText
                         data={product.description}
                         converters={({ defaultConverters }) => ({
-                          ...defaultConverters,
+                          ...blogRichTextConverters({ defaultConverters }),
                           heading: ({ node, nodesToJSX }) => {
                             const children = nodesToJSX({ nodes: node.children });
                             // Нормализуем заголовки из CMS (h1/h5/h6 -> h3), чтобы не нарушать иерархию h1 -> h2 -> h3

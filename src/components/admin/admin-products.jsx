@@ -379,6 +379,9 @@ export default function AdminProducts() {
               value={form.descriptionMarkdown}
               onChange={(val) => setForm((f) => ({ ...f, descriptionMarkdown: val }))}
               minHeight="16rem"
+              enableMedia={true}
+              enableAi={true}
+              aiContext="product"
             />
           </FormField>
 

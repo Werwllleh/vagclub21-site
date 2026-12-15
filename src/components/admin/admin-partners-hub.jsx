@@ -23,6 +23,13 @@ import AdminService from '@/services/admin.service';
 import AdminPartners from './admin-partners';
 import AdminAttachRequests from './admin-attach-requests';
 import MediaPicker, { resolveMediaUrl } from './media-picker';
+import RichTextEditor from './rich-text-editor';
+import {
+  ensureLexical,
+  extractPlainDescription,
+  parseRichDescription,
+  serializeRichDescription,
+} from '@/lib/lexical-converter';
 import {
   ActionButton,
   CheckboxRow,
@@ -347,7 +354,7 @@ export default function AdminPartnersHub() {
       id: doc.id,
       title: doc.title || '',
       slug: doc.slug || '',
-      description: doc.description || '',
+      description: ensureLexical(parseRichDescription(doc.description) || doc.description || ''),
       address: doc.address || '',
       categories: (doc.categories || []).map((c) => (typeof c === 'object' ? c.id : c)),
       discount: doc.discount ? String(doc.discount) : '',
@@ -388,7 +395,7 @@ export default function AdminPartnersHub() {
   const savePartnerMutation = useMutation({
     mutationFn: async () => {
       if (!form.title.trim()) throw new Error('Укажите название компании');
-      if (!form.description.trim()) throw new Error('Укажите описание компании');
+      if (!extractPlainDescription(form.description)) throw new Error('Укажите описание компании');
       if (!form.categories.length) throw new Error('Выберите хотя бы одну категорию');
 
       const phonesArr = form.phones
@@ -406,7 +413,7 @@ export default function AdminPartnersHub() {
       const payload = {
         title: form.title.trim(),
         slug: form.slug.trim() || undefined,
-        description: form.description.trim(),
+        description: serializeRichDescription(ensureLexical(form.description)),
         address: form.address.trim(),
         categories: form.categories,
         discount: form.discount || undefined,
@@ -864,9 +871,15 @@ export default function AdminPartnersHub() {
 
           <FormField>
             <FieldLabel>Описание *</FieldLabel>
-            <TextArea
+            <RichTextEditor
               value={form.description}
-              onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
+              onChange={(val) => setForm((f) => ({ ...f, description: val }))}
+              minHeight="20rem"
+              enableMedia={true}
+              mediaCollection="media_partners"
+              enableAi={true}
+              aiContext="partner"
+              placeholder="Расскажите о компании, услугах, преимуществах и условиях для участников клуба..."
             />
           </FormField>
 
