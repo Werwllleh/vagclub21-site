@@ -114,6 +114,11 @@ class AdminService {
     });
   }
 
+  // Ручной сброс кеша сайта (Next.js On-Demand Revalidation)
+  async revalidateSite() {
+    return instance.post(`${this.ADMIN}/revalidate`);
+  }
+
 }
 
 export default new AdminService();

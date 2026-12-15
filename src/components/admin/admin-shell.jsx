@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { Drawer } from 'antd';
+import toast from 'react-hot-toast';
 import AdminService from '@/services/admin.service';
 import {
   AppstoreOutlined,
@@ -15,6 +16,7 @@ import {
   FileTextOutlined,
   MenuOutlined,
   PictureOutlined,
+  ReloadOutlined,
   SettingOutlined,
   ShopOutlined,
   ShoppingOutlined,
@@ -260,6 +262,37 @@ const DrawerNavBody = styled.div`
   gap: 1.8rem;
 `;
 
+const CacheResetBtn = styled.button`
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.8rem;
+  width: 100%;
+  min-height: 4.2rem;
+  padding: 0.9rem 1.2rem;
+  margin-top: 0.6rem;
+  border-radius: ${customTheme.radius.r15};
+  border: 1px solid rgba(0, 76, 157, 0.22);
+  background-color: #f4f7fb;
+  color: ${customTheme.color.primary};
+  font-family: ${customTheme.font.secondary};
+  font-size: 1.3rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.35s ease, color 0.35s ease, border-color 0.35s ease;
+
+  &:hover:not(:disabled) {
+    background-color: ${customTheme.color.primary};
+    border-color: ${customTheme.color.primary};
+    color: ${customTheme.color.white};
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: wait;
+  }
+`;
+
 function isActivePath(pathname, href, exact) {
   if (exact) return pathname === href;
   return pathname === href || pathname.startsWith(`${href}/`);
@@ -270,6 +303,20 @@ export default function AdminShell({ children }) {
   const { user } = useUser({ force: true });
   const canFullAdmin = isFullAdmin(user?.roles);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [revalidating, setRevalidating] = useState(false);
+
+  const handleRevalidateCache = async () => {
+    if (revalidating) return;
+    setRevalidating(true);
+    try {
+      const res = await AdminService.revalidateSite();
+      toast.success(res?.data?.message || 'Кеш сайта сброшен');
+    } catch (err) {
+      toast.error(err?.response?.data?.message || 'Не удалось сбросить кеш');
+    } finally {
+      setRevalidating(false);
+    }
+  };
 
   const { data: statsData } = useQuery({
     queryKey: ['admin-stats'],
@@ -329,6 +376,10 @@ export default function AdminShell({ children }) {
 
       <DesktopSidebar aria-label="Навигация админ-панели">
         {renderLinks()}
+        <CacheResetBtn type="button" onClick={handleRevalidateCache} disabled={revalidating}>
+          <ReloadOutlined spin={revalidating} />
+          <span>{revalidating ? 'Сбрасываем...' : 'Сбросить кеш сайта'}</span>
+        </CacheResetBtn>
       </DesktopSidebar>
 
       <MainContent>{children}</MainContent>
@@ -366,7 +417,13 @@ export default function AdminShell({ children }) {
         onClose={() => setDrawerOpen(false)}
         size="default"
       >
-        <DrawerNavBody>{renderLinks(() => setDrawerOpen(false))}</DrawerNavBody>
+        <DrawerNavBody>
+          {renderLinks(() => setDrawerOpen(false))}
+          <CacheResetBtn type="button" onClick={handleRevalidateCache} disabled={revalidating}>
+            <ReloadOutlined spin={revalidating} />
+            <span>{revalidating ? 'Сбрасываем...' : 'Сбросить кеш сайта'}</span>
+          </CacheResetBtn>
+        </DrawerNavBody>
       </Drawer>
     </ShellWrapper>
   );

@@ -1,16 +1,19 @@
 // Серверные загрузчики данных из CMS с кешированием через fetch-кеш Next
-// (next: {revalidate}). Ходят напрямую на локальные порты (LOCAL_URL_*), минуя nginx.
-// Контент обновляется не позже чем через REVALIDATE_CONTENT секунд.
+// (next: {revalidate, tags}). Ходят напрямую на локальные порты (LOCAL_URL_*), минуя nginx.
+// Кеш сбрасывается мгновенно по тегам через POST /api/revalidate при сохранении в админке.
 
 const CMS_API = `${process.env.LOCAL_URL_CMS || process.env.NEXT_PUBLIC_URL_CMS}/api`;
 const SERVER_API = `${process.env.LOCAL_URL_SERVER || process.env.NEXT_PUBLIC_URL_SERVER}/api`;
 
-const REVALIDATE_CONTENT = 600;      // 10 минут
+const REVALIDATE_CONTENT = 600;      // 10 минут (fallback, основной сброс — on-demand по тегам)
 export const REVALIDATE_FAST = 60;   // короткий кеш (статус техработ, дата встречи в футере) — 1 минута
 
-async function fetchCms(path, revalidate = REVALIDATE_CONTENT) {
+async function fetchCms(path, revalidate = REVALIDATE_CONTENT, tags = []) {
   // revalidate === 0 → без кеша (всегда свежие данные, страница рендерится динамически)
-  const cacheOpts = revalidate === 0 ? {cache: 'no-store'} : {next: {revalidate}};
+  const cacheOpts =
+    revalidate === 0
+      ? { cache: 'no-store' }
+      : { next: { revalidate, ...(tags.length ? { tags } : {}) } };
   const res = await fetch(`${CMS_API}${path}`, cacheOpts);
 
   if (!res.ok) {
@@ -21,50 +24,50 @@ async function fetchCms(path, revalidate = REVALIDATE_CONTENT) {
 }
 
 export async function getHeroSlider() {
-  return fetchCms('/hero_slider');
+  return fetchCms('/hero_slider', REVALIDATE_CONTENT, ['slider']);
 }
 
 export async function getProductsList() {
-  return fetchCms('/products/list');
+  return fetchCms('/products/list', REVALIDATE_CONTENT, ['products']);
 }
 
 export async function getProductsByType(type) {
-  return fetchCms(`/products/${encodeURIComponent(type)}`);
+  return fetchCms(`/products/${encodeURIComponent(type)}`, REVALIDATE_CONTENT, ['products']);
 }
 
 export async function getProduct(slug) {
-  return fetchCms(`/products/i/${encodeURIComponent(slug)}`);
+  return fetchCms(`/products/i/${encodeURIComponent(slug)}`, REVALIDATE_CONTENT, ['products']);
 }
 
-export async function getPartners({page = 1, limit = 20} = {}) {
-  return fetchCms(`/partner/c?page=${page}&limit=${limit}`);
+export async function getPartners({ page = 1, limit = 20 } = {}) {
+  return fetchCms(`/partner/c?page=${page}&limit=${limit}`, REVALIDATE_CONTENT, ['partners']);
 }
 
 export async function getPartnerInfo(slug) {
-  return fetchCms(`/partner/c/${encodeURIComponent(slug)}`);
+  return fetchCms(`/partner/c/${encodeURIComponent(slug)}`, REVALIDATE_CONTENT, ['partners']);
 }
 
 export async function getPartnerCategories() {
-  return fetchCms('/partner_category/c');
+  return fetchCms('/partner_category/c', REVALIDATE_CONTENT, ['partners']);
 }
 
 export async function getPartnersLabels() {
-  return fetchCms('/partner/labels');
+  return fetchCms('/partner/labels', REVALIDATE_CONTENT, ['partners']);
 }
 
 export async function getMeet(revalidate = REVALIDATE_CONTENT) {
   // на странице /meet вызывается с revalidate=0 (актуальные данные),
   // в layout (бегущая строка футера) — с дефолтным кешем
-  return fetchCms('/globals/meet', revalidate);
+  return fetchCms('/globals/meet', revalidate, ['meet']);
 }
 
 export async function getPolicy() {
-  return fetchCms('/globals/policy');
+  return fetchCms('/globals/policy', REVALIDATE_CONTENT, ['settings']);
 }
 
 export async function getTechnicalWorkStatus() {
   // короткий кеш: режим техработ должен включаться быстро
-  return fetchCms('/globals/technical_work', REVALIDATE_FAST);
+  return fetchCms('/globals/technical_work', REVALIDATE_FAST, ['settings']);
 }
 
 export async function getCurrentYear() {
@@ -72,7 +75,7 @@ export async function getCurrentYear() {
 }
 
 export async function getBlogCategories(revalidate = REVALIDATE_FAST) {
-  return fetchCms('/blog_categories/c', revalidate);
+  return fetchCms('/blog_categories/c', revalidate, ['blog']);
 }
 
 export async function getBlogPosts({ category = '', page = 1, limit = 12 } = {}, revalidate = REVALIDATE_FAST) {
@@ -80,11 +83,11 @@ export async function getBlogPosts({ category = '', page = 1, limit = 12 } = {},
   if (category && category !== 'all') params.set('category', category);
   params.set('page', String(page));
   params.set('limit', String(limit));
-  return fetchCms(`/blog_posts/list?${params.toString()}`, revalidate);
+  return fetchCms(`/blog_posts/list?${params.toString()}`, revalidate, ['blog']);
 }
 
 export async function getBlogPostBySlug(slug, revalidate = REVALIDATE_FAST) {
-  return fetchCms(`/blog_posts/i/${encodeURIComponent(slug)}`, revalidate);
+  return fetchCms(`/blog_posts/i/${encodeURIComponent(slug)}`, revalidate, ['blog']);
 }
 
 export async function getBlogPostForPreview(slug, accessToken) {
@@ -115,7 +118,7 @@ export async function getCarsList({ page, limit, number } = {}) {
   if (number) params.set('number', String(number));
   const qs = params.toString();
   const url = qs ? `${SERVER_API}/cars?${qs}` : `${SERVER_API}/cars`;
-  const res = await fetch(url, {next: {revalidate: REVALIDATE_CONTENT}});
+  const res = await fetch(url, { next: { revalidate: REVALIDATE_CONTENT, tags: ['cars'] } });
 
   if (!res.ok) {
     throw new Error(`Server request failed: /cars → ${res.status}`);
@@ -128,8 +131,8 @@ export async function getCarInfo(carId) {
   // POST не кешируется fetch-кешем — страницы авто рендерятся по запросу (ISR по слагам)
   const res = await fetch(`${SERVER_API}/car-info`, {
     method: 'POST',
-    headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({carId, carNumber: null}),
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ carId, carNumber: null }),
   });
 
   if (!res.ok) {
