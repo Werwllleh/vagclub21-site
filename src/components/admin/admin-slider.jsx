@@ -2,13 +2,14 @@
 
 import { useState } from 'react';
 import { Drawer, Popconfirm, Spin } from 'antd';
-import { DeleteOutlined, EditOutlined, PlusOutlined, SlidersOutlined } from '@ant-design/icons';
+import { DeleteOutlined, EditOutlined, PlusOutlined, ScissorOutlined, SlidersOutlined } from '@ant-design/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import AdminCmsService from '@/services/admin-cms.service';
 import { ensureLexical } from '@/lib/lexical-converter';
 import RichTextEditor from './rich-text-editor';
 import MediaPicker, { resolveMediaUrl } from './media-picker';
+import MobileCropModal from './mobile-crop-modal';
 import {
   ActionButton,
   CheckboxRow,
@@ -50,6 +51,7 @@ const EMPTY_FORM = {
 export default function AdminSlider() {
   const queryClient = useQueryClient();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [cropModalOpen, setCropModalOpen] = useState(false);
   const [form, setForm] = useState(EMPTY_FORM);
 
   const { data, isLoading } = useQuery({
@@ -275,6 +277,18 @@ export default function AdminSlider() {
               onChange={(val) => setForm((f) => ({ ...f, bg_image_mobile: val }))}
               label="Выбрать мобильное фото"
             />
+            {form.bg_image && (
+              <div style={{ marginTop: '0.4rem' }}>
+                <ActionButton
+                  type="button"
+                  $size="sm"
+                  onClick={() => setCropModalOpen(true)}
+                >
+                  <ScissorOutlined />
+                  <span>Кадрировать из десктоп-фото</span>
+                </ActionButton>
+              </div>
+            )}
           </FormField>
 
           <FormField>
@@ -287,6 +301,17 @@ export default function AdminSlider() {
           </FormField>
         </FormGrid>
       </Drawer>
+
+      <MobileCropModal
+        open={cropModalOpen}
+        sourceUrl={resolveMediaUrl(form.bg_image)}
+        slideTitle={form.title}
+        onCancel={() => setCropModalOpen(false)}
+        onCropped={(mediaDoc) => {
+          setForm((f) => ({ ...f, bg_image_mobile: mediaDoc }));
+          setCropModalOpen(false);
+        }}
+      />
     </div>
   );
 }
