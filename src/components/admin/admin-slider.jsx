@@ -41,8 +41,8 @@ const EMPTY_FORM = {
   sort: 100,
   active: true,
   descriptionMarkdown: '',
-  linkTitle: 'Подробнее',
-  linkUrl: '#',
+  linkTitle: '',
+  linkUrl: '',
   bg_image: null,
   bg_image_mobile: null,
 };
@@ -66,8 +66,8 @@ export default function AdminSlider() {
       sort: doc.sort ?? 100,
       active: Boolean(doc.active),
       descriptionMarkdown: ensureLexical(doc.description),
-      linkTitle: doc.detail_link?.title || 'Подробнее',
-      linkUrl: doc.detail_link?.url || '#',
+      linkTitle: doc.detail_link?.title || '',
+      linkUrl: doc.detail_link?.url === '#' ? '' : (doc.detail_link?.url || ''),
       bg_image: doc.bg_image || null,
       bg_image_mobile: doc.bg_image_mobile || null,
     });
@@ -85,8 +85,8 @@ export default function AdminSlider() {
         active: Boolean(form.active),
         description: ensureLexical(form.descriptionMarkdown),
         detail_link: {
-          title: form.linkTitle.trim() || 'Подробнее',
-          url: form.linkUrl.trim() || '#',
+          title: form.linkTitle.trim(),
+          url: form.linkUrl.trim(),
         },
         bg_image: typeof form.bg_image === 'object' ? form.bg_image.id : form.bg_image,
         bg_image_mobile: form.bg_image_mobile

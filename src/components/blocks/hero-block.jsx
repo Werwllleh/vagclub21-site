@@ -246,7 +246,9 @@ const HeroBlock = ({ initialData = null }) => {
                         </motion.div>
                       )}
 
-                      {activeSlide?.detail_link?.url && activeSlide?.detail_link?.title && (
+                      {activeSlide?.detail_link?.url?.trim() &&
+                        activeSlide.detail_link.url.trim() !== '#' &&
+                        activeSlide?.detail_link?.title?.trim() && (
                         <motion.div
                           className="hero-block-card__footer"
                           initial={
