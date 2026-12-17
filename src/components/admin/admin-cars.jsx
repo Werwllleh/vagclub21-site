@@ -5,12 +5,17 @@ import Link from 'next/link';
 import styled from 'styled-components';
 import { Modal, Pagination, Popconfirm } from 'antd';
 import {
+  AimOutlined,
   CarOutlined,
   DeleteOutlined,
   EditOutlined,
   ExportOutlined,
+  LoadingOutlined,
   PictureOutlined,
+  RotateRightOutlined,
   SearchOutlined,
+  StarFilled,
+  StarOutlined,
   SwapOutlined,
   UploadOutlined,
   UserOutlined,
@@ -18,6 +23,8 @@ import {
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import AdminService from '@/services/admin.service';
+import UploadService from '@/services/upload.service';
+import CarImageFocalModal from '@/components/car-image-focal-modal';
 import { useUser } from '@/hooks/useUser';
 import { isFullAdmin } from '@/config/roles';
 import { PUBLIC_API_URL } from '@/constants';
@@ -259,8 +266,8 @@ const IconActionButton = styled(ActionButton)`
 
 const PhotosGrid = styled.div`
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
-  gap: 1rem;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: 1.1rem;
   margin-top: 0.8rem;
 `;
 
@@ -269,7 +276,8 @@ const PhotoThumb = styled.div`
   aspect-ratio: 4 / 3;
   border-radius: ${customTheme.radius.r10};
   overflow: hidden;
-  border: 1px solid rgba(24, 34, 50, 0.12);
+  border: 1.5px solid ${({ $isMain }) => ($isMain ? customTheme.color.primary : 'rgba(24, 34, 50, 0.14)')};
+  background-color: #0e1520;
 
   img {
     width: 100%;
@@ -277,23 +285,85 @@ const PhotoThumb = styled.div`
     object-fit: cover;
     display: block;
   }
+`;
 
-  button {
-    position: absolute;
-    top: 0.4rem;
-    right: 0.4rem;
-    width: 2.6rem;
-    height: 2.6rem;
-    border-radius: 50%;
-    background-color: rgba(24, 34, 50, 0.78);
-    color: #fff;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 1.2rem;
+const PhotoTopBar = styled.div`
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  right: 0.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+  pointer-events: none;
 
-    &:hover {
-      background-color: ${customTheme.color.red};
+  & > * {
+    pointer-events: auto;
+  }
+`;
+
+const PhotoBottomBar = styled.div`
+  position: absolute;
+  left: 0.5rem;
+  right: 0.5rem;
+  bottom: 0.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.45rem;
+`;
+
+const PhotoMainBadge = styled.span`
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  background-color: ${customTheme.color.primary};
+  color: #ffffff;
+  font-size: 1.1rem;
+  font-weight: 600;
+  line-height: 1.2;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+`;
+
+const PhotoActionBtn = styled.button`
+  width: 2.8rem;
+  height: 2.8rem;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background-color: rgba(24, 34, 50, 0.78);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.25rem;
+  cursor: pointer;
+  backdrop-filter: blur(4px);
+  transition: background-color 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 0.2s ease;
+
+  &:hover:not(:disabled) {
+    background-color: ${({ $tone }) =>
+      $tone === 'danger'
+        ? customTheme.color.red
+        : $tone === 'star'
+          ? '#d98a00'
+          : customTheme.color.primary};
+    transform: translateY(-1px);
+  }
+
+  &:disabled {
+    opacity: 0.65;
+    cursor: wait;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+    &:hover:not(:disabled) {
+      transform: none;
     }
   }
 `;
@@ -358,6 +428,10 @@ export default function AdminCars() {
     note: '',
   });
   const [uploadingPhotos, setUploadingPhotos] = useState(false);
+  const [focalTarget, setFocalTarget] = useState(null);
+  const [savingFocal, setSavingFocal] = useState(false);
+  const [rotatingImageId, setRotatingImageId] = useState(null);
+  const [settingMainImageId, setSettingMainImageId] = useState(null);
 
   // Перепривязка владельца
   const [ownerCar, setOwnerCar] = useState(null);
@@ -499,6 +573,92 @@ export default function AdminCars() {
       toast.error(err?.response?.data?.error || 'Ошибка загрузки фото');
     } finally {
       setUploadingPhotos(false);
+    }
+  };
+
+  const handleSetMainPhoto = async (img) => {
+    if (!editingCar || settingMainImageId) return;
+    setSettingMainImageId(img.id);
+    try {
+      await UploadService.setMainCarImage(editingCar.id, {
+        imageId: img.id,
+        source: img.source,
+      });
+      setEditingCar((prev) => {
+        if (!prev) return null;
+        const nextImages = (prev.carsImages || [])
+          .map((item) => ({ ...item, isMain: item.id === img.id }))
+          .sort((a, b) => Number(Boolean(b.isMain)) - Number(Boolean(a.isMain)) || a.id - b.id);
+        return { ...prev, carsImages: nextImages };
+      });
+      toast.success('Главное фото обновлено');
+      invalidateAll();
+    } catch (err) {
+      toast.error(err?.response?.data?.message || err?.response?.data?.error || 'Не удалось обновить главное фото');
+    } finally {
+      setSettingMainImageId(null);
+    }
+  };
+
+  const handleSaveFocal = async ({ focalX, focalY }) => {
+    if (!editingCar || !focalTarget) return;
+    setSavingFocal(true);
+    try {
+      await UploadService.setCarImageFocal(editingCar.id, {
+        imageId: focalTarget.id,
+        source: focalTarget.source,
+        focalX,
+        focalY,
+      });
+      setEditingCar((prev) => {
+        if (!prev) return null;
+        return {
+          ...prev,
+          carsImages: (prev.carsImages || []).map((item) =>
+            item.id === focalTarget.id ? { ...item, focalX, focalY } : item
+          ),
+        };
+      });
+      toast.success('Кадр фото сохранён');
+      setFocalTarget(null);
+      invalidateAll();
+    } catch (err) {
+      toast.error(err?.response?.data?.message || err?.response?.data?.error || 'Не удалось сохранить кадр');
+    } finally {
+      setSavingFocal(false);
+    }
+  };
+
+  const handleRotatePhoto = async (img) => {
+    if (!editingCar || rotatingImageId) return;
+    setRotatingImageId(img.id);
+    try {
+      const res = await AdminService.rotateCarImage(editingCar.id, img.id, 90);
+      const updated = res?.data?.image;
+      if (updated) {
+        setEditingCar((prev) => {
+          if (!prev) return null;
+          return {
+            ...prev,
+            carsImages: (prev.carsImages || []).map((item) =>
+              item.id === img.id
+                ? {
+                    ...item,
+                    source: updated.source,
+                    focalX: updated.focalX,
+                    focalY: updated.focalY,
+                  }
+                : item
+            ),
+          };
+        });
+      }
+      toast.success('Фото повёрнуто на 90°');
+      invalidateAll();
+    } catch (err) {
+      toast.error(err?.response?.data?.error || 'Не удалось повернуть фото');
+    } finally {
+      setRotatingImageId(null);
     }
   };
 
@@ -815,27 +975,80 @@ export default function AdminCars() {
 
               {editingCar.carsImages?.length > 0 ? (
                 <PhotosGrid>
-                  {editingCar.carsImages.map((img) => (
-                    <PhotoThumb key={img.id}>
-                      <img src={`${PUBLIC_API_URL}/image/${img.source}`} alt="" />
-                      <Popconfirm
-                        title="Удалить фото?"
-                        okText="Да"
-                        cancelText="Нет"
-                        onConfirm={() =>
-                          deleteImageMutation.mutate({
-                            chatId: editingCar.chatId,
-                            carId: editingCar.id,
-                            imageId: img.id,
-                          })
-                        }
-                      >
-                        <button type="button" aria-label="Удалить фото">
-                          <DeleteOutlined />
-                        </button>
-                      </Popconfirm>
-                    </PhotoThumb>
-                  ))}
+                  {editingCar.carsImages.map((img, idx) => {
+                    const isMain = Boolean(img.isMain) || (idx === 0 && !editingCar.carsImages.some((i) => i.isMain));
+                    const isRotating = rotatingImageId === img.id;
+                    const isSettingMain = settingMainImageId === img.id;
+                    return (
+                      <PhotoThumb key={img.id} $isMain={isMain}>
+                        <img
+                          src={`${PUBLIC_API_URL}/image/${img.source}`}
+                          alt=""
+                          style={{ objectPosition: getImageObjectPosition(img) }}
+                        />
+                        <PhotoTopBar>
+                          {isMain ? (
+                            <PhotoMainBadge>
+                              <StarFilled /> Главное
+                            </PhotoMainBadge>
+                          ) : (
+                            <PhotoActionBtn
+                              type="button"
+                              $tone="star"
+                              title="Сделать главным фото"
+                              aria-label="Сделать главным фото"
+                              disabled={Boolean(settingMainImageId)}
+                              onClick={() => handleSetMainPhoto(img)}
+                            >
+                              {isSettingMain ? <LoadingOutlined /> : <StarOutlined />}
+                            </PhotoActionBtn>
+                          )}
+
+                          <Popconfirm
+                            title="Удалить фото?"
+                            okText="Да"
+                            cancelText="Нет"
+                            onConfirm={() =>
+                              deleteImageMutation.mutate({
+                                chatId: editingCar.chatId,
+                                carId: editingCar.id,
+                                imageId: img.id,
+                              })
+                            }
+                          >
+                            <PhotoActionBtn
+                              type="button"
+                              $tone="danger"
+                              title="Удалить фото"
+                              aria-label="Удалить фото"
+                            >
+                              <DeleteOutlined />
+                            </PhotoActionBtn>
+                          </Popconfirm>
+                        </PhotoTopBar>
+
+                        <PhotoBottomBar>
+                          <PhotoActionBtn
+                            type="button"
+                            title="Повернуть на 90°"
+                            aria-label="Повернуть на 90°"
+                            disabled={Boolean(rotatingImageId)}
+                            onClick={() => handleRotatePhoto(img)}
+                          >
+                            {isRotating ? <LoadingOutlined /> : <RotateRightOutlined />}
+                          </PhotoActionBtn>
+                          <PhotoActionBtn
+                            type="button"
+                            title="Настроить кадр (фокус)"
+                            aria-label="Настроить кадр"
+                            onClick={() => setFocalTarget(img)}
+                          >
+                            <AimOutlined />
+                          </PhotoActionBtn>
+                        </PhotoBottomBar>
+                      </PhotoThumb>
+                    );
+                  })}
                 </PhotosGrid>
               ) : (
                 <span style={{ fontSize: '1.25rem', color: customTheme.color.grey }}>Фотографии не загружены</span>
@@ -942,6 +1155,18 @@ export default function AdminCars() {
           </div>
         )}
       </Modal>
+
+      <CarImageFocalModal
+        open={Boolean(focalTarget)}
+        imageUrl={focalTarget?.source ? `${PUBLIC_API_URL}/image/${focalTarget.source}` : ''}
+        initialFocalX={focalTarget?.focalX ?? 50}
+        initialFocalY={focalTarget?.focalY ?? 50}
+        saving={savingFocal}
+        onCancel={() => {
+          if (!savingFocal) setFocalTarget(null);
+        }}
+        onSave={handleSaveFocal}
+      />
     </>
   );
 }

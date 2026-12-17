@@ -1,5 +1,6 @@
 "use client"
 import React, { useState } from 'react';
+import Link from "next/link";
 import styled from "styled-components";
 import CarForm from "@/components/car-form";
 import { Button, Image, Modal } from "antd";
@@ -10,7 +11,7 @@ import 'swiper/css/pagination';
 import { PUBLIC_API_URL } from "@/constants";
 import { getImageObjectPosition } from "@/utils/imageFocal";
 import { formatCarBrand } from "@/lib/schema-org";
-import { DeleteOutlined, EditOutlined, PictureOutlined } from "@ant-design/icons";
+import { DeleteOutlined, EditOutlined, ExportOutlined, PictureOutlined } from "@ant-design/icons";
 import CarService from "@/services/car.service";
 import toast from "react-hot-toast";
 import { useQueryClient } from "@tanstack/react-query";
@@ -20,6 +21,8 @@ import { customTheme } from "@/styles/theme";
 const Card = styled.div`
   display: flex;
   flex-direction: column;
+  width: 100%;
+  min-width: 0;
   height: 100%;
   border-radius: 1.8rem;
   background-color: ${customTheme.color.white};
@@ -41,17 +44,45 @@ const Card = styled.div`
 const MediaBox = styled.div`
   position: relative;
   width: 100%;
+  min-width: 0;
   aspect-ratio: 4 / 3;
   background-color: #eef2f6;
   overflow: hidden;
+  user-select: none;
 
-  .swiper,
-  .swiper-wrapper,
-  .swiper-slide,
-  .ant-image {
+  .swiper {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .swiper-wrapper {
+    height: 100%;
+  }
+
+  .swiper-slide {
+    width: 100%;
+    height: 100%;
+    flex-shrink: 0;
+  }
+
+  .ant-image.ant-image {
     width: 100%;
     height: 100%;
     display: block;
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      -webkit-user-drag: none;
+    }
+
+    .ant-image-cover {
+      display: none;
+    }
   }
 `;
 
@@ -142,6 +173,41 @@ const CarPlate = styled.span`
   color: #182232;
 `;
 
+const CardHeadRow = styled.div`
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1.2rem;
+`;
+
+const CarDetailLink = styled(Link)`
+  width: 3.8rem;
+  height: 3.8rem;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 1rem;
+  border: 1px solid #dde5f0;
+  background-color: #f6f9fc;
+  color: ${customTheme.color.primary};
+  font-size: 1.6rem;
+  transition:
+    background-color 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+    color 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+
+  @media (hover: hover) {
+    &:hover {
+      background-color: ${customTheme.color.primary};
+      border-color: ${customTheme.color.primary};
+      color: ${customTheme.color.white};
+      transform: translateY(-1px);
+    }
+  }
+`;
+
 const ActionsRow = styled.div`
   display: flex;
   align-items: center;
@@ -214,6 +280,7 @@ const ProfileCarCard = ({ carId, data }) => {
 
   const brandLabel = data?.brand ? formatCarBrand(data.brand) : '';
   const fullName = `${brandLabel} ${data?.model || ''}`.trim() || 'Автомобиль';
+  const carHref = `/cars/${data?.brand?.substring(0, 1) || 'c'}${data?.model?.substring(0, 1) || 'a'}_${carId}`;
 
   return (
     <>
@@ -240,6 +307,10 @@ const ProfileCarCard = ({ carId, data }) => {
                         objectFit: 'cover',
                         objectPosition: getImageObjectPosition(image),
                       }}
+                      preview={{
+                        mask: false,
+                        movable: false,
+                      }}
                       alt={fullName}
                     />
                   </SwiperSlide>
@@ -258,10 +329,19 @@ const ProfileCarCard = ({ carId, data }) => {
         </MediaBox>
 
         <CardFooter>
-          <CarMeta>
-            <CarName>{fullName}</CarName>
-            {data?.number && <CarPlate>{data.number}</CarPlate>}
-          </CarMeta>
+          <CardHeadRow>
+            <CarMeta>
+              <CarName>{fullName}</CarName>
+              {data?.number && <CarPlate>{data.number}</CarPlate>}
+            </CarMeta>
+            <CarDetailLink
+              href={carHref}
+              title="Открыть страницу автомобиля"
+              aria-label={`Открыть страницу ${fullName}`}
+            >
+              <ExportOutlined />
+            </CarDetailLink>
+          </CardHeadRow>
 
           <ActionsRow>
             <CardActionBtn

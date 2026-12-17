@@ -218,7 +218,7 @@ const MetaPill = styled.span`
 const IdentityRight = styled.div`
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: stretch;
   justify-content: center;
   gap: 1.2rem;
 
@@ -231,7 +231,9 @@ const MiniStat = styled.div`
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   min-width: 7.8rem;
+  min-height: 5.8rem;
   padding: 0.9rem 1.4rem;
   border-radius: 1.2rem;
   background-color: #f4f7fb;
@@ -255,9 +257,11 @@ const MiniStat = styled.div`
 const LogoutBtn = styled.button`
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 0.7rem;
-  padding: 1.05rem 1.6rem;
-  border-radius: 1.1rem;
+  min-height: 5.8rem;
+  padding: 0.9rem 1.8rem;
+  border-radius: 1.2rem;
   border: 1px solid rgba(227, 30, 35, 0.25);
   background-color: rgba(227, 30, 35, 0.05);
   color: #c81d25;
@@ -435,7 +439,7 @@ const CardSubtitle = styled.p`
 
 const CarsGrid = styled.ul`
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: 2rem;
   margin: 0;
   padding: 0;
@@ -453,6 +457,7 @@ const CarsGrid = styled.ul`
   li {
     display: flex;
     flex-direction: column;
+    min-width: 0;
   }
 `;
 

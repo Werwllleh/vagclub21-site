@@ -1,6 +1,6 @@
 "use client";
-import React, {useEffect, useState} from 'react';
-import {Button, Form, Image, Input, Select, Upload} from "antd";
+import React, {useEffect, useRef, useState} from 'react';
+import {Button, Form, Image, Input, Modal, Select} from "antd";
 
 const {TextArea} = Input;
 import toast from "react-hot-toast";
@@ -11,7 +11,7 @@ import {AimOutlined, DeleteOutlined, PlusOutlined, StarFilled, StarOutlined} fro
 import CarService from "@/services/car.service";
 import UploadService from "@/services/upload.service";
 import {useQueryClient} from "@tanstack/react-query";
-import {deepEqual, getBase64} from "@/utils/utils";
+import {deepEqual} from "@/utils/utils";
 import {compressImageFile, isImageFile} from "@/utils/compressImage";
 import {getImageObjectPosition} from "@/utils/imageFocal";
 import CarImageFocalModal from "@/components/car-image-focal-modal";
@@ -31,9 +31,7 @@ const CarForm = ({carIndex, initialValues, type, step = 1, images = [], onClose}
   const [carId, setCarId] = useState(carIndex || null);
   const [carRegisterStep, setCarRegisterStep] = useState(step);
 
-  const [previewOpen, setPreviewOpen] = useState(false);
-  const [previewImage, setPreviewImage] = useState('');
-  const [fileList, setFileList] = useState([]);
+  const fileInputRef = useRef(null);
   const [uploadingImages, setUploadingImages] = useState(false);
   const [uploadProgressText, setUploadProgressText] = useState('');
   const [deletingImageSource, setDeletingImageSource] = useState(null);
@@ -41,6 +39,7 @@ const CarForm = ({carIndex, initialValues, type, step = 1, images = [], onClose}
   const [focalEditingTarget, setFocalEditingTarget] = useState(null);
   const [savingFocal, setSavingFocal] = useState(false);
   const [existingImages, setExistingImages] = useState(images || []);
+  const [showSkipConfirm, setShowSkipConfirm] = useState(false);
 
   useEffect(() => {
     setExistingImages(Array.isArray(images) ? images : []);
@@ -57,63 +56,115 @@ const CarForm = ({carIndex, initialValues, type, step = 1, images = [], onClose}
   }, [step]);
 
   const closeFormModal = () => {
+    setShowSkipConfirm(false);
     onClose?.();
-    setFileList([]);
     setUploadProgressText('');
     form.resetFields();
   };
 
-  const handlePreview = async (file) => {
-    if (!file.url && !file.preview && file.originFileObj) {
-      file.preview = await getBase64(file.originFileObj);
+  // Мгновенная загрузка выбранных фото сразу после выбора в галерее,
+  // чтобы фото никогда не терялись при закрытии окна на мобильных устройствах.
+  const handleFilesPicked = async (e) => {
+    const picked = Array.from(e.target?.files || []);
+    if (e.target) {
+      e.target.value = '';
     }
-    setPreviewImage(file.url || file.preview);
-    setPreviewOpen(true);
-  };
+    if (!picked.length) return;
+    if (!carId) {
+      toast.error('Не удалось определить ID автомобиля');
+      return;
+    }
 
-  const handleChangeUpload = ({ fileList: newFileList }) => {
-    setFileList((prevList) => {
-      const prevMap = new Map(prevList.map((item) => [item.uid, item]));
-      const validFiles = [];
-      for (const file of newFileList) {
-        const raw = file.originFileObj || file;
-        if (raw && !isImageFile(raw)) {
-          toast.error(`Файл «${file.name || ''}» не является изображением`);
-          continue;
-        }
-        const prev = prevMap.get(file.uid);
-        const nextFile = {
-          ...file,
-          focalX: prev?.focalX ?? file.focalX ?? 50,
-          focalY: prev?.focalY ?? file.focalY ?? 50,
-          preview: prev?.preview || file.preview,
-        };
-        if (!nextFile.url && !nextFile.preview && nextFile.originFileObj) {
-          try {
-            nextFile.preview = URL.createObjectURL(nextFile.originFileObj);
-          } catch {
-            // ignore preview error (e.g. HEIC)
+    const remainingSlots = Math.max(0, 6 - existingImages.length);
+    if (remainingSlots <= 0) {
+      toast.error('Можно загрузить не более 6 фотографий');
+      return;
+    }
+
+    const validFiles = picked.filter((file) => {
+      if (!isImageFile(file)) {
+        toast.error(`Файл «${file.name || ''}» не является изображением`);
+        return false;
+      }
+      return true;
+    });
+
+    if (!validFiles.length) return;
+
+    const uploadQueue = validFiles.slice(0, remainingSlots);
+    if (validFiles.length > remainingSlots) {
+      toast(`Будет загружено ${remainingSlots} из ${validFiles.length} фото (лимит 6)`);
+    }
+
+    setUploadingImages(true);
+    let uploadedCount = 0;
+    const failedNames = [];
+    let firstErrorMsg = '';
+    let isPayloadTooLarge = false;
+
+    try {
+      for (let i = 0; i < uploadQueue.length; i += 1) {
+        const originalFile = uploadQueue[i];
+        setUploadProgressText(`Загрузка ${i + 1} из ${uploadQueue.length}...`);
+
+        try {
+          const prepared = await compressImageFile(originalFile, { maxSide: 1920, quality: 0.88 });
+          const response = await UploadService.uploadFiles("car", [prepared], carId, null, { focalX: 50, focalY: 50 });
+
+          if (response.status === 200) {
+            uploadedCount += 1;
+            const uploadedFiles = Array.isArray(response.data?.files) ? response.data.files : [];
+            const addedSources = uploadedFiles.map((f) => f?.filename).filter(Boolean);
+            if (addedSources.length) {
+              setExistingImages((prev) => [
+                ...prev,
+                ...addedSources.map((source, idx) => ({
+                  source,
+                  isMain: prev.length === 0 && idx === 0,
+                  focalX: 50,
+                  focalY: 50,
+                })),
+              ]);
+            }
+          } else {
+            failedNames.push(originalFile.name || `Фото #${i + 1}`);
+          }
+        } catch (err) {
+          console.error('Ошибка загрузки фото:', err);
+          failedNames.push(originalFile.name || `Фото #${i + 1}`);
+          const status = err?.response?.status;
+          if (status === 413) {
+            isPayloadTooLarge = true;
+          }
+          const msg = err?.response?.data?.message || err?.response?.data?.error || err?.message;
+          if (msg && !firstErrorMsg) {
+            firstErrorMsg = msg;
           }
         }
-        validFiles.push(nextFile);
       }
-      return validFiles;
-    });
-  };
 
-  const beforeUpload = (file) => {
-    if (!isImageFile(file)) {
-      toast.error('Можно загружать только изображения');
-      return Upload.LIST_IGNORE;
-    }
-    return false;
-  };
+      if (uploadedCount > 0) {
+        await queryClient.refetchQueries({queryKey: ['user']});
+        await queryClient.invalidateQueries({queryKey: ['user-cars']});
+      }
 
-  const handleRemoveUploadImage = (file) => {
-    if (file.preview && file.preview.startsWith('blob:')) {
-      URL.revokeObjectURL(file.preview);
+      if (failedNames.length === 0) {
+        toast.success(uploadedCount === 1 ? 'Фото загружено!' : `Загружено фото: ${uploadedCount}`);
+      } else if (uploadedCount > 0) {
+        toast.error(
+          firstErrorMsg
+            ? `Загружено ${uploadedCount}, ошибка для остальных: ${firstErrorMsg}`
+            : `Загружено ${uploadedCount}, не удалось: ${failedNames.join(', ')}`
+        );
+      } else if (isPayloadTooLarge) {
+        toast.error('Файл слишком большой. Попробуйте фото меньшего размера');
+      } else {
+        toast.error(firstErrorMsg || 'Не удалось загрузить фотографии. Попробуйте позже');
+      }
+    } finally {
+      setUploadingImages(false);
+      setUploadProgressText('');
     }
-    setFileList((prev) => prev.filter((item) => item.uid !== file.uid));
   };
 
   const deleteImage = async (source) => {
@@ -168,20 +219,6 @@ const CarForm = ({carIndex, initialValues, type, step = 1, images = [], onClose}
   const handleSaveFocal = async ({ focalX, focalY }) => {
     if (!focalEditingTarget || savingFocal) return;
 
-    // Для новых ещё не загруженных фото сохраняем координаты локально в очереди
-    if (focalEditingTarget.kind === 'pending') {
-      setFileList((prev) =>
-        prev.map((item) =>
-          item.uid === focalEditingTarget.uid
-            ? { ...item, focalX, focalY }
-            : item
-        )
-      );
-      toast.success('Кадр фото выбран');
-      setFocalEditingTarget(null);
-      return;
-    }
-
     if (!carId) return;
     const targetImg = focalEditingTarget.image;
     setSavingFocal(true);
@@ -228,87 +265,6 @@ const CarForm = ({carIndex, initialValues, type, step = 1, images = [], onClose}
       }
     }
   }, [form, brands, models, selectedBrand, selectedModel]);
-
-  const handleSaveImages = async () => {
-    if (!fileList.length) return;
-    if (!carId) {
-      toast.error('Не удалось определить ID автомобиля');
-      return;
-    }
-
-    setUploadingImages(true);
-    let uploadedCount = 0;
-    const failedNames = [];
-
-    try {
-      const uploadQueue = fileList
-        .map((item) => ({
-          rawFile: item.originFileObj || item,
-          focalX: item.focalX ?? 50,
-          focalY: item.focalY ?? 50,
-        }))
-        .filter((entry) => Boolean(entry.rawFile));
-
-      if (!uploadQueue.length) {
-        toast.error("Файлы не выбраны");
-        return;
-      }
-
-      let firstErrorMsg = '';
-      let isPayloadTooLarge = false;
-
-      for (let i = 0; i < uploadQueue.length; i += 1) {
-        const { rawFile: originalFile, focalX, focalY } = uploadQueue[i];
-        setUploadProgressText(`Загрузка ${i + 1} из ${uploadQueue.length}...`);
-
-        try {
-          const prepared = await compressImageFile(originalFile, { maxSide: 1920, quality: 0.88 });
-          const response = await UploadService.uploadFiles("car", [prepared], carId, null, { focalX, focalY });
-
-          if (response.status === 200) {
-            uploadedCount += 1;
-          } else {
-            failedNames.push(originalFile.name || `Фото #${i + 1}`);
-          }
-        } catch (err) {
-          console.error('Ошибка загрузки фото:', err);
-          failedNames.push(originalFile.name || `Фото #${i + 1}`);
-          const status = err?.response?.status;
-          if (status === 413) {
-            isPayloadTooLarge = true;
-          }
-          const msg = err?.response?.data?.message || err?.response?.data?.error || err?.message;
-          if (msg && !firstErrorMsg) {
-            firstErrorMsg = msg;
-          }
-        }
-      }
-
-      if (uploadedCount > 0) {
-        await queryClient.refetchQueries({queryKey: ['user']});
-        await queryClient.invalidateQueries({queryKey: ['user-cars']});
-      }
-
-      if (failedNames.length === 0) {
-        toast.success(uploadedCount === 1 ? "Фото успешно загружено!" : `Загружено фото: ${uploadedCount}`);
-        closeFormModal();
-      } else if (uploadedCount > 0) {
-        toast.error(
-          firstErrorMsg
-            ? `Загружено ${uploadedCount}, ошибка для остальных: ${firstErrorMsg}`
-            : `Загружено ${uploadedCount}, не удалось: ${failedNames.join(', ')}`
-        );
-        setFileList([]);
-      } else if (isPayloadTooLarge) {
-        toast.error('Файл слишком большой. Попробуйте фото меньшего размера');
-      } else {
-        toast.error(firstErrorMsg || 'Не удалось загрузить фотографии. Попробуйте позже');
-      }
-    } finally {
-      setUploadingImages(false);
-      setUploadProgressText('');
-    }
-  };
 
   const submitForm = async (values) => {
     if (carRegisterStep === 1) {
@@ -383,11 +339,11 @@ const CarForm = ({carIndex, initialValues, type, step = 1, images = [], onClose}
     }
 
     if (carRegisterStep === 2) {
-      if (!fileList.length) {
-        closeFormModal();
-      } else {
-        await handleSaveImages();
+      if (existingImages.length === 0) {
+        setShowSkipConfirm(true);
+        return;
       }
+      closeFormModal();
     }
   };
 
@@ -491,88 +447,31 @@ const CarForm = ({carIndex, initialValues, type, step = 1, images = [], onClose}
                 <p className="car-form__hint">
                   До 6 фото (JPG, PNG, WebP, HEIC). Каждое фото можно скадрировать кнопкой прицела.
                 </p>
-                <Upload
-                  accept="image/*,.heic,.heif"
-                  fileList={fileList}
-                  showUploadList={false}
-                  beforeUpload={beforeUpload}
-                  onChange={handleChangeUpload}
-                  multiple={true}
-                  maxCount={6}
-                  disabled={uploadingImages}
-                >
-                  {fileList.length < 6 && (
-                    <button
-                      className="car-form__upload-trigger"
-                      type="button"
-                      disabled={uploadingImages}
-                    >
-                      <PlusOutlined />
-                      <span>Выбрать фото ({fileList.length}/6)</span>
-                    </button>
-                  )}
-                </Upload>
-
-                {fileList.length > 0 && (
-                  <div className="car-form__existing-grid car-form__pending-grid">
-                    {fileList.map((file) => {
-                      const previewUrl = file.url || file.preview;
-                      return (
-                        <div key={file.uid} className="car-form__existing-item">
-                          {previewUrl ? (
-                            <img
-                              className="car-form__pending-img"
-                              src={previewUrl}
-                              style={{ objectPosition: getImageObjectPosition(file) }}
-                              alt={file.name || 'Новое фото'}
-                              onClick={() => handlePreview(file)}
-                            />
-                          ) : (
-                            <span className="car-form__pending-fallback">{file.name || 'Фото'}</span>
-                          )}
-                          {previewUrl && (
-                            <button
-                              type="button"
-                              className="car-form__focal-btn"
-                              onClick={() =>
-                                setFocalEditingTarget({
-                                  kind: 'pending',
-                                  uid: file.uid,
-                                  url: previewUrl,
-                                  focalX: file.focalX ?? 50,
-                                  focalY: file.focalY ?? 50,
-                                })
-                              }
-                              title="Настроить кадр фото"
-                              aria-label="Настроить кадр фото"
-                            >
-                              <AimOutlined />
-                            </button>
-                          )}
-                          <button
-                            type="button"
-                            className="car-form__existing-del"
-                            onClick={() => handleRemoveUploadImage(file)}
-                            disabled={uploadingImages}
-                            aria-label="Убрать фото"
-                          >
-                            <DeleteOutlined />
-                          </button>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-                {previewImage && (
-                  <Image
-                    wrapperStyle={{display: 'none'}}
-                    preview={{
-                      visible: previewOpen,
-                      onVisibleChange: (visible) => setPreviewOpen(visible),
-                      afterOpenChange: (visible) => !visible && setPreviewImage(''),
-                    }}
-                    src={previewImage}
-                  />
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  disabled={uploadingImages || existingImages.length >= 6}
+                  onChange={handleFilesPicked}
+                  style={{ display: 'none' }}
+                />
+                {existingImages.length < 6 && (
+                  <button
+                    className={`car-form__upload-trigger${existingImages.length === 0 ? ' is-primary' : ''}`}
+                    type="button"
+                    disabled={uploadingImages}
+                    onClick={() => fileInputRef.current?.click()}
+                  >
+                    <PlusOutlined />
+                    <span>
+                      {uploadingImages
+                        ? (uploadProgressText || 'Загрузка фото...')
+                        : existingImages.length === 0
+                          ? 'Выбрать фото (0/6)'
+                          : `Добавить фото (${existingImages.length}/6)`}
+                    </span>
+                  </button>
                 )}
               </div>
 
@@ -657,21 +556,58 @@ const CarForm = ({carIndex, initialValues, type, step = 1, images = [], onClose}
             </Button>
           )}
           <Button
-            className="btn primary m"
-            type="primary"
+            className={
+              carRegisterStep === 2 && existingImages.length === 0
+                ? 'btn default m'
+                : 'btn primary m'
+            }
+            type={carRegisterStep === 2 && existingImages.length === 0 ? 'default' : 'primary'}
             htmlType="submit"
             loading={isBusy}
             disabled={isBusy}
           >
             {carRegisterStep === 1 && 'Далее'}
-            {carRegisterStep === 2 && (
-              uploadingImages
+            {carRegisterStep === 2 &&
+              (uploadingImages
                 ? (uploadProgressText || 'Загрузка...')
-                : (fileList.length ? `Загрузить (${fileList.length})` : 'Готово')
-            )}
+                : existingImages.length === 0
+                  ? 'Пропустить'
+                  : 'Готово')}
           </Button>
         </div>
       </Form>
+      <Modal
+        open={showSkipConfirm}
+        onCancel={() => setShowSkipConfirm(false)}
+        title="Автомобиль без фотографий"
+        centered
+        width={420}
+        footer={
+          <div className="car-form__skip-footer">
+            <Button
+              className="btn default m"
+              type="default"
+              onClick={closeFormModal}
+            >
+              Пропустить
+            </Button>
+            <Button
+              className="btn primary m"
+              type="primary"
+              onClick={() => {
+                setShowSkipConfirm(false);
+                setTimeout(() => fileInputRef.current?.click(), 80);
+              }}
+            >
+              Добавить фото
+            </Button>
+          </div>
+        }
+      >
+        <p className="car-form__skip-text">
+          Без фото ваш автомобиль не будет виден в клубном гараже. Вы всегда сможете добавить фотографии позже в личном кабинете.
+        </p>
+      </Modal>
       <CarImageFocalModal
         open={Boolean(focalEditingTarget)}
         imageUrl={focalEditingTarget?.url || ''}

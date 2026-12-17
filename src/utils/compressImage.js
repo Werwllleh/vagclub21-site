@@ -3,8 +3,14 @@ const MAX_RAW_MB = 18;
 
 export function isImageFile(file) {
   if (!file) return false;
-  if (file.type && file.type.startsWith('image/')) return true;
+  if (file.type) {
+    return file.type.startsWith('image/');
+  }
   if (file.name && IMAGE_EXT_RE.test(file.name)) return true;
+  // Android Photo Picker / Яндекс Браузер иногда отдают файл без MIME-типа
+  // и с числовым именем без расширения (например, "100004512") — допускаем его
+  // к попытке декодирования через Canvas / проверки на сервере.
+  if (!file.type && (!file.name || !file.name.includes('.'))) return true;
   return false;
 }
 

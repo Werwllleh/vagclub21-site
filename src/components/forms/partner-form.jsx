@@ -73,6 +73,53 @@ const FormFields = styled.div`
     }
 `;
 
+const ArrayFieldGroup = styled.div`
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+`;
+
+const ArrayFieldLabel = styled.span`
+    font-size: 1.2rem;
+    font-weight: 500;
+    color: #182232;
+
+    &::before {
+        content: '* ';
+        color: #ff4d4f;
+    }
+`;
+
+const ArrayFieldRow = styled.div`
+    display: flex;
+    align-items: flex-start;
+    gap: 1rem;
+`;
+
+const ArrayRemoveBtn = styled.button`
+    width: 4.4rem;
+    height: 4.4rem;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 1rem;
+    border: 1px solid rgba(227, 30, 35, 0.24);
+    background-color: rgba(227, 30, 35, 0.05);
+    color: #c81d25;
+    font-size: 1.6rem;
+    cursor: pointer;
+    transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease;
+
+    @media (hover: hover) {
+        &:hover {
+            background-color: #e31e23;
+            border-color: #e31e23;
+            color: #ffffff;
+        }
+    }
+`;
+
 const FormSection = styled.section`
     padding: 2rem;
     border: 1px solid #e6eaf0;
@@ -930,11 +977,8 @@ const PartnerForm = ({type, onSuccess, onClose, values}) => {
                 <>
                   {fields.map(
                     ({key, name, ...restField}) => (
-                      <Row
-                        key={key}
-                        gutter={12}
-                        align="middle"
-                      >
+                      <ArrayFieldGroup key={key}>
+                        <ArrayFieldLabel>Телефон</ArrayFieldLabel>
                         <Form.Item
                           name={[name, 'id']}
                           hidden
@@ -942,11 +986,11 @@ const PartnerForm = ({type, onSuccess, onClose, values}) => {
                           <Input/>
                         </Form.Item>
 
-                        <Col flex="auto">
+                        <ArrayFieldRow>
                           <Form.Item
                             {...restField}
                             name={[name, 'phone']}
-                            label="Телефон"
+                            style={{flex: 1, marginBottom: 0}}
                             rules={[
                               {
                                 required: true,
@@ -960,18 +1004,16 @@ const PartnerForm = ({type, onSuccess, onClose, values}) => {
                           >
                             <MaskedInput mask="+7 (000)-000-00-00" placeholder="+7 999 999-99-99"/>
                           </Form.Item>
-                        </Col>
 
-                        <Col>
-                          <Button
-                            className="btn m default"
-                            danger
-                            type="text"
-                            icon={<DeleteOutlined/>}
+                          <ArrayRemoveBtn
+                            type="button"
+                            aria-label="Удалить телефон"
                             onClick={() => remove(name)}
-                          />
-                        </Col>
-                      </Row>
+                          >
+                            <DeleteOutlined/>
+                          </ArrayRemoveBtn>
+                        </ArrayFieldRow>
+                      </ArrayFieldGroup>
                     ),
                   )}
 
@@ -992,11 +1034,8 @@ const PartnerForm = ({type, onSuccess, onClose, values}) => {
                 <>
                   {fields.map(
                     ({key, name, ...restField}) => (
-                      <Row
-                        key={key}
-                        gutter={12}
-                        align="middle"
-                      >
+                      <ArrayFieldGroup key={key}>
+                        <ArrayFieldLabel>Email</ArrayFieldLabel>
                         <Form.Item
                           name={[name, 'id']}
                           hidden
@@ -1004,11 +1043,11 @@ const PartnerForm = ({type, onSuccess, onClose, values}) => {
                           <Input/>
                         </Form.Item>
 
-                        <Col flex="auto">
+                        <ArrayFieldRow>
                           <Form.Item
                             {...restField}
                             name={[name, 'email']}
-                            label="Email"
+                            style={{flex: 1, marginBottom: 0}}
                             rules={[
                               {
                                 required: true,
@@ -1022,18 +1061,16 @@ const PartnerForm = ({type, onSuccess, onClose, values}) => {
                           >
                             <Input placeholder="info@values.ru"/>
                           </Form.Item>
-                        </Col>
 
-                        <Col>
-                          <Button
-                            className="btn m default"
-                            danger
-                            type="text"
-                            icon={<DeleteOutlined/>}
+                          <ArrayRemoveBtn
+                            type="button"
+                            aria-label="Удалить email"
                             onClick={() => remove(name)}
-                          />
-                        </Col>
-                      </Row>
+                          >
+                            <DeleteOutlined/>
+                          </ArrayRemoveBtn>
+                        </ArrayFieldRow>
+                      </ArrayFieldGroup>
                     ),
                   )}
 

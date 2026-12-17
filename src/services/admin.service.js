@@ -59,6 +59,14 @@ class AdminService {
     );
   }
 
+  // Повернуть фото авто пользователя на 90/180/270 градусов
+  async rotateCarImage(carId, imageId, angle = 90) {
+    return instance.post(
+      `${this.ADMIN}/cars/${encodeURIComponent(carId)}/images/${encodeURIComponent(imageId)}/rotate`,
+      { angle },
+    );
+  }
+
   // Список всех автомобилей с фото и владельцем
   async getCars({search, brand, hasPhotos, page = 1, limit = 40} = {}) {
     return instance.get(`${this.ADMIN}/cars`, {

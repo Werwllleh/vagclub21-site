@@ -1,6 +1,6 @@
 "use client"
 import styled from "styled-components";
-import {useState, useEffect} from "react";
+import {useState, useEffect, useRef, useCallback} from "react";
 import {Form, Input, Button} from "antd";
 import {useQueryClient} from "@tanstack/react-query";
 import toast from "react-hot-toast";
@@ -8,6 +8,7 @@ import AuthButton from "@/components/auth-button";
 import {useUser} from "@/hooks/useUser";
 import Loading from "@/components/loading";
 import authService from "@/services/auth.service";
+import {solvePowChallenge} from "@/lib/pow-solver";
 import {PROTECTED_PAGES} from "@/config/pages/protected.config";
 import {customTheme} from "@/styles/theme";
 
@@ -174,6 +175,17 @@ const BackToLoginButton = styled.button`
   }
 `;
 
+const HoneypotField = styled.div`
+  position: absolute;
+  left: -9999px;
+  top: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+`;
+
 const AuthForm = ({
   onClose,
   redirectTo = PROTECTED_PAGES.PROFILE,
@@ -185,12 +197,31 @@ const AuthForm = ({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showForgot, setShowForgot] = useState(false);
   const [forgotSent, setForgotSent] = useState(false);
+  const [honeypot, setHoneypot] = useState("");
+  const challengeRef = useRef(null);
   const [loginForm] = Form.useForm();
   const [registerForm] = Form.useForm();
   const [forgotForm] = Form.useForm();
   const queryClient = useQueryClient();
 
   const {user, isLoading} = useUser();
+
+  const refreshRegisterChallenge = useCallback(async () => {
+    try {
+      const data = await authService.getRegisterChallenge();
+      challengeRef.current = data;
+      return data;
+    } catch {
+      challengeRef.current = null;
+      return null;
+    }
+  }, []);
+
+  useEffect(() => {
+    if (activeTab === "register" && !challengeRef.current) {
+      refreshRegisterChallenge();
+    }
+  }, [activeTab, refreshRegisterChallenge]);
 
   useEffect(() => {
     if (user && user?.data && onClose) {
@@ -244,13 +275,24 @@ const AuthForm = ({
   const handleRegister = async (values) => {
     setIsSubmitting(true);
     try {
+      const challenge = challengeRef.current || (await refreshRegisterChallenge());
+      if (!challenge?.token) {
+        throw new Error('Не удалось пройти проверку безопасности, обновите страницу');
+      }
+
+      const challengeSolution = await solvePowChallenge(challenge.token, challenge.difficulty);
+
       const res = await authService.registerCredentials({
         name: values.name,
         email: values.email,
         password: values.password,
+        website: honeypot,
+        challengeToken: challenge.token,
+        challengeSolution,
       });
 
       if (res.status === 200) {
+        challengeRef.current = null;
         queryClient.invalidateQueries({queryKey: ['user']});
         toast.success('Регистрация успешна!');
         if (onClose) onClose();
@@ -259,6 +301,9 @@ const AuthForm = ({
         }
       }
     } catch (err) {
+      // Обновляем одноразовый challenge для следующей попытки
+      challengeRef.current = null;
+      refreshRegisterChallenge();
       const msg = err.response?.data?.error || err.message || 'Ошибка при регистрации';
       toast.error(msg);
     } finally {
@@ -444,6 +489,19 @@ const AuthForm = ({
             disabled={isSubmitting}
             requiredMark={false}
           >
+            <HoneypotField aria-hidden="true">
+              <label htmlFor="vag-reg-website">Website</label>
+              <input
+                id="vag-reg-website"
+                type="text"
+                name="website"
+                value={honeypot}
+                onChange={(e) => setHoneypot(e.target.value)}
+                tabIndex={-1}
+                autoComplete="off"
+              />
+            </HoneypotField>
+
             <Form.Item
               label="Имя"
               name="name"
@@ -471,11 +529,33 @@ const AuthForm = ({
               name="password"
               rules={[
                 {required: true, message: 'Придумайте пароль'},
-                {min: 6, message: 'Пароль должен быть не менее 6 символов'},
+                {min: 8, message: 'Пароль должен быть не менее 8 символов'},
               ]}
             >
               <Input.Password
-                placeholder="Минимум 6 символов"
+                placeholder="Минимум 8 символов"
+                autoComplete="new-password"
+              />
+            </Form.Item>
+
+            <Form.Item
+              label="Подтвердите пароль"
+              name="confirmPassword"
+              dependencies={['password']}
+              rules={[
+                {required: true, message: 'Повторите пароль'},
+                ({getFieldValue}) => ({
+                  validator(_, value) {
+                    if (!value || getFieldValue('password') === value) {
+                      return Promise.resolve();
+                    }
+                    return Promise.reject(new Error('Пароли не совпадают'));
+                  },
+                }),
+              ]}
+            >
+              <Input.Password
+                placeholder="Повторите пароль"
                 autoComplete="new-password"
               />
             </Form.Item>

@@ -370,7 +370,7 @@ export default function CarPhotoReminder() {
       <Description>
         {carsWithoutPhotos.length === 1 ? (
           <>
-            У&nbsp;вашей <strong>{carTitle}{carPlate}</strong> пока нет фотографий — добавьте пару кадров, чтобы она красиво смотрелась в&nbsp;гараже клуба.
+            У&nbsp;вашего авто <strong>{carTitle}{carPlate}</strong> пока нет фотографий — добавьте пару кадров, чтобы оно красиво смотрелось в&nbsp;гараже клуба.
           </>
         ) : (
           <>

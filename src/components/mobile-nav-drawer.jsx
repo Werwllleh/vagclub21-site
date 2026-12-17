@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import styled, { keyframes } from 'styled-components';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion } from 'motion/react';
 import { menuList } from '@/data/content';
 import { SOCIAL } from '@/constants';
 import { PUBLIC_PAGES } from '@/config/pages/public.config';
@@ -30,6 +30,7 @@ const Backdrop = styled(motion.div)`
   background-color: rgba(24, 34, 50, 0.46);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
+  will-change: opacity;
 `;
 
 const DrawerPanel = styled(motion.aside)`
@@ -50,6 +51,22 @@ const DrawerPanel = styled(motion.aside)`
   box-shadow: -1.2rem 0 4rem rgba(24, 34, 50, 0.18);
   overflow: hidden;
   outline: none;
+  touch-action: pan-y;
+  will-change: transform;
+
+  &::before {
+    content: '';
+    position: absolute;
+    left: 0.6rem;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 0.4rem;
+    height: 4.4rem;
+    border-radius: 999px;
+    background-color: rgba(24, 34, 50, 0.14);
+    pointer-events: none;
+    z-index: 5;
+  }
 
   @media (min-width: ${customTheme.breakpoint.mobile}) {
     width: min(82vw, 41rem);
@@ -936,6 +953,42 @@ const MobileNavDrawer = ({ isOpen, onClose, returnFocusRef }) => {
   const drawerRef = useRef(null);
   const closeBtnRef = useRef(null);
   const prevPathRef = useRef(pathname);
+  const [closingByDrag, setClosingByDrag] = useState(false);
+  const dragX = useMotionValue(0);
+  const backdropOpacity = useMotionValue(0);
+
+  // Плавное открытие шторки и бэкдропа через единые MotionValues (без рывков)
+  useEffect(() => {
+    if (!isOpen) return;
+    setClosingByDrag(false);
+
+    if (prefersReducedMotion) {
+      dragX.set(0);
+      backdropOpacity.set(1);
+      return;
+    }
+
+    const panelWidth =
+      drawerRef.current?.getBoundingClientRect().width ||
+      (typeof window !== 'undefined' ? Math.min(window.innerWidth * 0.92, 410) : 380);
+
+    dragX.set(panelWidth);
+    backdropOpacity.set(0);
+
+    const xAnim = animate(dragX, 0, {
+      duration: 0.46,
+      ease: EASE_OUT_EXPO,
+    });
+    const bgAnim = animate(backdropOpacity, 1, {
+      duration: 0.36,
+      ease: EASE_OUT_EXPO,
+    });
+
+    return () => {
+      xAnim.stop();
+      bgAnim.stop();
+    };
+  }, [isOpen, prefersReducedMotion, dragX, backdropOpacity]);
 
   useEffect(() => {
     setMounted(true);
@@ -1031,11 +1084,148 @@ const MobileNavDrawer = ({ isOpen, onClose, returnFocusRef }) => {
     setOpenAccordion((prev) => (prev === key ? null : key));
   };
 
-  const handleDragEnd = (_event, info) => {
-    if (info.offset.x > 80 || info.velocity.x > 400) {
-      onClose();
-    }
-  };
+  // Интерактивное 1-к-1 перетягивание шторки вправо для закрытия (touch + mouse)
+  useEffect(() => {
+    if (!isOpen || prefersReducedMotion) return;
+    const panel = drawerRef.current;
+    if (!panel) return;
+
+    let active = false;
+    let closing = false;
+    let axis = null; // 'x' | 'y' | null
+    let startX = 0;
+    let startY = 0;
+    let startTime = 0;
+    let lastX = 0;
+    let pointerId = null;
+
+    const getWidth = () => panel.getBoundingClientRect().width || 360;
+
+    const startDrag = (clientX, clientY) => {
+      if (closing) return;
+      active = true;
+      axis = null;
+      startX = clientX;
+      startY = clientY;
+      lastX = 0;
+      startTime = Date.now();
+    };
+
+    const moveDrag = (clientX, clientY, preventDefault) => {
+      if (!active || closing) return;
+      const dx = clientX - startX;
+      const dy = clientY - startY;
+
+      if (axis === null) {
+        if (Math.hypot(dx, dy) < 8) return;
+        if (dx > 0 && Math.abs(dx) > Math.abs(dy) * 1.15) {
+          axis = 'x';
+        } else {
+          axis = 'y';
+          return;
+        }
+      }
+
+      if (axis !== 'x') return;
+
+      preventDefault?.();
+      const offsetX = Math.max(0, dx);
+      lastX = offsetX;
+      const width = getWidth();
+      const progress = Math.min(1, offsetX / width);
+
+      dragX.set(offsetX);
+      backdropOpacity.set(Math.max(0, 1 - progress));
+    };
+
+    const endDrag = () => {
+      if (!active || closing) return;
+      const wasDraggingX = axis === 'x';
+      active = false;
+      axis = null;
+      pointerId = null;
+
+      if (!wasDraggingX) return;
+
+      const width = getWidth();
+      const elapsed = Math.max(1, Date.now() - startTime);
+      const velocity = lastX / elapsed; // px/ms
+
+      if (lastX > width * 0.28 || velocity > 0.45) {
+        closing = true;
+        setClosingByDrag(true);
+        animate(backdropOpacity, 0, {
+          duration: 0.22,
+          ease: 'easeOut',
+        });
+        animate(dragX, width, {
+          duration: 0.24,
+          ease: EASE_EXIT,
+        }).then(() => {
+          onClose();
+        });
+      } else {
+        animate(backdropOpacity, 1, {
+          duration: 0.35,
+          ease: EASE_OUT_EXPO,
+        });
+        animate(dragX, 0, {
+          duration: 0.42,
+          ease: EASE_OUT_EXPO,
+        });
+      }
+    };
+
+    const onTouchStart = (e) => {
+      if (e.touches.length !== 1) return;
+      startDrag(e.touches[0].clientX, e.touches[0].clientY);
+    };
+
+    const onTouchMove = (e) => {
+      if (!active || e.touches.length !== 1) return;
+      moveDrag(e.touches[0].clientX, e.touches[0].clientY, () => {
+        if (e.cancelable) e.preventDefault();
+      });
+    };
+
+    const onTouchEnd = () => endDrag();
+
+    const onPointerDown = (e) => {
+      if (e.pointerType === 'touch' || e.button !== 0) return;
+      pointerId = e.pointerId;
+      startDrag(e.clientX, e.clientY);
+    };
+
+    const onPointerMove = (e) => {
+      if (!active || e.pointerType === 'touch' || e.pointerId !== pointerId) return;
+      moveDrag(e.clientX, e.clientY, () => e.preventDefault());
+    };
+
+    const onPointerUp = (e) => {
+      if (e.pointerType === 'touch') return;
+      endDrag();
+    };
+
+    panel.addEventListener('touchstart', onTouchStart, { passive: true });
+    panel.addEventListener('touchmove', onTouchMove, { passive: false });
+    panel.addEventListener('touchend', onTouchEnd, { passive: true });
+    panel.addEventListener('touchcancel', onTouchEnd, { passive: true });
+    panel.addEventListener('pointerdown', onPointerDown);
+    window.addEventListener('pointermove', onPointerMove);
+    window.addEventListener('pointerup', onPointerUp);
+    window.addEventListener('pointercancel', onPointerUp);
+
+    return () => {
+      panel.removeEventListener('touchstart', onTouchStart);
+      panel.removeEventListener('touchmove', onTouchMove);
+      panel.removeEventListener('touchend', onTouchEnd);
+      panel.removeEventListener('touchcancel', onTouchEnd);
+      panel.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', onPointerUp);
+    };
+  }, [isOpen, onClose, prefersReducedMotion, dragX, backdropOpacity]);
 
   if (!mounted) return null;
 
@@ -1054,9 +1244,11 @@ const MobileNavDrawer = ({ isOpen, onClose, returnFocusRef }) => {
         exit: { opacity: 0, transition: { duration: 0.12 } },
       }
     : {
-        initial: { x: '100%' },
-        animate: { x: 0, transition: { duration: 0.34, ease: EASE_OUT_EXPO } },
-        exit: { x: '100%', transition: { duration: 0.24, ease: EASE_EXIT } },
+        initial: false,
+        animate: false,
+        exit: closingByDrag
+          ? { opacity: 0, transition: { duration: 0.01 } }
+          : { x: '100%', transition: { duration: 0.26, ease: EASE_EXIT } },
       };
 
   const content = (
@@ -1065,9 +1257,10 @@ const MobileNavDrawer = ({ isOpen, onClose, returnFocusRef }) => {
         <>
           <Backdrop
             key="mobile-nav-backdrop"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1, transition: { duration: prefersReducedMotion ? 0.15 : 0.26, ease: 'easeOut' } }}
-            exit={{ opacity: 0, transition: { duration: prefersReducedMotion ? 0.12 : 0.2 } }}
+            style={{ opacity: backdropOpacity }}
+            initial={false}
+            animate={false}
+            exit={{ opacity: 0, transition: { duration: closingByDrag ? 0.01 : (prefersReducedMotion ? 0.12 : 0.22) } }}
             onClick={onClose}
             aria-hidden="true"
           />
@@ -1081,11 +1274,7 @@ const MobileNavDrawer = ({ isOpen, onClose, returnFocusRef }) => {
             aria-label="Мобильное меню навигации"
             tabIndex={-1}
             data-lenis-prevent
-            drag={prefersReducedMotion ? false : 'x'}
-            dragDirectionLock
-            dragConstraints={{ left: 0, right: 0 }}
-            dragElastic={{ left: 0, right: 0.35 }}
-            onDragEnd={handleDragEnd}
+            style={prefersReducedMotion ? undefined : { x: dragX }}
             {...panelAnimation}
           >
             <TopBar>

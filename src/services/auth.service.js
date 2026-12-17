@@ -25,8 +25,20 @@ class AuthService {
     return response;
   }
 
-  async registerCredentials({ name, email, password }) {
-    const response = await axiosClassic.post('/auth/register-credentials', { name, email, password });
+  async getRegisterChallenge() {
+    const response = await axiosClassic.get('/auth/register-challenge');
+    return response.data;
+  }
+
+  async registerCredentials({ name, email, password, website, challengeToken, challengeSolution }) {
+    const response = await axiosClassic.post('/auth/register-credentials', {
+      name,
+      email,
+      password,
+      website,
+      challengeToken,
+      challengeSolution,
+    });
 
     if (response.status === 200) {
       AuthTokenService.setSession();
