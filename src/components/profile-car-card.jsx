@@ -308,7 +308,7 @@ const ProfileCarCard = ({ carId, data }) => {
                         objectPosition: getImageObjectPosition(image),
                       }}
                       preview={{
-                        mask: false,
+                        cover: null,
                         movable: false,
                       }}
                       alt={fullName}

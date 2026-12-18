@@ -8,6 +8,7 @@ import { useRouter } from 'next/navigation';
 import dayjs from 'dayjs';
 import 'dayjs/locale/ru';
 import { RichText } from '@payloadcms/richtext-lexical/react';
+import { Image } from 'antd';
 import {
   CalendarOutlined,
   CheckCircleOutlined,
@@ -145,12 +146,22 @@ const CoverWrap = styled.div`
   overflow: hidden;
   margin-bottom: 3rem;
   background-color: ${customTheme.color.lightBlue};
+  cursor: zoom-in;
 
-  img {
-    width: 100%;
-    max-height: 56rem;
-    object-fit: cover;
+  .ant-image.ant-image {
     display: block;
+    width: 100%;
+
+    img {
+      width: 100%;
+      max-height: 56rem;
+      object-fit: cover;
+      display: block;
+    }
+
+    .ant-image-cover {
+      display: none;
+    }
   }
 `;
 
@@ -273,12 +284,23 @@ const GalleryGrid = styled.div`
     grid-template-columns: repeat(2, 1fr);
   }
 
-  img {
-    width: 100%;
-    aspect-ratio: 16 / 10;
-    object-fit: cover;
-    border-radius: ${customTheme.radius.r15};
+  .ant-image.ant-image {
     display: block;
+    width: 100%;
+    border-radius: ${customTheme.radius.r15};
+    overflow: hidden;
+    cursor: zoom-in;
+
+    img {
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      object-fit: cover;
+      display: block;
+    }
+
+    .ant-image-cover {
+      display: none;
+    }
   }
 `;
 
@@ -369,7 +391,12 @@ export default function BlogDetail({ post, isPreview = false, breadcrumbs = [] }
 
           {coverSrc ? (
             <CoverWrap>
-              <img src={coverSrc} alt={post.coverImage?.alt || post.title} />
+              <Image
+                src={coverSrc}
+                alt={post.coverImage?.alt || post.title}
+                style={{ width: '100%', maxHeight: '56rem', objectFit: 'cover', display: 'block' }}
+                preview={{ cover: null, movable: false }}
+              />
             </CoverWrap>
           ) : null}
 
@@ -384,11 +411,20 @@ export default function BlogDetail({ post, isPreview = false, breadcrumbs = [] }
           {gallery.length > 0 && (
             <GallerySection>
               <h2>Фотографии</h2>
-              <GalleryGrid>
-                {gallery.map((img) => (
-                  <img key={img.id} src={getMediaSrc(img)} alt={img.alt || post.title} loading="lazy" />
-                ))}
-              </GalleryGrid>
+              <Image.PreviewGroup items={gallery.map((img) => getMediaSrc(img))}>
+                <GalleryGrid>
+                  {gallery.map((img) => (
+                    <Image
+                      key={img.id}
+                      src={getMediaSrc(img)}
+                      alt={img.alt || post.title}
+                      loading="lazy"
+                      style={{ width: '100%', aspectRatio: '16 / 10', objectFit: 'cover', display: 'block' }}
+                      preview={{ cover: null, movable: false }}
+                    />
+                  ))}
+                </GalleryGrid>
+              </Image.PreviewGroup>
             </GallerySection>
           )}
         </ArticleWrap>

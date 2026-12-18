@@ -814,7 +814,7 @@ const CarDetail = ({carData, breadcrumbs = []}) => {
                                 objectPosition: getImageObjectPosition(image),
                               }}
                               preview={{
-                                mask: false,
+                                cover: null,
                                 movable: false,
                               }}
                               alt={`${fullName} ${carData?.number || ''} #${index + 1}`}

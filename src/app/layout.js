@@ -68,6 +68,9 @@ export default async function RootLayout({children}) {
   return (
     <html lang="ru" data-scroll-behavior="smooth">
     <head>
+      <link rel="manifest" href="/manifest.json"/>
+      <link rel="apple-touch-icon" href="/icons/icon-192.png"/>
+      <meta name="theme-color" content="#004c9d"/>
       <link rel="preload" href="/fonts/Montserrat-Regular.woff2" as="font" type="font/woff2" crossOrigin="anonymous"/>
       <link rel="preload" href="/fonts/Montserrat-SemiBold.woff2" as="font" type="font/woff2" crossOrigin="anonymous"/>
       <JsonLd data={generateOrganizationAndWebSiteJsonLd()} />

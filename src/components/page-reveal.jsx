@@ -73,7 +73,7 @@ const PageReveal = ({ children }) => {
         link.target === '_blank' ||
         link.hasAttribute('download') ||
         link.hasAttribute('data-no-transition') ||
-        link.closest('.ant-image-preview-root, .pswp')
+        link.closest('.ant-image-preview-root, .ant-image-preview, .pswp')
       ) {
         return;
       }

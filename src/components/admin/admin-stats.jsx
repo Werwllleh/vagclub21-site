@@ -203,6 +203,8 @@ export default function AdminStats() {
   const cms = stats?.cms;
   const onCheckCount = cms?.partner?.on_check || 0;
   const pendingAttachCount = stats?.pendingAttachRequests || 0;
+  const notif = stats?.notifications;
+  const totalNotifSubs = (notif?.pushCount ?? 0) + (notif?.telegramCount ?? 0);
   const val = (v) => (isError ? '—' : isLoading ? '…' : (v ?? 0));
 
   return (
@@ -276,6 +278,15 @@ export default function AdminStats() {
           {cms?.blog_posts && (
             <CardMeta>
               Опубл.: {cms.blog_posts.published} · Черн.: {cms.blog_posts.drafts}
+            </CardMeta>
+          )}
+        </CardLink>
+        <CardLink href="/admin/meet">
+          <CardLabel>Подписчики на встречи</CardLabel>
+          <CardValue>{val(notif ? totalNotifSubs : undefined)}</CardValue>
+          {notif && (
+            <CardMeta>
+              Push: {notif.pushCount ?? 0} · Telegram: {notif.telegramCount ?? 0}
             </CardMeta>
           )}
         </CardLink>

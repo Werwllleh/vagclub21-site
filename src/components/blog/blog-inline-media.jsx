@@ -327,7 +327,7 @@ export function BlogInlineImage({ fields }) {
             display: 'block',
           }}
           preview={{
-            mask: false,
+            cover: null,
             movable: false,
           }}
         />
@@ -407,7 +407,7 @@ export function BlogInlineCarousel({ fields }) {
                     objectPosition: 'center',
                   }}
                   preview={{
-                    mask: false,
+                    cover: null,
                     movable: false,
                   }}
                 />

@@ -354,7 +354,7 @@ export default function CarPhotoReminder() {
   };
 
   return (
-    <ReminderCard role="dialog" aria-label="Напоминание о фото автомобиля">
+    <ReminderCard role="dialog" aria-label="Напоминание о фото автомобиля" data-car-photo-reminder="true">
       <TopRow>
         <TitleGroup>
           <IconBadge aria-hidden="true">

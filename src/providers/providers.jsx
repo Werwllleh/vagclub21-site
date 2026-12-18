@@ -20,6 +20,7 @@ import timezone from "dayjs/plugin/timezone";
 import Overlay from "@/components/overlay";
 import AppContent from "@/components/app-content";
 import CarPhotoReminder from "@/components/cars/car-photo-reminder";
+import MeetPushPrompt from "@/components/notifications/meet-push-prompt";
 import AnimateCursor from "@/components/animate-cursor";
 import {tryAutoReloadOnChunkError} from "@/lib/chunk-error";
 
@@ -34,6 +35,7 @@ const LENIS_PREVENT_SELECTOR = [
   '.ant-select-dropdown',
   '.ant-picker-dropdown',
   '.ant-image-preview-root',
+  '.ant-image-preview',
   '.ant-dropdown',
   'textarea',
   '[data-lenis-prevent]',
@@ -66,9 +68,12 @@ const hasActiveBlockingOverlay = () => {
   if (document.documentElement.classList.contains('block')) return true;
   if (document.body.style.overflow === 'hidden') return true;
   if (document.querySelector('.ant-drawer-open')) return true;
-  const modalWraps = document.querySelectorAll('.ant-modal-wrap, .ant-image-preview-wrap');
+  const modalWraps = document.querySelectorAll(
+    '.ant-modal-wrap, .ant-image-preview-wrap, .ant-image-preview',
+  );
   for (const el of modalWraps) {
-    if (getComputedStyle(el).display !== 'none') return true;
+    const style = getComputedStyle(el);
+    if (style.display !== 'none' && style.visibility !== 'hidden') return true;
   }
   return false;
 };
@@ -86,10 +91,23 @@ const LenisScrollGuard = () => {
         document.body.style.width = '';
       }
 
-      if (hasActiveBlockingOverlay()) {
+      const locked = hasActiveBlockingOverlay();
+      if (locked) {
         lenis.stop();
+        if (document.documentElement.style.overflow !== 'hidden') {
+          document.documentElement.style.overflow = 'hidden';
+        }
+        if (document.documentElement.style.overscrollBehavior !== 'none') {
+          document.documentElement.style.overscrollBehavior = 'none';
+        }
       } else {
         lenis.start();
+        if (document.documentElement.style.overflow === 'hidden') {
+          document.documentElement.style.overflow = '';
+        }
+        if (document.documentElement.style.overscrollBehavior === 'none') {
+          document.documentElement.style.overscrollBehavior = '';
+        }
       }
     };
 
@@ -109,6 +127,8 @@ const LenisScrollGuard = () => {
 
     return () => {
       observer.disconnect();
+      document.documentElement.style.overflow = '';
+      document.documentElement.style.overscrollBehavior = '';
       lenis.start();
     };
   }, [lenis]);
@@ -167,6 +187,7 @@ const Providers = ({children, initialTechnicalWork = null}) => {
             <AppContent initialTechnicalWork={initialTechnicalWork}>
               {children}
               <CarPhotoReminder />
+              <MeetPushPrompt />
               {/*<AnimateCursor />*/}
             </AppContent>
           </ConfigProvider>

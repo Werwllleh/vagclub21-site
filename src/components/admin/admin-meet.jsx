@@ -2,12 +2,15 @@
 
 import { useEffect, useState } from 'react';
 import dayjs from 'dayjs';
-import { Spin } from 'antd';
-import { SaveOutlined } from '@ant-design/icons';
+import styled from 'styled-components';
+import { Popconfirm, Spin } from 'antd';
+import { BellOutlined, ExperimentOutlined, ReloadOutlined, SaveOutlined, SendOutlined } from '@ant-design/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import AdminCmsService from '@/services/admin-cms.service';
+import NotificationsService from '@/services/notifications.service';
 import { ensureLexical } from '@/lib/lexical-converter';
+import { customTheme } from '@/styles/theme';
 import RichTextEditor from './rich-text-editor';
 import {
   ActionButton,
@@ -22,8 +25,73 @@ import {
   PageSubtitle,
   PageTitle,
   PageTitleGroup,
+  StatusBadge,
+  TextArea,
   TextInput,
 } from './admin-ui';
+
+const NotifyHeader = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.6rem;
+`;
+
+const NotifyTitle = styled.h2`
+  margin: 0;
+  font-size: 1.85rem;
+  font-weight: 700;
+  color: ${customTheme.color.primaryDark};
+  display: inline-flex;
+  align-items: center;
+  gap: 0.8rem;
+
+  svg {
+    color: ${customTheme.color.primary};
+  }
+`;
+
+const StatsRow = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.8rem;
+`;
+
+const ChannelsRow = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.8rem;
+`;
+
+const NotifyFooter = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-top: 0.6rem;
+`;
+
+const NotifyButtons = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.9rem;
+`;
+
+const ResultBox = styled.div`
+  padding: 1.2rem 1.4rem;
+  border-radius: ${customTheme.radius.r10};
+  background-color: #f4f7fb;
+  border: 1px solid rgba(0, 76, 157, 0.14);
+  font-size: 1.3rem;
+  line-height: 1.55;
+  color: ${customTheme.color.primaryDark};
+`;
 
 export default function AdminMeet() {
   const queryClient = useQueryClient();
@@ -37,15 +105,53 @@ export default function AdminMeet() {
     active: false,
     descriptionMarkdown: '',
   });
+  const [notifyForm, setNotifyForm] = useState({
+    title: '',
+    body: '',
+    webPush: true,
+    telegram: true,
+  });
+  const [notifyInitialized, setNotifyInitialized] = useState(false);
+  const [lastResult, setLastResult] = useState(null);
 
   const { data, isLoading } = useQuery({
     queryKey: ['admin-cms-global-meet'],
     queryFn: () => AdminCmsService.getGlobal('meet'),
   });
 
+  const { data: statsData, refetch: refetchStats } = useQuery({
+    queryKey: ['admin-meet-notification-stats'],
+    queryFn: () => NotificationsService.getMeetNotificationStats(),
+  });
+
+  const NOTIFY_DRAFT_KEY = 'vagclub21_admin_meet_notify_draft';
+
+  const buildDefaultNotify = (src) => {
+    const formattedDate = src?.date ? dayjs(src.date).format('DD MMMM в HH:mm') : '';
+    const parts = [];
+    if (formattedDate) parts.push(`Когда: ${formattedDate}`);
+    if (src?.address) parts.push(`Где: ${src.address}`);
+    parts.push('Все подробности и точка на карте — на странице встречи.');
+    return {
+      title: src?.title?.trim() || 'Клубная встреча VAGClub21',
+      body: parts.join('\n'),
+    };
+  };
+
+  const persistNotifyDraft = (nextTitle, nextBody, meetKey) => {
+    try {
+      localStorage.setItem(
+        NOTIFY_DRAFT_KEY,
+        JSON.stringify({ meetKey, title: nextTitle, body: nextBody }),
+      );
+    } catch {}
+  };
+
+  const currentMeetKey = `${form.title}|${form.date}`;
+
   useEffect(() => {
     if (!data) return;
-    setForm({
+    const nextForm = {
       title: data.title || '',
       address: data.address || '',
       address_link: data.address_link || '',
@@ -54,8 +160,62 @@ export default function AdminMeet() {
       date: data.date ? dayjs(data.date).format('YYYY-MM-DDTHH:mm') : '',
       active: Boolean(data.active),
       descriptionMarkdown: ensureLexical(data.description),
-    });
-  }, [data]);
+    };
+    setForm(nextForm);
+    if (!notifyInitialized) {
+      const meetKey = `${nextForm.title}|${nextForm.date}`;
+      let restored = null;
+      try {
+        const raw = localStorage.getItem(NOTIFY_DRAFT_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.meetKey === meetKey && (parsed.title || parsed.body)) {
+            restored = { title: parsed.title || '', body: parsed.body || '' };
+          }
+        }
+      } catch {}
+      const def = restored || buildDefaultNotify(nextForm);
+      setNotifyForm((prev) => ({ ...prev, ...def }));
+      setNotifyInitialized(true);
+    }
+  }, [data, notifyInitialized]);
+
+  const sendNotificationMutation = useMutation({
+    mutationFn: async ({ testOnly }) => {
+      if (!notifyForm.title.trim() || !notifyForm.body.trim()) {
+        throw new Error('Заполните заголовок и текст уведомления');
+      }
+      if (!notifyForm.webPush && !notifyForm.telegram) {
+        throw new Error('Выберите хотя бы один канал рассылки');
+      }
+
+      let adminEndpoint = null;
+      if (testOnly && notifyForm.webPush) {
+        const sub = await NotificationsService.getCurrentSubscription();
+        adminEndpoint = sub?.endpoint || null;
+      }
+
+      return NotificationsService.sendMeetNotification({
+        title: notifyForm.title.trim(),
+        body: notifyForm.body.trim(),
+        url: '/meet',
+        channels: {
+          webPush: notifyForm.webPush,
+          telegram: notifyForm.telegram,
+        },
+        testOnly: Boolean(testOnly),
+        adminEndpoint,
+      });
+    },
+    onSuccess: (res) => {
+      setLastResult(res);
+      refetchStats();
+      toast.success(res?.testOnly ? 'Тестовое уведомление отправлено' : 'Рассылка завершена');
+    },
+    onError: (err) => {
+      toast.error(err?.response?.data?.error || err?.message || 'Ошибка отправки уведомления');
+    },
+  });
 
   const saveMutation = useMutation({
     mutationFn: async () => {
@@ -181,6 +341,145 @@ export default function AdminMeet() {
               aiContext="meet"
             />
           </FormField>
+        </FormGrid>
+      </AdminCard>
+
+      <AdminCard style={{ marginTop: '2rem' }}>
+        <NotifyHeader>
+          <NotifyTitle>
+            <BellOutlined /> Рассылка уведомлений о встрече
+          </NotifyTitle>
+          <StatsRow>
+            <StatusBadge $tone="info">
+              Web Push: {statsData?.pushCount ?? '—'}
+              {statsData ? ` (польз.: ${statsData.pushUsersCount ?? 0}, гости: ${statsData.pushGuestsCount ?? 0})` : ''}
+            </StatusBadge>
+            <StatusBadge $tone="success">
+              Telegram: {statsData?.telegramCount ?? '—'}
+              {statsData?.telegramTotal !== undefined ? ` из ${statsData.telegramTotal}` : ''}
+            </StatusBadge>
+          </StatsRow>
+        </NotifyHeader>
+
+        <FormGrid>
+          <ChannelsRow>
+            <CheckboxRow>
+              <input
+                type="checkbox"
+                checked={notifyForm.webPush}
+                onChange={(e) => setNotifyForm((f) => ({ ...f, webPush: e.target.checked }))}
+              />
+              <span>Web Push на сайте ({statsData?.pushCount ?? 0})</span>
+            </CheckboxRow>
+            <CheckboxRow>
+              <input
+                type="checkbox"
+                checked={notifyForm.telegram}
+                onChange={(e) => setNotifyForm((f) => ({ ...f, telegram: e.target.checked }))}
+              />
+              <span>Telegram-бот ({statsData?.telegramCount ?? 0})</span>
+            </CheckboxRow>
+          </ChannelsRow>
+
+          <FormField>
+            <FieldLabel>Заголовок уведомления</FieldLabel>
+            <TextInput
+              value={notifyForm.title}
+              maxLength={120}
+              onChange={(e) => {
+                const nextTitle = e.target.value;
+                setNotifyForm((f) => {
+                  persistNotifyDraft(nextTitle, f.body, currentMeetKey);
+                  return { ...f, title: nextTitle };
+                });
+              }}
+              placeholder="Например: Клубная встреча VAGClub21"
+            />
+          </FormField>
+
+          <FormField>
+            <FieldLabel>Текст уведомления</FieldLabel>
+            <TextArea
+              rows={4}
+              maxLength={500}
+              value={notifyForm.body}
+              onChange={(e) => {
+                const nextBody = e.target.value;
+                setNotifyForm((f) => {
+                  persistNotifyDraft(f.title, nextBody, currentMeetKey);
+                  return { ...f, body: nextBody };
+                });
+              }}
+              placeholder="Дата, время и место встречи..."
+            />
+          </FormField>
+
+          <NotifyFooter>
+            <ActionButton
+              type="button"
+              $size="sm"
+              onClick={() => {
+                const def = buildDefaultNotify(form);
+                try {
+                  localStorage.removeItem(NOTIFY_DRAFT_KEY);
+                } catch {}
+                setNotifyForm((prev) => ({ ...prev, ...def }));
+              }}
+            >
+              <ReloadOutlined /> Подставить из встречи
+            </ActionButton>
+
+            <NotifyButtons>
+              <ActionButton
+                type="button"
+                $size="sm"
+                disabled={sendNotificationMutation.isPending}
+                onClick={() => sendNotificationMutation.mutate({ testOnly: true })}
+              >
+                <ExperimentOutlined /> Тест себе
+              </ActionButton>
+
+              <Popconfirm
+                title="Запустить рассылку?"
+                description={`Уведомление уйдёт подписчикам: ${[
+                  notifyForm.webPush ? `Web Push (${statsData?.pushCount ?? 0})` : null,
+                  notifyForm.telegram ? `Telegram (${statsData?.telegramCount ?? 0})` : null,
+                ]
+                  .filter(Boolean)
+                  .join(' и ')}.`}
+                okText="Разослать"
+                cancelText="Отмена"
+                onConfirm={() => sendNotificationMutation.mutate({ testOnly: false })}
+              >
+                <ActionButton
+                  type="button"
+                  $variant="primary"
+                  $size="sm"
+                  disabled={sendNotificationMutation.isPending || (!notifyForm.webPush && !notifyForm.telegram)}
+                >
+                  <SendOutlined /> {sendNotificationMutation.isPending ? 'Отправка...' : 'Разослать'}
+                </ActionButton>
+              </Popconfirm>
+            </NotifyButtons>
+          </NotifyFooter>
+
+          {lastResult && (
+            <ResultBox>
+              <strong>{lastResult.testOnly ? 'Результат теста:' : 'Результат рассылки:'}</strong>
+              {lastResult.webPush && (
+                <div>
+                  Web Push — доставлено: <b>{lastResult.webPush.sent}</b>, удалено неактивных:{' '}
+                  <b>{lastResult.webPush.removed}</b>, ошибок: <b>{lastResult.webPush.failed}</b>
+                </div>
+              )}
+              {lastResult.telegram && (
+                <div>
+                  Telegram — доставлено: <b>{lastResult.telegram.sent}</b>, заблокировали бота:{' '}
+                  <b>{lastResult.telegram.blocked}</b>, ошибок: <b>{lastResult.telegram.failed}</b>
+                </div>
+              )}
+            </ResultBox>
+          )}
         </FormGrid>
       </AdminCard>
     </div>

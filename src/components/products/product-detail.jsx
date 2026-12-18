@@ -88,7 +88,7 @@ const ProductDetail = ({ slug, initialData = null, breadcrumbs = [] }) => {
                                   loading={idx === 0 ? 'eager' : 'lazy'}
                                   src={image.url}
                                   alt={image.alt || product.name}
-                                  preview={{ mask: false, movable: false }}
+                                  preview={{ cover: null, movable: false }}
                                   style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                                 />
                               </SwiperSlide>

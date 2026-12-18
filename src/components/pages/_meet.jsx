@@ -9,6 +9,7 @@ import Link from "next/link";
 import Image from "next/image";
 import dynamic from "next/dynamic";
 import {SOCIAL} from "@/constants";
+import MeetNotifyButton from "@/components/notifications/meet-notify-button";
 
 // Карта ниже первого экрана — грузим лениво, не тянем её JS в основной чанк
 const YandexMap = dynamic(() => import("@/components/yandex-map"), {ssr: false});
@@ -86,6 +87,9 @@ const Meet = ({meetData, initialIsCurrent = false, breadcrumbs = []}) => {
                     </time>
                   </div>
                 )}
+                <div style={{ marginTop: '1.6rem' }}>
+                  <MeetNotifyButton />
+                </div>
               </div>
               {meet?.coordinates && (
                 <div className="meet-map">
@@ -134,6 +138,9 @@ const Meet = ({meetData, initialIsCurrent = false, breadcrumbs = []}) => {
                   <Link href="/cars" className="meet-empty__btn meet-empty__btn--ghost">
                     Гараж клуба
                   </Link>
+                </div>
+                <div style={{ marginTop: '1.4rem' }}>
+                  <MeetNotifyButton />
                 </div>
               </div>
 

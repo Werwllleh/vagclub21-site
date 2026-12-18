@@ -32,6 +32,7 @@ import CarExpensesBanner from "@/components/car-expenses-banner";
 import { PUBLIC_PAGES } from "@/config/pages/public.config";
 import ProfileCompanyCard from "@/components/profile/profile-company-card";
 import ProfileSecurity from "@/components/profile/profile-security";
+import ProfileNotifications from "@/components/profile/profile-notifications";
 import { hasAdminAccess } from "@/config/roles";
 
 const EXPO_OUT = [0.16, 1, 0.3, 1];
@@ -418,6 +419,10 @@ const SurfaceCard = styled.div`
 `;
 
 const SecurityWrap = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 2.2rem;
+
   & > div {
     margin-top: 0;
   }
@@ -766,6 +771,7 @@ const ProfileContent = ({ activeSection, initialUser = null }) => {
 
                     <SecurityWrap>
                       {user?.data && <ProfileSecurity user={user} />}
+                      {user?.data && <ProfileNotifications user={user} />}
                     </SecurityWrap>
                   </ProfileMainGrid>
                 </SectionWrap>
