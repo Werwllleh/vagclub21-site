@@ -12,6 +12,7 @@ import AnimateSection from '@/components/blocks/animate-section';
 import Container from '@/components/container';
 import H1 from '@/components/UI/h1';
 import { customTheme } from '@/styles/theme';
+import { getImageObjectPosition } from '@/utils/imageFocal';
 import { CMS_URL } from '@/constants';
 const PUBLIC_CMS_URL = process.env.NEXT_PUBLIC_URL_CMS || CMS_URL || '';
 import CmsService from '@/services/cms.service';
@@ -409,7 +410,12 @@ export default function Blog({ initialCategories = [], initialPosts = {}, initia
                   <PostCard key={post.id} href={`/blog/${post.slug}`}>
                     <CardCover>
                       {coverSrc ? (
-                        <img src={coverSrc} alt={post.coverImage?.alt || post.title} loading="lazy" />
+                        <img
+                          src={coverSrc}
+                          alt={post.coverImage?.alt || post.title}
+                          loading="lazy"
+                          style={{ objectPosition: getImageObjectPosition(post.coverImage) }}
+                        />
                       ) : (
                         <CoverFallback>VAGCLUB21 · БЛОГ</CoverFallback>
                       )}

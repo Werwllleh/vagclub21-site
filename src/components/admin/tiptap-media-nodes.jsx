@@ -150,7 +150,11 @@ function InlineImageView({ node, updateAttributes, deleteNode }) {
   const isWide = layout === 'wide';
 
   return (
-    <BlockCard contentEditable={false}>
+    <BlockCard
+      contentEditable={false}
+      onClick={(e) => e.stopPropagation()}
+      onMouseDown={(e) => e.stopPropagation()}
+    >
       <BlockHeader>
         <span>Фото в тексте</span>
         <HeaderActions>
@@ -187,9 +191,10 @@ function InlineImageView({ node, updateAttributes, deleteNode }) {
   );
 }
 
-function ImageCarouselView({ node, updateAttributes, deleteNode }) {
+function ImageCarouselView({ node, updateAttributes, deleteNode, extension }) {
   const items = Array.isArray(node.attrs.items) ? node.attrs.items : [];
   const caption = node.attrs.caption || '';
+  const onAddSlides = extension?.options?.onAddSlides;
 
   const moveSlide = (from, to) => {
     if (to < 0 || to >= items.length) return;
@@ -209,10 +214,23 @@ function ImageCarouselView({ node, updateAttributes, deleteNode }) {
   };
 
   return (
-    <BlockCard contentEditable={false}>
+    <BlockCard
+      contentEditable={false}
+      onClick={(e) => e.stopPropagation()}
+      onMouseDown={(e) => e.stopPropagation()}
+    >
       <BlockHeader>
         <span>Карусель фото · {items.length} шт.</span>
         <HeaderActions>
+          {typeof onAddSlides === 'function' && (
+            <MiniBtn
+              type="button"
+              $active
+              onClick={() => onAddSlides({ items, updateAttributes })}
+            >
+              + Добавить фото
+            </MiniBtn>
+          )}
           <MiniBtn type="button" $danger onClick={deleteNode}>
             Удалить карусель
           </MiniBtn>
@@ -298,6 +316,12 @@ export const ImageCarouselNode = Node.create({
   group: 'block',
   atom: true,
   draggable: true,
+
+  addOptions() {
+    return {
+      onAddSlides: null,
+    };
+  },
 
   addAttributes() {
     return {

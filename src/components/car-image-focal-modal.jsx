@@ -242,6 +242,10 @@ const CarImageFocalModal = ({
   saving = false,
   onCancel,
   onSave,
+  hint = 'Нажмите или перетащите точку на автомобиле — карточки на сайте будут центрироваться на выбранной области, а в галерее фото откроется целиком.',
+  previewLabel = 'Превью в карточке (4:3)',
+  previewNote = 'Одинаково используется в списке авто, на главной, в профиле и в блоке «Другие авто».',
+  previewAspect = '4 / 3',
 }) => {
   const [focalX, setFocalX] = useState(() => clampFocal(initialFocalX, 50));
   const [focalY, setFocalY] = useState(() => clampFocal(initialFocalY, 50));
@@ -296,9 +300,7 @@ const CarImageFocalModal = ({
       destroyOnHidden
     >
       <Body>
-        <Hint>
-          Нажмите или перетащите точку на автомобиле — карточки на сайте будут центрироваться на выбранной области, а в галерее фото откроется целиком.
-        </Hint>
+        {hint ? <Hint>{hint}</Hint> : null}
 
         <Layout>
           <StageWrap>
@@ -337,19 +339,17 @@ const CarImageFocalModal = ({
           </StageWrap>
 
           <PreviewCol>
-            <PreviewLabel>Превью в карточке (4:3)</PreviewLabel>
-            <PreviewBox>
+            <PreviewLabel>{previewLabel}</PreviewLabel>
+            <PreviewBox style={{ aspectRatio: previewAspect }}>
               {imageUrl ? (
                 <img
                   src={imageUrl}
-                  alt="Превью карточки 4:3"
+                  alt={previewLabel}
                   style={{ objectPosition }}
                 />
               ) : null}
             </PreviewBox>
-            <PreviewNote>
-              Одинаково используется в списке авто, на главной, в профиле и в блоке «Другие авто».
-            </PreviewNote>
+            {previewNote ? <PreviewNote>{previewNote}</PreviewNote> : null}
           </PreviewCol>
         </Layout>
 

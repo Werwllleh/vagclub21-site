@@ -1,16 +1,19 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import dayjs from 'dayjs';
 import styled from 'styled-components';
 import { Drawer, Modal, Popconfirm, Spin } from 'antd';
 import {
   CheckCircleOutlined,
+  ClockCircleOutlined,
+  CopyOutlined,
   DeleteOutlined,
   EditOutlined,
   EyeOutlined,
   FileTextOutlined,
+  LinkOutlined,
   PlusOutlined,
   TagOutlined,
   ThunderboltOutlined,
@@ -19,7 +22,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { customTheme } from '@/styles/theme';
 import AdminCmsService from '@/services/admin-cms.service';
+import AdminService from '@/services/admin.service';
 import { ensureLexical, estimateReadingTime, markdownToLexical } from '@/lib/lexical-converter';
+import { getImageObjectPosition } from '@/utils/imageFocal';
+import CarImageFocalModal from '@/components/car-image-focal-modal';
 import RichTextEditor from './rich-text-editor';
 import MediaPicker, { resolveMediaUrl } from './media-picker';
 import {
@@ -112,6 +118,103 @@ const AiActionsRow = styled.div`
   flex-wrap: wrap;
 `;
 
+const UtmChipsRow = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+`;
+
+const UtmChip = styled.button`
+  padding: 0.55rem 1.15rem;
+  border-radius: 999px;
+  border: 1px solid ${({ $active }) => ($active ? customTheme.color.primary : 'rgba(24, 34, 50, 0.14)')};
+  background-color: ${({ $active }) => ($active ? customTheme.color.lightBlue : customTheme.color.white)};
+  color: ${({ $active }) => ($active ? customTheme.color.primary : customTheme.color.primaryDark)};
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  transition: background-color 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+    color 0.25s ease;
+
+  &:hover {
+    border-color: ${customTheme.color.primary};
+    color: ${customTheme.color.primary};
+  }
+`;
+
+const UtmPreviewBox = styled.div`
+  padding: 1.2rem 1.4rem;
+  border-radius: ${customTheme.radius.r12 || '1.2rem'};
+  background-color: #f4f7fb;
+  border: 1px solid rgba(24, 34, 50, 0.1);
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+`;
+
+const UtmPreviewUrl = styled.code`
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 1.25rem;
+  line-height: 1.5;
+  color: ${customTheme.color.primaryDark};
+  word-break: break-all;
+  user-select: all;
+`;
+
+const UTM_SOURCE_PRESETS = [
+  { label: 'ВКонтакте', value: 'vk' },
+  { label: 'Telegram', value: 'telegram' },
+  { label: 'WhatsApp', value: 'whatsapp' },
+  { label: 'YouTube', value: 'youtube' },
+  { label: 'Другое', value: 'partner' },
+];
+
+const UTM_MEDIUM_OPTIONS = [
+  { label: 'Группа / канал (group)', value: 'group' },
+  { label: 'Пост (post)', value: 'post' },
+  { label: 'Сторис (stories)', value: 'stories' },
+  { label: 'Партнёр (partner)', value: 'partner' },
+  { label: 'Репост (share)', value: 'share' },
+];
+
+const CYR_MAP = {
+  а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'e', ж: 'zh', з: 'z',
+  и: 'i', й: 'y', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r',
+  с: 's', т: 't', у: 'u', ф: 'f', х: 'h', ц: 'ts', ч: 'ch', ш: 'sh', щ: 'sch',
+  ъ: '', ы: 'y', ь: '', э: 'e', ю: 'yu', я: 'ya',
+};
+
+function normalizeUtmTag(raw) {
+  return String(raw || '')
+    .trim()
+    .toLowerCase()
+    .split('')
+    .map((ch) => (ch in CYR_MAP ? CYR_MAP[ch] : ch))
+    .join('')
+    .replace(/[^a-z0-9_-]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+    .replace(/_+/g, '_');
+}
+
+function buildAdminUtmUrl(slug, { source, medium, campaign, content }) {
+  const origin =
+    typeof window !== 'undefined' ? window.location.origin : '';
+  const base = `${origin}/blog/${encodeURIComponent(slug || '')}`;
+  const params = new URLSearchParams();
+  const s = normalizeUtmTag(source);
+  const m = normalizeUtmTag(medium);
+  const c = normalizeUtmTag(campaign);
+  const ct = normalizeUtmTag(content);
+  if (s) params.set('utm_source', s);
+  if (m) params.set('utm_medium', m);
+  if (c) params.set('utm_campaign', c);
+  if (ct) params.set('utm_content', ct);
+  const qs = params.toString();
+  return qs ? `${base}?${qs}` : base;
+}
+
 const EMPTY_POST_FORM = {
   id: null,
   title: '',
@@ -137,7 +240,20 @@ const EMPTY_CAT_FORM = {
   active: true,
 };
 
+function isScheduledPost(post) {
+  if (!post || post.status !== 'published' || !post.publishedAt) return false;
+  const ts = new Date(post.publishedAt).getTime();
+  return Number.isFinite(ts) && ts > Date.now();
+}
+
+function isFutureDateTime(value) {
+  if (!value) return false;
+  const ts = new Date(value).getTime();
+  return Number.isFinite(ts) && ts > Date.now();
+}
+
 export default function AdminBlog() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const queryClient = useQueryClient();
 
@@ -157,6 +273,39 @@ export default function AdminBlog() {
 
   const [catModalOpen, setCatModalOpen] = useState(false);
   const [catForm, setCatForm] = useState(EMPTY_CAT_FORM);
+  const [coverFocalOpen, setCoverFocalOpen] = useState(false);
+  const [savingCoverFocal, setSavingCoverFocal] = useState(false);
+  const [utmPost, setUtmPost] = useState(null);
+  const [utmForm, setUtmForm] = useState({
+    source: 'vk',
+    medium: 'group',
+    campaign: '',
+    content: '',
+  });
+
+  const openUtmModal = (post) => {
+    setUtmPost(post);
+    setUtmForm({
+      source: 'vk',
+      medium: 'group',
+      campaign: '',
+      content: post?.slug || '',
+    });
+  };
+
+  const generatedUtmUrl = utmPost ? buildAdminUtmUrl(utmPost.slug, utmForm) : '';
+  const generatedCleanUrl = utmPost
+    ? `${typeof window !== 'undefined' ? window.location.origin : ''}/blog/${encodeURIComponent(utmPost.slug || '')}`
+    : '';
+
+  const copyUtmText = async (text, successMsg) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      toast.success(successMsg);
+    } catch {
+      toast.error('Не удалось скопировать ссылку');
+    }
+  };
 
   const { data: categoriesData, isLoading: catsLoading } = useQuery({
     queryKey: ['admin-cms-blog-categories'],
@@ -180,6 +329,19 @@ export default function AdminBlog() {
   });
 
   const posts = postsData?.docs || [];
+
+  const { data: blogViewsMap } = useQuery({
+    queryKey: ['admin-blog-views'],
+    queryFn: () => AdminService.getBlogViews(),
+    staleTime: 60_000,
+  });
+
+  const closePostDrawer = () => {
+    setPostDrawerOpen(false);
+    if (searchParams.get('edit')) {
+      router.replace('/admin/blog', { scroll: false });
+    }
+  };
 
   // Если пришли по ссылке /admin/blog?edit=<id> из баннера предпросмотра
   const editIdParam = searchParams.get('edit');
@@ -296,12 +458,18 @@ export default function AdminBlog() {
     onSuccess: ({ saved, openPreviewAfter }) => {
       queryClient.invalidateQueries({ queryKey: ['admin-cms-blog-posts'] });
       queryClient.invalidateQueries({ queryKey: ['admin-stats'] });
-      toast.success(saved.status === 'published' ? 'Статья опубликована' : 'Черновик сохранён');
+      toast.success(
+        saved.status === 'published'
+          ? isScheduledPost(saved)
+            ? `Статья запланирована на ${dayjs(saved.publishedAt).format('DD.MM.YYYY HH:mm')}`
+            : 'Статья опубликована'
+          : 'Черновик сохранён',
+      );
       setPostForm((prev) => ({ ...prev, id: saved.id, slug: saved.slug, status: saved.status }));
       if (openPreviewAfter && saved.slug) {
         window.open(`/blog/${encodeURIComponent(saved.slug)}?preview=1`, '_blank', 'noopener,noreferrer');
       } else {
-        setPostDrawerOpen(false);
+        closePostDrawer();
       }
     },
     onError: (err) => {
@@ -310,15 +478,23 @@ export default function AdminBlog() {
   });
 
   const toggleStatusMutation = useMutation({
-    mutationFn: ({ id, nextStatus }) =>
+    mutationFn: ({ id, nextStatus, existingPublishedAt }) =>
       AdminCmsService.update('blog_posts', id, {
         status: nextStatus,
-        ...(nextStatus === 'published' ? { publishedAt: new Date().toISOString() } : {}),
+        ...(nextStatus === 'published'
+          ? { publishedAt: existingPublishedAt || new Date().toISOString() }
+          : {}),
       }),
     onSuccess: (doc) => {
       queryClient.invalidateQueries({ queryKey: ['admin-cms-blog-posts'] });
       queryClient.invalidateQueries({ queryKey: ['admin-stats'] });
-      toast.success(doc.status === 'published' ? 'Статья опубликована' : 'Переведена в черновик');
+      toast.success(
+        doc.status === 'published'
+          ? isScheduledPost(doc)
+            ? `Статья запланирована на ${dayjs(doc.publishedAt).format('DD.MM.YYYY HH:mm')}`
+            : 'Статья опубликована'
+          : 'Переведена в черновик',
+      );
     },
     onError: () => toast.error('Не удалось изменить статус'),
   });
@@ -453,23 +629,31 @@ export default function AdminBlog() {
                   const thumb = resolveMediaUrl(post.coverImage);
                   const catTitle = typeof post.category === 'object' ? post.category?.title : '';
                   const isDraft = post.status === 'draft';
+                  const isScheduled = isScheduledPost(post);
 
                   return (
                     <ItemCard key={post.id}>
                       <ItemMain>
                         {thumb ? (
-                          <ItemThumb src={thumb} alt={post.title} />
+                          <ItemThumb
+                            src={thumb}
+                            alt={post.title}
+                            style={{ objectPosition: getImageObjectPosition(post.coverImage) }}
+                          />
                         ) : (
                           <ItemThumbPlaceholder><FileTextOutlined /></ItemThumbPlaceholder>
                         )}
                         <ItemMeta>
                           <ItemTitle>{post.title}</ItemTitle>
                           <ItemSub>
-                            <StatusBadge $tone={isDraft ? 'warning' : 'success'}>
-                              {isDraft ? 'Черновик' : 'Опубликовано'}
+                            <StatusBadge $tone={isDraft ? 'warning' : isScheduled ? 'info' : 'success'}>
+                              {isDraft ? 'Черновик' : isScheduled ? 'Запланировано' : 'Опубликовано'}
                             </StatusBadge>
                             {catTitle && <StatusBadge $tone="info">{catTitle}</StatusBadge>}
                             {post.pinned && <StatusBadge $tone="neutral">Закреплено</StatusBadge>}
+                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }} title="Уникальные просмотры">
+                              <EyeOutlined /> {blogViewsMap?.[post.slug] ?? 0}
+                            </span>
                             <span>{dayjs(post.publishedAt || post.updatedAt).format('DD.MM.YYYY HH:mm')}</span>
                           </ItemSub>
                         </ItemMeta>
@@ -479,11 +663,22 @@ export default function AdminBlog() {
                         <ActionButton
                           type="button"
                           $size="sm"
+                          onClick={() => openUtmModal(post)}
+                          title="Сгенерировать UTM-ссылку для публикации в группе или канале"
+                        >
+                          <LinkOutlined /> UTM
+                        </ActionButton>
+                        <ActionButton
+                          type="button"
+                          $size="sm"
                           onClick={() =>
                             window.open(`/blog/${encodeURIComponent(post.slug)}?preview=1`, '_blank', 'noopener,noreferrer')
                           }
                         >
                           <EyeOutlined /> Превью
+                        </ActionButton>
+                        <ActionButton type="button" $size="sm" onClick={() => openEditPost(post)}>
+                          <EditOutlined /> Изменить
                         </ActionButton>
                         <ActionButton
                           type="button"
@@ -493,18 +688,25 @@ export default function AdminBlog() {
                             toggleStatusMutation.mutate({
                               id: post.id,
                               nextStatus: isDraft ? 'published' : 'draft',
+                              existingPublishedAt: post.publishedAt,
                             })
                           }
                         >
-                          <CheckCircleOutlined /> {isDraft ? 'Опубликовать' : 'В черновик'}
-                        </ActionButton>
-                        <ActionButton type="button" $size="sm" onClick={() => openEditPost(post)}>
-                          <EditOutlined /> Изменить
+                          {isDraft && isFutureDateTime(post.publishedAt) ? (
+                            <>
+                              <ClockCircleOutlined /> Запланировать
+                            </>
+                          ) : (
+                            <>
+                              <CheckCircleOutlined /> {isDraft ? 'Опубликовать' : 'В черновик'}
+                            </>
+                          )}
                         </ActionButton>
                         <Popconfirm
                           title="Удалить статью?"
                           okText="Удалить"
                           cancelText="Отмена"
+                          okButtonProps={{ danger: true }}
                           onConfirm={() => deletePostMutation.mutate(post.id)}
                         >
                           <ActionButton type="button" $size="sm" $variant="danger" aria-label="Удалить">
@@ -595,7 +797,7 @@ export default function AdminBlog() {
       <Drawer
         title={postForm.id ? 'Редактирование статьи' : 'Новая статья'}
         open={postDrawerOpen}
-        onClose={() => setPostDrawerOpen(false)}
+        onClose={closePostDrawer}
         width={760}
         styles={{ body: { paddingBottom: '2.4rem' } }}
         footer={
@@ -623,7 +825,15 @@ export default function AdminBlog() {
               disabled={savePostMutation.isPending}
               onClick={() => savePostMutation.mutate({ overrideStatus: 'published', openPreviewAfter: false })}
             >
-              <CheckCircleOutlined /> Опубликовать
+              {isFutureDateTime(postForm.publishedAt) ? (
+                <>
+                  <ClockCircleOutlined /> Запланировать
+                </>
+              ) : (
+                <>
+                  <CheckCircleOutlined /> Опубликовать
+                </>
+              )}
             </ActionButton>
           </DrawerFooterBar>
         }
@@ -772,6 +982,11 @@ export default function AdminBlog() {
                 value={postForm.publishedAt}
                 onChange={(e) => setPostForm((p) => ({ ...p, publishedAt: e.target.value }))}
               />
+              <FieldHint>
+                {isFutureDateTime(postForm.publishedAt)
+                  ? `Статья автоматически появится на сайте ${dayjs(postForm.publishedAt).format('DD.MM.YYYY в HH:mm')}`
+                  : 'Оставьте пустым для выхода сразу или выберите будущую дату для отложенной публикации'}
+              </FieldHint>
             </FormField>
 
             <FormField style={{ justifyContent: 'flex-end' }}>
@@ -803,6 +1018,7 @@ export default function AdminBlog() {
               value={postForm.coverImage}
               onChange={(val) => setPostForm((p) => ({ ...p, coverImage: val }))}
               label="Выбрать обложку"
+              onFocalClick={() => setCoverFocalOpen(true)}
             />
           </FormField>
 
@@ -909,6 +1125,141 @@ export default function AdminBlog() {
           </CheckboxRow>
         </FormGrid>
       </Modal>
+
+      {/* Генератор UTM-ссылки */}
+      <Modal
+        title="Генератор UTM-ссылки"
+        open={Boolean(utmPost)}
+        onCancel={() => setUtmPost(null)}
+        width={600}
+        footer={
+          <DrawerFooterBar>
+            <ActionButton
+              type="button"
+              $size="sm"
+              onClick={() => copyUtmText(generatedCleanUrl, 'Чистая ссылка скопирована')}
+            >
+              Чистая ссылка
+            </ActionButton>
+            <ActionButton
+              type="button"
+              $size="sm"
+              $variant="primary"
+              onClick={() => copyUtmText(generatedUtmUrl, 'UTM-ссылка скопирована')}
+            >
+              <CopyOutlined /> Скопировать UTM-ссылку
+            </ActionButton>
+          </DrawerFooterBar>
+        }
+      >
+        <FormGrid>
+          {utmPost?.title && (
+            <FieldHint style={{ margin: 0, fontWeight: 600, color: customTheme.color.primaryDark }}>
+              Статья: {utmPost.title}
+            </FieldHint>
+          )}
+
+          <FormField>
+            <FieldLabel>Площадка (utm_source)</FieldLabel>
+            <UtmChipsRow>
+              {UTM_SOURCE_PRESETS.map((preset) => (
+                <UtmChip
+                  key={preset.value}
+                  type="button"
+                  $active={utmForm.source === preset.value}
+                  onClick={() => setUtmForm((prev) => ({ ...prev, source: preset.value }))}
+                >
+                  {preset.label}
+                </UtmChip>
+              ))}
+            </UtmChipsRow>
+            <TextInput
+              value={utmForm.source}
+              onChange={(e) => setUtmForm((prev) => ({ ...prev, source: e.target.value }))}
+              placeholder="Например: vk, telegram, partner_site"
+              style={{ marginTop: '0.6rem' }}
+            />
+          </FormField>
+
+          <FormGrid $cols={2} style={{ alignItems: 'start' }}>
+            <FormField>
+              <FieldLabel>Тип (utm_medium)</FieldLabel>
+              <SelectInput
+                value={utmForm.medium}
+                onChange={(e) => setUtmForm((prev) => ({ ...prev, medium: e.target.value }))}
+              >
+                {UTM_MEDIUM_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </SelectInput>
+            </FormField>
+
+            <FormField>
+              <FieldLabel>Группа / канал (utm_campaign)</FieldLabel>
+              <TextInput
+                value={utmForm.campaign}
+                onChange={(e) => setUtmForm((prev) => ({ ...prev, campaign: e.target.value }))}
+                placeholder="Например: punktperederzki"
+              />
+              <FieldHint>Кириллица переведётся в латиницу автоматически</FieldHint>
+            </FormField>
+          </FormGrid>
+
+          <FormField>
+            <FieldLabel>Контент / пост (utm_content)</FieldLabel>
+            <TextInput
+              value={utmForm.content}
+              onChange={(e) => setUtmForm((prev) => ({ ...prev, content: e.target.value }))}
+              placeholder="По умолчанию — slug статьи"
+            />
+          </FormField>
+
+          <UtmPreviewBox>
+            <FieldLabel style={{ margin: 0 }}>Готовая ссылка для публикации</FieldLabel>
+            <UtmPreviewUrl>{generatedUtmUrl}</UtmPreviewUrl>
+          </UtmPreviewBox>
+        </FormGrid>
+      </Modal>
+
+      <CarImageFocalModal
+        open={coverFocalOpen}
+        imageUrl={resolveMediaUrl(postForm.coverImage)}
+        initialFocalX={postForm.coverImage?.focalX ?? 50}
+        initialFocalY={postForm.coverImage?.focalY ?? 50}
+        saving={savingCoverFocal}
+        hint="Нажмите или перетащите точку на фото — обложка в блоге и на главной будет центрироваться на выбранной области."
+        previewLabel="Превью обложки (16:10)"
+        previewNote={null}
+        previewAspect="16 / 10"
+        onCancel={() => {
+          if (!savingCoverFocal) setCoverFocalOpen(false);
+        }}
+        onSave={async ({ focalX, focalY }) => {
+          const mediaId = postForm.coverImage?.id;
+          if (!mediaId) return;
+          setSavingCoverFocal(true);
+          try {
+            await AdminCmsService.update('media', mediaId, { focalX, focalY });
+            setPostForm((prev) => ({
+              ...prev,
+              coverImage:
+                prev.coverImage && typeof prev.coverImage === 'object'
+                  ? { ...prev.coverImage, focalX, focalY }
+                  : prev.coverImage,
+            }));
+            queryClient.invalidateQueries({ queryKey: ['admin-cms-blog-posts'] });
+            queryClient.invalidateQueries({ queryKey: ['admin-cms-media-picker'] });
+            toast.success('Позиция обложки сохранена');
+            setCoverFocalOpen(false);
+          } catch (err) {
+            toast.error(err?.response?.data?.message || 'Не удалось сохранить позицию обложки');
+          } finally {
+            setSavingCoverFocal(false);
+          }
+        }}
+      />
     </div>
   );
 }

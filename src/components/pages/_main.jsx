@@ -482,6 +482,7 @@ const MainPage = ({
                             loading="lazy"
                             sizes="(max-width: 768px) 100vw, 33vw"
                             className="home-blog__img"
+                            style={{ objectPosition: getImageObjectPosition(post.coverImage || post.cover) }}
                           />
                         </div>
                       )}

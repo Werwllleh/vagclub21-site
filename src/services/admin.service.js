@@ -80,6 +80,12 @@ class AdminService {
     });
   }
 
+  // Счётчики просмотров статей блога
+  async getBlogViews() {
+    const res = await instance.get(`${this.ADMIN}/blog/views`);
+    return res.data?.views || {};
+  }
+
   // Перепривязать автомобиль к другому пользователю
   async changeCarOwner(carId, newChatId) {
     return instance.patch(`${this.ADMIN}/cars/${encodeURIComponent(carId)}/owner`, {

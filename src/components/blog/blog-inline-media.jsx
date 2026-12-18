@@ -262,9 +262,9 @@ const CarouselBox = styled.div`
 const ThumbsStrip = styled.div`
   position: relative;
   display: flex;
-  gap: 1.1rem;
+  gap: 0.9rem;
   overflow-x: auto;
-  padding-bottom: 0.4rem;
+  padding: 0.2rem 0;
   scrollbar-width: none;
 
   &::-webkit-scrollbar {
@@ -282,13 +282,11 @@ const ThumbItem = styled.button`
   border: 2px solid ${({ $active }) => ($active ? customTheme.color.primary : 'transparent')};
   opacity: ${({ $active }) => ($active ? 1 : 0.62)};
   background-color: #f4f7fb;
-  box-shadow: ${({ $active }) => ($active ? '0 0.6rem 1.6rem rgba(0, 76, 157, 0.2)' : 'none')};
   cursor: pointer;
   transition:
     opacity 0.4s cubic-bezier(0.16, 1, 0.3, 1),
     border-color 0.35s ease,
-    transform 0.4s cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 0.4s ease;
+    transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
 
   img {
     width: 100%;

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Breadcrumbs from '@/components/UI/breadcrumbs';
 import styled from 'styled-components';
 import Link from 'next/link';
@@ -21,10 +21,13 @@ import AnimateSection from '@/components/blocks/animate-section';
 import Container from '@/components/container';
 import BackButton from '@/components/back-button';
 import { customTheme } from '@/styles/theme';
+import { getImageObjectPosition } from '@/utils/imageFocal';
 import { CMS_URL } from '@/constants';
 const PUBLIC_CMS_URL = process.env.NEXT_PUBLIC_URL_CMS || CMS_URL || '';
 import AdminCmsService from '@/services/admin-cms.service';
+import { instance } from '@/api/axios';
 import { blogRichTextConverters } from './blog-inline-media';
+import BlogShareButton from './blog-share-button';
 
 dayjs.locale('ru');
 
@@ -50,8 +53,11 @@ const PreviewInfo = styled.div`
   display: flex;
   align-items: center;
   gap: 1rem;
+  flex: 1;
+  min-width: 0;
   font-size: 1.4rem;
   font-weight: 500;
+  line-height: 1.4;
 
   .anticon {
     font-size: 2rem;
@@ -63,12 +69,19 @@ const PreviewInfo = styled.div`
 const PreviewActions = styled.div`
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 0.8rem;
+  flex-shrink: 0;
+
+  @media (min-width: ${customTheme.breakpoint.tablet}) {
+    flex-wrap: nowrap;
+  }
 `;
 
 const BannerLink = styled(Link)`
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 0.6rem;
   min-height: 4rem;
   padding: 0.7rem 1.4rem;
@@ -78,11 +91,13 @@ const BannerLink = styled(Link)`
   color: ${customTheme.color.primaryDark};
   font-size: 1.3rem;
   font-weight: 500;
+  white-space: nowrap;
 `;
 
 const PublishButton = styled.button`
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 0.6rem;
   min-height: 4rem;
   padding: 0.7rem 1.6rem;
@@ -92,6 +107,7 @@ const PublishButton = styled.button`
   color: ${customTheme.color.white};
   font-size: 1.3rem;
   font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
 
   &:disabled {
@@ -109,11 +125,16 @@ const TopMeta = styled.div`
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 1rem 1.6rem;
+  gap: 0.8rem 1.1rem;
   margin-top: 2rem;
   margin-bottom: 1.6rem;
-  font-size: 1.3rem;
+  font-size: 1.25rem;
   color: ${customTheme.color.grey};
+
+  @media (min-width: ${customTheme.breakpoint.tablet}) {
+    gap: 1rem 1.6rem;
+    font-size: 1.3rem;
+  }
 `;
 
 const CategoryTag = styled(Link)`
@@ -167,10 +188,15 @@ const CoverWrap = styled.div`
 
 const ContentCard = styled.div`
   background-color: ${customTheme.color.white};
-  border-radius: ${customTheme.radius.r20};
-  padding: clamp(2.2rem, 4vw, 4.4rem);
+  border-radius: ${customTheme.radius.r15};
+  padding: 1.8rem 1.4rem;
   border: 1px solid rgba(24, 34, 50, 0.06);
   color: rgba(24, 34, 50, 0.9);
+
+  @media (min-width: ${customTheme.breakpoint.tablet}) {
+    border-radius: ${customTheme.radius.r20};
+    padding: clamp(2.6rem, 4vw, 4.4rem);
+  }
 
   &.payload-richtext {
     h1 {
@@ -314,6 +340,20 @@ export default function BlogDetail({ post, isPreview = false, breadcrumbs = [] }
   const router = useRouter();
   const [publishing, setPublishing] = useState(false);
   const [status, setStatus] = useState(post?.status || 'published');
+  const [publishedAt, setPublishedAt] = useState(post?.publishedAt || null);
+
+  const isScheduled = Boolean(
+    status === 'published' && publishedAt && new Date(publishedAt).getTime() > Date.now(),
+  );
+
+  // Скрытый учёт уникальных просмотров (24ч) для опубликованных статей
+  useEffect(() => {
+    if (isPreview || status !== 'published' || isScheduled || !post?.slug) return;
+    const timer = setTimeout(() => {
+      instance.post(`/blog/${encodeURIComponent(post.slug)}/view`).catch(() => {});
+    }, 2000);
+    return () => clearTimeout(timer);
+  }, [isPreview, status, isScheduled, post?.slug]);
 
   if (!post) return null;
 
@@ -325,11 +365,13 @@ export default function BlogDetail({ post, isPreview = false, breadcrumbs = [] }
   const handlePublishNow = async () => {
     setPublishing(true);
     try {
+      const nowIso = new Date().toISOString();
       await AdminCmsService.update('blog_posts', post.id, {
         status: 'published',
-        publishedAt: post.publishedAt || new Date().toISOString(),
+        publishedAt: nowIso,
       });
       setStatus('published');
+      setPublishedAt(nowIso);
       toast.success('Статья опубликована!');
       router.replace(`/blog/${post.slug}`);
       router.refresh();
@@ -345,23 +387,25 @@ export default function BlogDetail({ post, isPreview = false, breadcrumbs = [] }
       <Container>
         <Breadcrumbs items={breadcrumbs} />
         <ArticleWrap>
-          {(isPreview || status === 'draft') && (
+          {(isPreview || status === 'draft' || isScheduled) && (
             <PreviewBanner>
               <PreviewInfo>
                 <EyeOutlined />
                 <span>
                   {status === 'draft'
                     ? 'Режим предпросмотра черновика — статья скрыта от обычных посетителей'
-                    : 'Режим предпросмотра администратора'}
+                    : isScheduled
+                      ? `Отложенная публикация: статья появится на сайте ${dayjs(publishedAt).format('DD.MM.YYYY в HH:mm')}`
+                      : 'Режим предпросмотра администратора'}
                 </span>
               </PreviewInfo>
               <PreviewActions>
                 <BannerLink href={`/admin/blog?edit=${post.id}`}>
                   <EditOutlined /> Редактировать
                 </BannerLink>
-                {status === 'draft' && (
+                {(status === 'draft' || isScheduled) && (
                   <PublishButton type="button" onClick={handlePublishNow} disabled={publishing}>
-                    <CheckCircleOutlined /> {publishing ? 'Публикуем...' : 'Опубликовать'}
+                    <CheckCircleOutlined /> {publishing ? 'Публикуем...' : 'Опубликовать сейчас'}
                   </PublishButton>
                 )}
               </PreviewActions>
@@ -384,6 +428,7 @@ export default function BlogDetail({ post, isPreview = false, breadcrumbs = [] }
                 <ClockCircleOutlined /> {post.readingTime} мин чтения
               </span>
             ) : null}
+            <BlogShareButton slug={post.slug} title={post.title} />
           </TopMeta>
 
           <ArticleTitle>{post.title}</ArticleTitle>
@@ -394,7 +439,13 @@ export default function BlogDetail({ post, isPreview = false, breadcrumbs = [] }
               <Image
                 src={coverSrc}
                 alt={post.coverImage?.alt || post.title}
-                style={{ width: '100%', maxHeight: '56rem', objectFit: 'cover', display: 'block' }}
+                style={{
+                  width: '100%',
+                  maxHeight: '56rem',
+                  objectFit: 'cover',
+                  objectPosition: getImageObjectPosition(post.coverImage),
+                  display: 'block',
+                }}
                 preview={{ cover: null, movable: false }}
               />
             </CoverWrap>

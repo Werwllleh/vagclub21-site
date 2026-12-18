@@ -189,5 +189,9 @@
     &:hover {
       text-decoration: underline;
     }
+
+    &[href^="tel:"] {
+      white-space: nowrap;
+    }
   }
 }

@@ -51,6 +51,10 @@ export async function generateMetadata({ params, searchParams }) {
   const imageUrl =
     post.coverImage?.url || post.cover?.url || 'https://vagclub21.ru/images/og-main.jpg';
 
+  const isScheduled = Boolean(
+    post.status === 'published' && post.publishedAt && new Date(post.publishedAt).getTime() > Date.now(),
+  );
+
   return {
     title: hasBrandInTitle ? { absolute: title } : title,
     description,
@@ -74,7 +78,9 @@ export async function generateMetadata({ params, searchParams }) {
       description,
       images: [imageUrl],
     },
-    ...(isPreview || post.status === 'draft' ? { robots: { index: false, follow: false } } : {}),
+    ...(isPreview || post.status === 'draft' || isScheduled
+      ? { robots: { index: false, follow: false } }
+      : {}),
   };
 }
 
@@ -95,9 +101,13 @@ export default async function BlogDetailPage({ params, searchParams }) {
     { name: post.title, url: `/blog/${post.slug}` },
   ];
 
+  const isScheduled = Boolean(
+    post.status === 'published' && post.publishedAt && new Date(post.publishedAt).getTime() > Date.now(),
+  );
+
   return (
     <>
-      {!isPreview && post.status === 'published' && (
+      {!isPreview && post.status === 'published' && !isScheduled && (
         <>
           <JsonLd data={generateArticleJsonLd(post)} />
           <JsonLd data={generateBreadcrumbsJsonLd(breadcrumbs)} />

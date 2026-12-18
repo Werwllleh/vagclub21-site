@@ -42,6 +42,7 @@ export const YM_METHOD = {
 export const YM_ACTION = {
   TELEGRAM_GROUP: 'Telegram',
   INSTAGRAM: 'Instagram',
+  BLOG_SHARE: 'blog_share',
 }
 
 /* === /YANDEX METRIKA === */

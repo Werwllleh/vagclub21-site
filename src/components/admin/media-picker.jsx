@@ -3,13 +3,14 @@
 import { useState } from 'react';
 import styled from 'styled-components';
 import { Modal, Spin } from 'antd';
-import { DeleteOutlined, PictureOutlined, UploadOutlined } from '@ant-design/icons';
+import { AimOutlined, DeleteOutlined, PictureOutlined, UploadOutlined } from '@ant-design/icons';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { customTheme } from '@/styles/theme';
 import { CMS_URL } from '@/constants';
 const PUBLIC_CMS_URL = process.env.NEXT_PUBLIC_URL_CMS || CMS_URL || '';
 import AdminCmsService from '@/services/admin-cms.service';
+import { getImageObjectPosition } from '@/utils/imageFocal';
 import { ActionButton, SearchInput } from './admin-ui';
 
 const PickerBox = styled.div`
@@ -54,6 +55,32 @@ const RemoveBtn = styled.button`
   align-items: center;
   justify-content: center;
   cursor: pointer;
+  transition: background-color 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+
+  &:hover {
+    background-color: ${customTheme.color.red};
+  }
+`;
+
+const FocalBtn = styled.button`
+  position: absolute;
+  right: 0.4rem;
+  bottom: 0.4rem;
+  width: 2.8rem;
+  height: 2.8rem;
+  border-radius: 50%;
+  border: none;
+  background-color: rgba(24, 34, 50, 0.78);
+  color: ${customTheme.color.white};
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+
+  &:hover {
+    background-color: ${customTheme.color.primary};
+  }
 `;
 
 const ModalTop = styled.div`
@@ -142,10 +169,12 @@ export default function MediaPicker({
   onChange,
   multiple = false,
   label = 'Выбрать из медиатеки',
+  onFocalClick,
 }) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
   const [uploading, setUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState('');
   const queryClient = useQueryClient();
 
   const items = multiple
@@ -161,26 +190,57 @@ export default function MediaPicker({
   });
 
   const handleUpload = async (e) => {
-    const file = e.target.files?.[0];
+    const rawFiles = Array.from(e.target.files || []);
     e.target.value = '';
-    if (!file) return;
+    const files = multiple ? rawFiles : rawFiles.slice(0, 1);
+    if (!files.length) return;
 
     setUploading(true);
+    const createdList = [];
+    let failedCount = 0;
+
     try {
-      const created = await AdminCmsService.uploadMedia(collection, file, file.name.replace(/\.[^.]+$/, ''));
-      queryClient.invalidateQueries({ queryKey: ['admin-cms-media-picker', collection] });
-      queryClient.invalidateQueries({ queryKey: ['admin-cms-media'] });
-      toast.success('Файл загружен');
-      if (multiple) {
-        onChange([...items, created]);
-      } else {
-        onChange(created);
-        setOpen(false);
+      for (let i = 0; i < files.length; i += 1) {
+        const file = files[i];
+        setUploadProgress(files.length > 1 ? `Загрузка ${i + 1}/${files.length}...` : 'Загрузка...');
+        try {
+          const created = await AdminCmsService.uploadMedia(
+            collection,
+            file,
+            file.name.replace(/\.[^.]+$/, ''),
+          );
+          if (created) createdList.push(created);
+        } catch {
+          failedCount += 1;
+        }
       }
-    } catch (err) {
-      toast.error(err?.response?.data?.message || 'Ошибка загрузки файла');
+
+      if (createdList.length > 0) {
+        queryClient.invalidateQueries({ queryKey: ['admin-cms-media-picker', collection] });
+        queryClient.invalidateQueries({ queryKey: ['admin-cms-media'] });
+        if (multiple) {
+          onChange([...items, ...createdList]);
+        } else {
+          onChange(createdList[0]);
+          setOpen(false);
+        }
+        toast.success(
+          createdList.length > 1
+            ? `Загружено файлов: ${createdList.length}`
+            : 'Файл загружен',
+        );
+      }
+
+      if (failedCount > 0) {
+        toast.error(
+          failedCount === files.length
+            ? 'Ошибка загрузки файла'
+            : `Не удалось загрузить файлов: ${failedCount}`,
+        );
+      }
     } finally {
       setUploading(false);
+      setUploadProgress('');
     }
   };
 
@@ -214,10 +274,26 @@ export default function MediaPicker({
             const src = resolveMediaUrl(item);
             return (
               <PreviewCard key={id}>
-                {src ? <img src={src} alt={item?.alt || ''} /> : null}
+                {src ? (
+                  <img
+                    src={src}
+                    alt={item?.alt || ''}
+                    style={{ objectPosition: getImageObjectPosition(item) }}
+                  />
+                ) : null}
                 <RemoveBtn type="button" onClick={() => handleRemove(id)} title="Убрать">
                   <DeleteOutlined />
                 </RemoveBtn>
+                {typeof onFocalClick === 'function' && (
+                  <FocalBtn
+                    type="button"
+                    onClick={() => onFocalClick(item)}
+                    title="Настроить кадр (фокус)"
+                    aria-label="Настроить кадр"
+                  >
+                    <AimOutlined />
+                  </FocalBtn>
+                )}
               </PreviewCard>
             );
           })}
@@ -231,8 +307,20 @@ export default function MediaPicker({
         </ActionButton>
         <UploadLabel>
           <UploadOutlined />
-          <span>{uploading ? 'Загрузка...' : 'Загрузить с устройства'}</span>
-          <input type="file" accept="image/*,video/*" onChange={handleUpload} disabled={uploading} />
+          <span>
+            {uploading
+              ? (uploadProgress || 'Загрузка...')
+              : multiple
+                ? 'Загрузить фото (можно несколько)'
+                : 'Загрузить с устройства'}
+          </span>
+          <input
+            type="file"
+            accept="image/*,video/*"
+            multiple={multiple}
+            onChange={handleUpload}
+            disabled={uploading}
+          />
         </UploadLabel>
       </div>
 
@@ -240,7 +328,15 @@ export default function MediaPicker({
         title={collection === 'media_partners' ? 'Медиа партнёров' : 'Медиатека CMS'}
         open={open}
         onCancel={() => setOpen(false)}
-        footer={null}
+        footer={
+          multiple ? (
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.8rem' }}>
+              <ActionButton type="button" $variant="primary" $size="sm" onClick={() => setOpen(false)}>
+                Готово ({items.length})
+              </ActionButton>
+            </div>
+          ) : null
+        }
         width={760}
       >
         <ModalTop>
@@ -251,8 +347,14 @@ export default function MediaPicker({
           />
           <UploadLabel>
             <UploadOutlined />
-            <span>{uploading ? 'Загрузка...' : 'Загрузить файл'}</span>
-            <input type="file" accept="image/*,video/*" onChange={handleUpload} disabled={uploading} />
+            <span>{uploading ? (uploadProgress || 'Загрузка...') : multiple ? 'Загрузить файлы' : 'Загрузить файл'}</span>
+            <input
+              type="file"
+              accept="image/*,video/*"
+              multiple={multiple}
+              onChange={handleUpload}
+              disabled={uploading}
+            />
           </UploadLabel>
         </ModalTop>
 

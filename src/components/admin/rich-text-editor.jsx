@@ -131,14 +131,118 @@ const AI_IMPROVE_PRESETS = [
   { label: 'Исправить ошибки', prompt: 'Исправь орфографию, пунктуацию и стилистику, сохранив исходный смысл' },
 ];
 
+const LINK_PRESETS = [
+  { label: 'Сайт', prefix: 'https://', placeholder: 'https://vagclub21.ru' },
+  { label: 'Телефон', prefix: 'tel:+7', placeholder: 'tel:+79991234567' },
+  { label: 'Email', prefix: 'mailto:', placeholder: 'mailto:info@vagclub21.ru' },
+  { label: 'Telegram', prefix: 'https://t.me/', placeholder: 'https://t.me/vagclub21' },
+  { label: 'Раздел сайта', prefix: '/', placeholder: '/meet или /cars' },
+];
+
+const normalizeLinkHref = (raw) => {
+  const trimmed = String(raw || '').trim();
+  if (!trimmed) return '';
+
+  // Телефон с префиксом tel:
+  if (/^tel:/i.test(trimmed)) {
+    const cleaned = trimmed.slice(4).replace(/[^\d+]/g, '');
+    return cleaned ? `tel:${cleaned}` : '';
+  }
+
+  // Авто-распознавание телефона без префикса (+7..., 8..., 7...)
+  if (/^[+\d][\d\s\-()]{6,}$/.test(trimmed)) {
+    let digits = trimmed.replace(/[^\d+]/g, '');
+    if (/^8\d{10}$/.test(digits)) {
+      digits = `+7${digits.slice(1)}`;
+    } else if (/^7\d{10}$/.test(digits)) {
+      digits = `+${digits}`;
+    }
+    return `tel:${digits}`;
+  }
+
+  // Авто-распознавание email
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+    return `mailto:${trimmed}`;
+  }
+
+  // Авто-распознавание @username Telegram
+  if (/^@[a-zA-Z0-9_]{3,}$/.test(trimmed)) {
+    return `https://t.me/${trimmed.slice(1)}`;
+  }
+
+  if (/^(https?:\/\/|\/|mailto:)/i.test(trimmed)) {
+    return trimmed;
+  }
+
+  return `https://${trimmed}`;
+};
+
 const LinkBar = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  padding: 0.8rem 1rem;
+  background-color: #eef3f9;
+  border-bottom: 1px solid rgba(24, 34, 50, 0.08);
+`;
+
+const LinkBarRow = styled.div`
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.6rem;
-  padding: 0.7rem 1rem;
-  background-color: #eef3f9;
-  border-bottom: 1px solid rgba(24, 34, 50, 0.08);
+`;
+
+const LinkPresetsRow = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+`;
+
+const LinkPresetBtn = styled.button`
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
+  border: 1px solid ${({ $active }) => ($active ? customTheme.color.primary : 'rgba(24, 34, 50, 0.16)')};
+  background-color: ${({ $active }) => ($active ? customTheme.color.primary : customTheme.color.white)};
+  color: ${({ $active }) => ($active ? customTheme.color.white : customTheme.color.primaryDark)};
+  font-size: 1.15rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+
+  &:hover {
+    border-color: ${customTheme.color.primary};
+    color: ${({ $active }) => ($active ? customTheme.color.white : customTheme.color.primary)};
+  }
+`;
+
+const ActiveLinkBar = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+  padding: 0.6rem 1rem;
+  background-color: #f3f7fc;
+  border-bottom: 1px solid rgba(0, 76, 157, 0.12);
+  font-size: 1.25rem;
+`;
+
+const ActiveLinkHref = styled.a`
+  color: ${customTheme.color.primary};
+  font-weight: 600;
+  text-decoration: none;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+  min-width: 14rem;
+
+  &:hover {
+    text-decoration: underline;
+  }
 `;
 
 const LinkInput = styled.input`
@@ -332,6 +436,7 @@ export default function RichTextEditor({
   const [, setEditorTick] = useState(0);
   const [linkBarOpen, setLinkBarOpen] = useState(false);
   const [linkUrl, setLinkUrl] = useState('');
+  const linkInputRef = useRef(null);
   const [imageModalOpen, setImageModalOpen] = useState(false);
   const [pickedImage, setPickedImage] = useState(null);
   const [imageCaption, setImageCaption] = useState('');
@@ -341,6 +446,7 @@ export default function RichTextEditor({
   const [carouselModalOpen, setCarouselModalOpen] = useState(false);
   const [pickedCarousel, setPickedCarousel] = useState([]);
   const [carouselCaption, setCarouselCaption] = useState('');
+  const [carouselAppendTarget, setCarouselAppendTarget] = useState(null);
 
   const [aiModalOpen, setAiModalOpen] = useState(false);
   const [aiMode, setAiMode] = useState('generate');
@@ -371,7 +477,13 @@ export default function RichTextEditor({
         placeholder: placeholder || 'Начните вводить текст...',
       }),
       InlineImageNode,
-      ImageCarouselNode,
+      ImageCarouselNode.configure({
+        onAddSlides: ({ items, updateAttributes }) => {
+          setCarouselAppendTarget({ items, updateAttributes });
+          setPickedCarousel([]);
+          setCarouselModalOpen(true);
+        },
+      }),
     ],
     content: lexicalToTiptap(value),
     onUpdate: ({ editor: ed }) => {
@@ -400,15 +512,25 @@ export default function RichTextEditor({
     const currentHref = editor.getAttributes('link')?.href || '';
     setLinkUrl(currentHref);
     setLinkBarOpen((prev) => !prev);
+    setTimeout(() => linkInputRef.current?.focus(), 40);
+  };
+
+  const applyLinkPreset = (prefix) => {
+    setLinkUrl((prev) => {
+      const stripped = String(prev || '')
+        .trim()
+        .replace(/^(https:\/\/t\.me\/|https?:\/\/|tel:\+7|tel:|mailto:|\/)/i, '');
+      return `${prefix}${stripped}`;
+    });
+    setTimeout(() => linkInputRef.current?.focus(), 20);
   };
 
   const applyLink = () => {
     if (!editor) return;
-    const trimmed = linkUrl.trim();
-    if (!trimmed) {
+    const href = normalizeLinkHref(linkUrl);
+    if (!href) {
       editor.chain().focus().extendMarkRange('link').unsetLink().run();
     } else {
-      const href = /^(https?:\/\/|\/|mailto:|tel:)/i.test(trimmed) ? trimmed : `https://${trimmed}`;
       editor
         .chain()
         .focus()
@@ -478,7 +600,7 @@ export default function RichTextEditor({
   };
 
   const handleInsertCarousel = () => {
-    if (!editor || !pickedCarousel.length) return;
+    if (!pickedCarousel.length) return;
     const items = pickedCarousel
       .map((doc) => ({
         mediaId: doc?.id ?? null,
@@ -489,6 +611,17 @@ export default function RichTextEditor({
       .filter((it) => it.src);
 
     if (!items.length) return;
+
+    if (carouselAppendTarget) {
+      const existing = Array.isArray(carouselAppendTarget.items) ? carouselAppendTarget.items : [];
+      carouselAppendTarget.updateAttributes({ items: [...existing, ...items] });
+      setCarouselAppendTarget(null);
+      setPickedCarousel([]);
+      setCarouselModalOpen(false);
+      return;
+    }
+
+    if (!editor) return;
     editor
       .chain()
       .focus()
@@ -743,7 +876,11 @@ export default function RichTextEditor({
               <ToolBtn
                 type="button"
                 title="Вставить карусель фотографий"
-                onClick={() => setCarouselModalOpen(true)}
+                onClick={() => {
+                  setCarouselAppendTarget(null);
+                  setPickedCarousel([]);
+                  setCarouselModalOpen(true);
+                }}
               >
                 + Карусель
               </ToolBtn>
@@ -768,40 +905,91 @@ export default function RichTextEditor({
         </ToolGroup>
       </ToolbarRow>
 
-      {linkBarOpen && (
-        <LinkBar>
-          <LinkInput
-            type="url"
-            value={linkUrl}
-            onChange={(e) => setLinkUrl(e.target.value)}
-            placeholder="https://vagclub21.ru или /cars"
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                e.preventDefault();
-                applyLink();
-              } else if (e.key === 'Escape') {
-                setLinkBarOpen(false);
-              }
-            }}
-          />
-          <ToolBtn type="button" $active onClick={applyLink}>
-            Применить
-          </ToolBtn>
-          {editor?.isActive('link') && (
+      {!linkBarOpen && editor?.isActive('link') && (
+        <ActiveLinkBar>
+          <ActiveLinkHref
+            href={editor.getAttributes('link')?.href || '#'}
+            target={/^https?:\/\//i.test(editor.getAttributes('link')?.href || '') ? '_blank' : undefined}
+            rel="noopener noreferrer"
+            title={editor.getAttributes('link')?.href || ''}
+          >
+            {editor.getAttributes('link')?.href || 'Ссылка'}
+          </ActiveLinkHref>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}>
+            <ToolBtn
+              type="button"
+              $active
+              onClick={() => {
+                setLinkUrl(editor.getAttributes('link')?.href || '');
+                setLinkBarOpen(true);
+                setTimeout(() => linkInputRef.current?.focus(), 40);
+              }}
+            >
+              Изменить
+            </ToolBtn>
             <ToolBtn type="button" onClick={removeLink}>
               Убрать
             </ToolBtn>
-          )}
-          <ToolBtn type="button" onClick={() => setLinkBarOpen(false)}>
-            Отмена
-          </ToolBtn>
+          </div>
+        </ActiveLinkBar>
+      )}
+
+      {linkBarOpen && (
+        <LinkBar>
+          <LinkPresetsRow>
+            {LINK_PRESETS.map((preset) => {
+              const isActive = linkUrl.toLowerCase().startsWith(preset.prefix.toLowerCase());
+              return (
+                <LinkPresetBtn
+                  key={preset.label}
+                  type="button"
+                  $active={isActive}
+                  onClick={() => applyLinkPreset(preset.prefix)}
+                >
+                  {preset.label}
+                </LinkPresetBtn>
+              );
+            })}
+          </LinkPresetsRow>
+          <LinkBarRow>
+            <LinkInput
+              ref={linkInputRef}
+              type="text"
+              value={linkUrl}
+              onChange={(e) => setLinkUrl(e.target.value)}
+              placeholder="https://..., +79991234567, email, @telegram или /meet"
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  applyLink();
+                } else if (e.key === 'Escape') {
+                  setLinkBarOpen(false);
+                }
+              }}
+            />
+            <ToolBtn type="button" $active onClick={applyLink}>
+              Применить
+            </ToolBtn>
+            {editor?.isActive('link') && (
+              <ToolBtn type="button" onClick={removeLink}>
+                Убрать
+              </ToolBtn>
+            )}
+            <ToolBtn type="button" onClick={() => setLinkBarOpen(false)}>
+              Отмена
+            </ToolBtn>
+          </LinkBarRow>
         </LinkBar>
       )}
 
       <EditorBody
         data-lenis-prevent
         $minHeight={minHeight}
-        onClick={() => editor?.commands.focus()}
+        onClick={(e) => {
+          if (e.target === e.currentTarget) {
+            editor?.commands.focus();
+          }
+        }}
       >
         <EditorContent editor={editor} />
       </EditorBody>
@@ -917,15 +1105,20 @@ export default function RichTextEditor({
           </Modal>
 
           <Modal
-            title="Вставить карусель фотографий"
+            title={carouselAppendTarget ? 'Добавить фото в карусель' : 'Вставить карусель фотографий'}
             open={carouselModalOpen}
-            onCancel={() => setCarouselModalOpen(false)}
+            onCancel={() => {
+              setCarouselModalOpen(false);
+              setCarouselAppendTarget(null);
+            }}
             footer={null}
             width={640}
           >
             <div style={{ display: 'flex', flexDirection: 'column', gap: '1.4rem', paddingTop: '0.6rem' }}>
               <FormField>
-                <FieldLabel>Выберите фотографии (2 и более)</FieldLabel>
+                <FieldLabel>
+                  {carouselAppendTarget ? 'Выберите фотографии для добавления' : 'Выберите фотографии (2 и более)'}
+                </FieldLabel>
                 {onUploadMedia ? (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                     <label
@@ -998,17 +1191,26 @@ export default function RichTextEditor({
                 )}
               </FormField>
 
-              <FormField>
-                <FieldLabel>Общая подпись под каруселью (необязательно)</FieldLabel>
-                <TextInput
-                  value={carouselCaption}
-                  onChange={(e) => setCarouselCaption(e.target.value)}
-                  placeholder="Например: Фотоотчёт со встречи в Чебоксарах"
-                />
-              </FormField>
+              {!carouselAppendTarget && (
+                <FormField>
+                  <FieldLabel>Общая подпись под каруселью (необязательно)</FieldLabel>
+                  <TextInput
+                    value={carouselCaption}
+                    onChange={(e) => setCarouselCaption(e.target.value)}
+                    placeholder="Например: Фотоотчёт со встречи в Чебоксарах"
+                  />
+                </FormField>
+              )}
 
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.8rem', marginTop: '0.4rem' }}>
-                <ActionButton type="button" $variant="ghost" onClick={() => setCarouselModalOpen(false)}>
+                <ActionButton
+                  type="button"
+                  $variant="ghost"
+                  onClick={() => {
+                    setCarouselModalOpen(false);
+                    setCarouselAppendTarget(null);
+                  }}
+                >
                   Отмена
                 </ActionButton>
                 <ActionButton
@@ -1017,7 +1219,9 @@ export default function RichTextEditor({
                   disabled={!pickedCarousel.length}
                   onClick={handleInsertCarousel}
                 >
-                  Вставить карусель ({pickedCarousel.length})
+                  {carouselAppendTarget
+                    ? `Добавить фото (${pickedCarousel.length})`
+                    : `Вставить карусель (${pickedCarousel.length})`}
                 </ActionButton>
               </div>
             </div>
