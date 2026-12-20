@@ -370,7 +370,7 @@ const formatCarName = (p, carRef) => {
 const FILTER_TABS = [
   { key: 'all', label: 'Все', types: null },
   { key: 'users', label: 'Пользователи', types: 'user_registered,user_login,user_updated' },
-  { key: 'cars', label: 'Авто', types: 'car_added,car_updated,car_deleted' },
+  { key: 'cars', label: 'Авто', types: 'car_added,car_updated,car_deleted,car_photo_skipped,car_photo_upload_error' },
   { key: 'partners', label: 'Партнёры', types: 'partner_created,company_updated' },
   {
     key: 'admin',
@@ -438,6 +438,17 @@ const EVENT_META = {
     color: '#dc2626',
     badge: 'Удаление авто',
     text: (p, ev) => `Удалено авто: ${formatCarName(p, ev?.carRef)}`,
+  },
+  car_photo_skipped: {
+    color: '#f59e0b',
+    badge: 'Пропуск фото',
+    text: (p, ev) => `Пропущена загрузка фото: ${formatCarName(p, ev?.carRef)}`,
+  },
+  car_photo_upload_error: {
+    color: '#e11d48',
+    badge: 'Ошибка фото',
+    text: (p, ev) =>
+      `Ошибка загрузки фото${p?.stage ? ` (${p.stage})` : ''}: ${formatCarName(p, ev?.carRef)}`,
   },
   partner_created: {
     color: '#e31e23',
@@ -535,6 +546,26 @@ const EVENT_META = {
       const target = ev?.targetUser?.name || `#${p?.targetChatId ?? '—'}`;
       return `Отклонена заявка на «${p?.title || `#${p?.companyId}`}» (${target})`;
     },
+  },
+  car_transfer_requested: {
+    color: '#f59e0b',
+    badge: 'Заявка на перенос авто',
+    text: (p, ev) => {
+      const who = ev?.actor?.name || `#${ev?.chatId ?? '—'}`;
+      return `Заявка на перенос ${p?.carTitle || p?.carNumber || `#${p?.carId}`} от ${who}`;
+    },
+  },
+  admin_car_transfer_approved: {
+    color: '#10c44c',
+    badge: 'Админ · Перенос одобрен',
+    isAdmin: true,
+    text: (p) => `Одобрен перенос ${p?.carTitle || p?.carNumber || `#${p?.carId}`} → ${p?.newOwnerName || `#${p?.newChatId}`}`,
+  },
+  admin_car_transfer_rejected: {
+    color: '#e31e23',
+    badge: 'Админ · Перенос отклонён',
+    isAdmin: true,
+    text: (p) => `Отклонена заявка на перенос ${p?.carTitle || p?.carNumber || `#${p?.carId}`}`,
   },
 };
 
@@ -664,9 +695,16 @@ const AdminEvents = () => {
   const changes = Array.isArray(p.changes) ? p.changes : [];
 
   const isCarEvent = selectedEvent
-    ? ['car_added', 'car_updated', 'car_deleted', 'admin_car_updated', 'admin_car_deleted', 'admin_car_owner_changed'].includes(
-        selectedEvent.type,
-      )
+    ? [
+        'car_added',
+        'car_updated',
+        'car_deleted',
+        'car_photo_skipped',
+        'car_photo_upload_error',
+        'admin_car_updated',
+        'admin_car_deleted',
+        'admin_car_owner_changed',
+      ].includes(selectedEvent.type)
     : false;
   const isDeletedCar = selectedEvent
     ? ['car_deleted', 'admin_car_deleted'].includes(selectedEvent.type)
@@ -963,6 +1001,48 @@ const AdminEvents = () => {
                           /cars/{carSlug}
                         </InlineLink>
                       </dd>
+                    </InfoPair>
+                  )}
+                  {p.reason && (
+                    <InfoPair>
+                      <dt>Причина пропуска</dt>
+                      <dd>{p.reason === 'modal_close' ? 'Закрыл окно без фото' : p.reason}</dd>
+                    </InfoPair>
+                  )}
+                  {p.stage && (
+                    <InfoPair>
+                      <dt>Этап ошибки</dt>
+                      <dd>{p.stage}</dd>
+                    </InfoPair>
+                  )}
+                  {p.fileName && (
+                    <InfoPair>
+                      <dt>Файл</dt>
+                      <dd>
+                        {p.fileName}
+                        {p.fileType ? ` (${p.fileType})` : ''}
+                        {typeof p.fileSize === 'number'
+                          ? `, ${(p.fileSize / (1024 * 1024)).toFixed(2)} МБ`
+                          : ''}
+                      </dd>
+                    </InfoPair>
+                  )}
+                  {p.status != null && (
+                    <InfoPair>
+                      <dt>HTTP статус</dt>
+                      <dd>{p.status}</dd>
+                    </InfoPair>
+                  )}
+                  {p.error && (
+                    <InfoPair $full>
+                      <dt>Текст ошибки</dt>
+                      <dd>{p.error}</dd>
+                    </InfoPair>
+                  )}
+                  {p.userAgent && (
+                    <InfoPair $full>
+                      <dt>Устройство / браузер</dt>
+                      <dd>{p.userAgent}</dd>
                     </InfoPair>
                   )}
                 </InfoGrid>

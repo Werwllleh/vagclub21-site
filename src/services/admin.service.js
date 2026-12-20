@@ -128,6 +128,21 @@ class AdminService {
     });
   }
 
+  // Заявки на перенос автомобилей
+  async getCarTransferRequests(status = 'pending') {
+    return instance.get(`${this.ADMIN}/car-transfer-requests`, {params: {status}});
+  }
+
+  async approveCarTransferRequest(id) {
+    return instance.post(`${this.ADMIN}/car-transfer-requests/${encodeURIComponent(id)}/approve`);
+  }
+
+  async rejectCarTransferRequest(id, rejectReason = '') {
+    return instance.post(`${this.ADMIN}/car-transfer-requests/${encodeURIComponent(id)}/reject`, {
+      rejectReason: rejectReason || undefined,
+    });
+  }
+
   // Ручной сброс кеша сайта (Next.js On-Demand Revalidation)
   async revalidateSite() {
     return instance.post(`${this.ADMIN}/revalidate`);

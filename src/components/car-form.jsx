@@ -5,7 +5,7 @@ import {Button, Form, Image, Input, Modal, Select} from "antd";
 const {TextArea} = Input;
 import toast from "react-hot-toast";
 import {useRegisterCars} from "@/hooks/useRegisterCar";
-import {validateCarNumber} from "@/utils/patterns";
+import {normalizeCarNumber, validateCarNumber} from "@/utils/patterns";
 import dayjs from "dayjs";
 import {AimOutlined, DeleteOutlined, PlusOutlined, StarFilled, StarOutlined} from "@ant-design/icons";
 import CarService from "@/services/car.service";
@@ -18,7 +18,7 @@ import CarImageFocalModal from "@/components/car-image-focal-modal";
 
 const PUBLIC_SERVER_API = `${process.env.NEXT_PUBLIC_URL_SERVER || ''}/api`;
 
-const CarForm = ({carIndex, initialValues, type, step = 1, images = [], onClose}) => {
+const CarForm = ({carIndex, initialValues, type, step = 1, images = [], onClose, closeGuardRef}) => {
   const queryClient = useQueryClient();
 
   const {brands, models, isLoading} = useRegisterCars();
@@ -40,6 +40,9 @@ const CarForm = ({carIndex, initialValues, type, step = 1, images = [], onClose}
   const [savingFocal, setSavingFocal] = useState(false);
   const [existingImages, setExistingImages] = useState(images || []);
   const [showSkipConfirm, setShowSkipConfirm] = useState(false);
+  const [transferConflict, setTransferConflict] = useState(null);
+  const [transferComment, setTransferComment] = useState('');
+  const [submittingTransfer, setSubmittingTransfer] = useState(false);
 
   useEffect(() => {
     setExistingImages(Array.isArray(images) ? images : []);
@@ -60,6 +63,32 @@ const CarForm = ({carIndex, initialValues, type, step = 1, images = [], onClose}
     onClose?.();
     setUploadProgressText('');
     form.resetFields();
+  };
+
+  useEffect(() => {
+    if (!closeGuardRef) return;
+    closeGuardRef.current = () => {
+      if (uploadingImages) return;
+      if (carRegisterStep === 2 && existingImages.length === 0) {
+        setShowSkipConfirm(true);
+        return;
+      }
+      closeFormModal();
+    };
+    return () => {
+      closeGuardRef.current = null;
+    };
+  });
+
+  const handleConfirmSkipPhoto = () => {
+    if (carId) {
+      CarService.logCarPhotoEvent({
+        event: 'skipped',
+        carId,
+        reason: 'modal_close',
+      });
+    }
+    closeFormModal();
   };
 
   // Мгновенная загрузка выбранных фото сразу после выбора в галерее,
@@ -84,6 +113,15 @@ const CarForm = ({carIndex, initialValues, type, step = 1, images = [], onClose}
     const validFiles = picked.filter((file) => {
       if (!isImageFile(file)) {
         toast.error(`Файл «${file.name || ''}» не является изображением`);
+        CarService.logCarPhotoEvent({
+          event: 'upload_error',
+          carId,
+          stage: 'validate',
+          fileName: file?.name || '',
+          fileType: file?.type || '',
+          fileSize: typeof file?.size === 'number' ? file.size : undefined,
+          error: 'Не изображение (клиентская валидация)',
+        });
         return false;
       }
       return true;
@@ -107,8 +145,10 @@ const CarForm = ({carIndex, initialValues, type, step = 1, images = [], onClose}
         const originalFile = uploadQueue[i];
         setUploadProgressText(`Загрузка ${i + 1} из ${uploadQueue.length}...`);
 
+        let stage = 'compress';
         try {
           const prepared = await compressImageFile(originalFile, { maxSide: 1920, quality: 0.88 });
+          stage = 'upload';
           const response = await UploadService.uploadFiles("car", [prepared], carId, null, { focalX: 50, focalY: 50 });
 
           if (response.status === 200) {
@@ -128,6 +168,16 @@ const CarForm = ({carIndex, initialValues, type, step = 1, images = [], onClose}
             }
           } else {
             failedNames.push(originalFile.name || `Фото #${i + 1}`);
+            CarService.logCarPhotoEvent({
+              event: 'upload_error',
+              carId,
+              stage: 'upload',
+              fileName: originalFile?.name || '',
+              fileType: originalFile?.type || '',
+              fileSize: typeof originalFile?.size === 'number' ? originalFile.size : undefined,
+              status: response.status,
+              error: response.data?.message || `HTTP ${response.status}`,
+            });
           }
         } catch (err) {
           console.error('Ошибка загрузки фото:', err);
@@ -140,6 +190,16 @@ const CarForm = ({carIndex, initialValues, type, step = 1, images = [], onClose}
           if (msg && !firstErrorMsg) {
             firstErrorMsg = msg;
           }
+          CarService.logCarPhotoEvent({
+            event: 'upload_error',
+            carId,
+            stage,
+            fileName: originalFile?.name || '',
+            fileType: originalFile?.type || '',
+            fileSize: typeof originalFile?.size === 'number' ? originalFile.size : undefined,
+            status,
+            error: msg || 'Неизвестная ошибка загрузки',
+          });
         }
       }
 
@@ -268,7 +328,7 @@ const CarForm = ({carIndex, initialValues, type, step = 1, images = [], onClose}
 
   const submitForm = async (values) => {
     if (carRegisterStep === 1) {
-      const trimmedNumber = String(values.number || '').trim();
+      const trimmedNumber = normalizeCarNumber(values.number);
       if (!validateCarNumber.test(trimmedNumber)) {
         return toast.error('Номер авто некорректный');
       }
@@ -330,6 +390,16 @@ const CarForm = ({carIndex, initialValues, type, step = 1, images = [], onClose}
             return;
           }
 
+          if (status === 409 && isOwner === false && error?.response?.data?.canRequestTransfer) {
+            setTransferComment('');
+            setTransferConflict({
+              number: values.number,
+              ownerHasTelegram: Boolean(error?.response?.data?.ownerHasTelegram),
+              message: serverMsg,
+            });
+            return;
+          }
+
           toast.error(serverMsg || 'Ошибка сети. Попробуйте позже');
         } finally {
           setIsSubmittingForm(false);
@@ -348,8 +418,32 @@ const CarForm = ({carIndex, initialValues, type, step = 1, images = [], onClose}
   };
 
   const handleNumberChange = (e) => {
-    const value = e.target.value.toUpperCase();
+    const value = normalizeCarNumber(e.target.value).slice(0, 9);
     form.setFieldsValue({ number: value });
+  };
+
+  const handleSubmitTransferRequest = async () => {
+    if (!transferConflict?.number) return;
+    const trimmed = transferComment.trim();
+    if (trimmed.length < 15) {
+      toast.error('Опишите ситуацию подробнее (минимум 15 символов)');
+      return;
+    }
+    setSubmittingTransfer(true);
+    try {
+      const res = await CarService.requestCarTransfer({
+        number: transferConflict.number,
+        comment: trimmed,
+      });
+      toast.success(res?.data?.message || 'Заявка на перенос отправлена администратору');
+      setTransferConflict(null);
+      setTransferComment('');
+      closeFormModal();
+    } catch (err) {
+      toast.error(err?.response?.data?.error || 'Не удалось отправить заявку');
+    } finally {
+      setSubmittingTransfer(false);
+    }
   };
 
   const isBusy = isSubmittingForm || uploadingImages;
@@ -421,7 +515,7 @@ const CarForm = ({carIndex, initialValues, type, step = 1, images = [], onClose}
                   <Input
                     placeholder="А123ВС21"
                     onChange={handleNumberChange}
-                    maxLength={9}
+                    maxLength={14}
                   />
                 </Form.Item>
                 <Form.Item
@@ -555,25 +649,30 @@ const CarForm = ({carIndex, initialValues, type, step = 1, images = [], onClose}
               Назад
             </Button>
           )}
-          <Button
-            className={
-              carRegisterStep === 2 && existingImages.length === 0
-                ? 'btn default m'
-                : 'btn primary m'
-            }
-            type={carRegisterStep === 2 && existingImages.length === 0 ? 'default' : 'primary'}
-            htmlType="submit"
-            loading={isBusy}
-            disabled={isBusy}
-          >
-            {carRegisterStep === 1 && 'Далее'}
-            {carRegisterStep === 2 &&
-              (uploadingImages
-                ? (uploadProgressText || 'Загрузка...')
-                : existingImages.length === 0
-                  ? 'Пропустить'
-                  : 'Готово')}
-          </Button>
+          {carRegisterStep === 2 && existingImages.length === 0 ? (
+            <Button
+              className="btn primary m"
+              type="primary"
+              htmlType="button"
+              loading={isBusy}
+              disabled={isBusy}
+              onClick={() => fileInputRef.current?.click()}
+            >
+              {uploadingImages ? (uploadProgressText || 'Загрузка...') : 'Выбрать фото'}
+            </Button>
+          ) : (
+            <Button
+              className="btn primary m"
+              type="primary"
+              htmlType="submit"
+              loading={isBusy}
+              disabled={isBusy}
+            >
+              {carRegisterStep === 1 && 'Далее'}
+              {carRegisterStep === 2 &&
+                (uploadingImages ? (uploadProgressText || 'Загрузка...') : 'Готово')}
+            </Button>
+          )}
         </div>
       </Form>
       <Modal
@@ -587,9 +686,9 @@ const CarForm = ({carIndex, initialValues, type, step = 1, images = [], onClose}
             <Button
               className="btn default m"
               type="default"
-              onClick={closeFormModal}
+              onClick={handleConfirmSkipPhoto}
             >
-              Пропустить
+              Закрыть без фото
             </Button>
             <Button
               className="btn primary m"
@@ -607,6 +706,66 @@ const CarForm = ({carIndex, initialValues, type, step = 1, images = [], onClose}
         <p className="car-form__skip-text">
           Без фото ваш автомобиль не будет виден в клубном гараже. Вы всегда сможете добавить фотографии позже в личном кабинете.
         </p>
+      </Modal>
+      <Modal
+        open={Boolean(transferConflict)}
+        onCancel={() => {
+          if (submittingTransfer) return;
+          setTransferConflict(null);
+        }}
+        title="Автомобиль уже зарегистрирован"
+        centered
+        width={480}
+        footer={
+          <div className="car-form__skip-footer">
+            <Button
+              className="btn default m"
+              type="default"
+              disabled={submittingTransfer}
+              onClick={() => setTransferConflict(null)}
+            >
+              Отмена
+            </Button>
+            <Button
+              className="btn primary m"
+              type="primary"
+              loading={submittingTransfer}
+              disabled={submittingTransfer || transferComment.trim().length < 15}
+              onClick={handleSubmitTransferRequest}
+            >
+              Отправить заявку
+            </Button>
+          </div>
+        }
+      >
+        <div className="car-form__transfer-body">
+          <div className="car-form__transfer-callout">
+            {transferConflict?.ownerHasTelegram ? (
+              <>
+                Автомобиль <strong>{transferConflict?.number}</strong> уже привязан к аккаунту с входом через <strong>Telegram</strong>. Возможно, это ваш прошлый профиль — вы можете выйти и войти через Telegram, либо отправить заявку на перенос.
+              </>
+            ) : (
+              <>
+                Автомобиль <strong>{transferConflict?.number}</strong> уже зарегистрирован в другом профиле. Если это ваша машина, отправьте заявку администратору на перенос.
+              </>
+            )}
+          </div>
+          <label className="car-form__transfer-label" htmlFor="car-transfer-comment">
+            Комментарий для администратора <span className="car-form__transfer-req">*</span>
+          </label>
+          <TextArea
+            id="car-transfer-comment"
+            rows={4}
+            maxLength={1000}
+            value={transferComment}
+            disabled={submittingTransfer}
+            onChange={(e) => setTransferComment(e.target.value)}
+            placeholder="Например: это мой старый аккаунт в Telegram (@username), потерял доступ / купил этот автомобиль у участника клуба..."
+          />
+          <div className="car-form__transfer-hint">
+            Минимум 15 символов ({transferComment.trim().length}/15). При подаче заявки текущий владелец получит уведомление в Telegram.
+          </div>
+        </div>
       </Modal>
       <CarImageFocalModal
         open={Boolean(focalEditingTarget)}

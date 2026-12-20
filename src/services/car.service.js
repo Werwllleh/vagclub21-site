@@ -10,6 +10,10 @@ class CarService {
     return await instance.post(`/add-car`, data)
   }
 
+  async requestCarTransfer({number, comment}) {
+    return await instance.post(`/cars/transfer-request`, {number, comment})
+  }
+
   async fetchUsersCars(number) {
     return await axiosClassic.get(`/cars`, {
       params: {
@@ -42,6 +46,10 @@ class CarService {
     return await instance.post(`/delete-car`, {
       carId: carId,
     })
+  }
+
+  logCarPhotoEvent(payload) {
+    return instance.post(`/car-photo-event`, payload).catch(() => {});
   }
 
   //Old

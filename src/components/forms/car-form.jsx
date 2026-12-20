@@ -1,7 +1,7 @@
 "use client"
 import {Button, Form, Input, Select} from "antd";
 import {useEffect, useState} from "react";
-import {validateCarNumber} from "@/utils/patterns";
+import {normalizeCarNumber, validateCarNumber} from "@/utils/patterns";
 import toast from "react-hot-toast";
 import dayjs from "dayjs";
 import CarService from "@/services/car.service";
@@ -34,9 +34,11 @@ const CarForm = ({car, onClose}) => {
   }, [form, carRegData, selectedBrand, selectedModel]);
 
   const handleSubmit = async (values) => {
-    if (!validateCarNumber.test(values.carNumber)) {
+    const normalizedCarNumber = normalizeCarNumber(values.carNumber);
+    if (!validateCarNumber.test(normalizedCarNumber)) {
       return toast.error('Номер авто некорректный')
     }
+    values.carNumber = normalizedCarNumber;
 
     if (Number(values.carYear) < 1800 || Number(values.carYear) > dayjs().year()) {
       return toast.error('Год некорректный')

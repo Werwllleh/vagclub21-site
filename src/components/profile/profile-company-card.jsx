@@ -4,7 +4,9 @@ import { customTheme } from "@/styles/theme";
 import Image from "next/image";
 import { useState } from "react";
 import { Modal } from "antd";
+import { BarChartOutlined } from "@ant-design/icons";
 import PartnerForm from "@/components/forms/partner-form";
+import PartnerStatsModal from "@/components/partners/partner-stats-modal";
 import { TYPE } from "@/constants";
 import { useLenis } from "lenis/react";
 import SvgIcon from "@/components/svg-icon";
@@ -117,6 +119,7 @@ const CardCta = styled.div`
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 1rem;
   font-size: 1.35rem;
   font-weight: 600;
   color: ${customTheme.color.primary};
@@ -127,11 +130,32 @@ const CardCta = styled.div`
   }
 `;
 
+const StatsBtn = styled.button`
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.55rem 1.05rem;
+  border-radius: 0.9rem;
+  border: 1px solid #d5e2f2;
+  background: #f4f8fd;
+  color: ${customTheme.color.primary};
+  font-size: 1.25rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.25s ease, border-color 0.25s ease;
+
+  &:hover {
+    background: #e6f0fc;
+    border-color: ${customTheme.color.primary};
+  }
+`;
+
 const ProfileCompanyCard = ({ company }) => {
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isStatsOpen, setIsStatsOpen] = useState(false);
 
   useLenis((lenis) => {
-    lenis._isLocked = isModalOpen;
+    lenis._isLocked = isModalOpen || isStatsOpen;
   });
 
   if (!company) return null;
@@ -175,8 +199,21 @@ const ProfileCompanyCard = ({ company }) => {
           )}
 
           <CardCta>
-            <span>{isBlacklisted ? 'Редактирование ограничено' : 'Редактировать компанию'}</span>
-            {!isBlacklisted && <span className="company-edit-arrow" aria-hidden="true">→</span>}
+            <span>
+              {isBlacklisted ? 'Редактирование ограничено' : 'Редактировать'}
+              {!isBlacklisted && <span className="company-edit-arrow" aria-hidden="true"> →</span>}
+            </span>
+            {company.slug && (
+              <StatsBtn
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setIsStatsOpen(true);
+                }}
+              >
+                <BarChartOutlined /> Статистика
+              </StatsBtn>
+            )}
           </CardCta>
         </CompanyBody>
       </CompanyCard>
@@ -191,6 +228,14 @@ const ProfileCompanyCard = ({ company }) => {
       >
         <PartnerForm type={TYPE.UPDATE} onClose={closeModal} values={company} />
       </Modal>
+
+      <PartnerStatsModal
+        open={isStatsOpen}
+        onClose={() => setIsStatsOpen(false)}
+        partner={company}
+        mode="owner"
+        companyId={company.id}
+      />
     </>
   );
 };

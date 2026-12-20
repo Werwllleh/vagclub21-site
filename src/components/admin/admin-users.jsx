@@ -27,6 +27,7 @@ import AdminCmsService from '@/services/admin-cms.service';
 import UploadService from '@/services/upload.service';
 import { getImageObjectPosition } from '@/utils/imageFocal';
 import CarImageFocalModal from '@/components/car-image-focal-modal';
+import { normalizeCarNumber } from '@/utils/patterns';
 import { resolveMediaUrl } from './media-picker';
 import { useUser } from '@/hooks/useUser';
 import { isSuperadmin, ROLE_LABELS, ROLES } from '@/config/roles';
@@ -1005,7 +1006,7 @@ export default function AdminUsers() {
                 <FieldLabel>Госномер</FieldLabel>
                 <TextInput
                   value={carForm.number}
-                  onChange={(e) => setCarForm((c) => ({ ...c, number: e.target.value }))}
+                  onChange={(e) => setCarForm((c) => ({ ...c, number: normalizeCarNumber(e.target.value) }))}
                 />
               </FormField>
             </FormGrid>

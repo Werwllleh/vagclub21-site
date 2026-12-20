@@ -1,5 +1,5 @@
 "use client"
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import Link from "next/link";
 import styled from "styled-components";
 import CarForm from "@/components/car-form";
@@ -246,6 +246,7 @@ const ProfileCarCard = ({ carId, data }) => {
   const queryClient = useQueryClient();
 
   const [isModalUpdateCarActive, setIsModalUpdateCarActive] = useState(false);
+  const updateCarCloseGuardRef = useRef(null);
   const [modalStep, setModalStep] = useState(1);
   const [modalOpenSeq, setModalOpenSeq] = useState(0);
   const [isModalDeleteCarActive, setIsModalDeleteCarActive] = useState(false);
@@ -376,7 +377,13 @@ const ProfileCarCard = ({ carId, data }) => {
 
       <Modal
         open={isModalUpdateCarActive}
-        onCancel={closeUpdateCarModal}
+        onCancel={() => {
+          if (updateCarCloseGuardRef.current) {
+            updateCarCloseGuardRef.current();
+          } else {
+            closeUpdateCarModal();
+          }
+        }}
         footer={false}
         destroyOnHidden
       >
@@ -385,6 +392,7 @@ const ProfileCarCard = ({ carId, data }) => {
           type="update"
           step={modalStep}
           carIndex={carId}
+          closeGuardRef={updateCarCloseGuardRef}
           onClose={closeUpdateCarModal}
           images={data?.carsImages}
           initialValues={{

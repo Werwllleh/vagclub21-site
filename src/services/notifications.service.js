@@ -136,6 +136,13 @@ class NotificationsService {
     return res.data;
   }
 
+  async updateEmailPreference(notifyMeetEmail) {
+    const res = await instance.patch('/notifications/preferences', {
+      notifyMeetEmail: Boolean(notifyMeetEmail),
+    });
+    return res.data;
+  }
+
   // Админка
   async getMeetNotificationStats() {
     const res = await instance.get('/admin/meet/notifications/stats');

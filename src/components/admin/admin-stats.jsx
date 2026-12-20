@@ -203,6 +203,7 @@ export default function AdminStats() {
   const cms = stats?.cms;
   const onCheckCount = cms?.partner?.on_check || 0;
   const pendingAttachCount = stats?.pendingAttachRequests || 0;
+  const pendingCarTransferCount = stats?.pendingCarTransferRequests || 0;
   const notif = stats?.notifications;
   const totalNotifSubs = (notif?.pushCount ?? 0) + (notif?.telegramCount ?? 0);
   const val = (v) => (isError ? '—' : isLoading ? '…' : (v ?? 0));
@@ -216,8 +217,22 @@ export default function AdminStats() {
         </PageTitleGroup>
       </PageHeader>
 
-      {canFullAdmin && (onCheckCount > 0 || pendingAttachCount > 0) && (
+      {canFullAdmin && (onCheckCount > 0 || pendingAttachCount > 0 || pendingCarTransferCount > 0) && (
         <AlertsStack aria-label="Уведомления требующие внимания">
+          {pendingCarTransferCount > 0 && (
+            <AlertCard href="/admin/cars?tab=requests" $tone="warn">
+              <AlertLeft $tone="warn">
+                <CarOutlined />
+                <AlertTextGroup>
+                  <AlertTitle>Заявки на перенос авто: {pendingCarTransferCount}</AlertTitle>
+                  <AlertDesc>Пользователи запрашивают перенос автомобиля в свой профиль</AlertDesc>
+                </AlertTextGroup>
+              </AlertLeft>
+              <AlertAction>
+                Рассмотреть <RightOutlined />
+              </AlertAction>
+            </AlertCard>
+          )}
           {pendingAttachCount > 0 && (
             <AlertCard href="/admin/partners?tab=requests" $tone="info">
               <AlertLeft $tone="info">

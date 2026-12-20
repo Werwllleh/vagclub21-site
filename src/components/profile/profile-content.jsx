@@ -547,6 +547,7 @@ const ProfileContent = ({ activeSection, initialUser = null }) => {
   const [mounted, setMounted] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [isModalAddCarActive, setIsModalAddCarActive] = useState(false);
+  const addCarCloseGuardRef = useRef(null);
   const [avatarBusy, setAvatarBusy] = useState(false);
 
   const handleLogout = async () => {
@@ -861,11 +862,21 @@ const ProfileContent = ({ activeSection, initialUser = null }) => {
       <Modal
         className="profile-car-form"
         open={isModalAddCarActive}
-        onCancel={() => setIsModalAddCarActive(false)}
+        onCancel={() => {
+          if (addCarCloseGuardRef.current) {
+            addCarCloseGuardRef.current();
+          } else {
+            setIsModalAddCarActive(false);
+          }
+        }}
         footer={false}
         destroyOnHidden
       >
-        <CarForm type="register" onClose={() => setIsModalAddCarActive(false)} />
+        <CarForm
+          type="register"
+          closeGuardRef={addCarCloseGuardRef}
+          onClose={() => setIsModalAddCarActive(false)}
+        />
       </Modal>
     </>
   );

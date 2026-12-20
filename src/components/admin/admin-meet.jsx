@@ -110,6 +110,7 @@ export default function AdminMeet() {
     body: '',
     webPush: true,
     telegram: true,
+    email: true,
   });
   const [notifyInitialized, setNotifyInitialized] = useState(false);
   const [lastResult, setLastResult] = useState(null);
@@ -185,7 +186,7 @@ export default function AdminMeet() {
       if (!notifyForm.title.trim() || !notifyForm.body.trim()) {
         throw new Error('Заполните заголовок и текст уведомления');
       }
-      if (!notifyForm.webPush && !notifyForm.telegram) {
+      if (!notifyForm.webPush && !notifyForm.telegram && !notifyForm.email) {
         throw new Error('Выберите хотя бы один канал рассылки');
       }
 
@@ -202,6 +203,7 @@ export default function AdminMeet() {
         channels: {
           webPush: notifyForm.webPush,
           telegram: notifyForm.telegram,
+          email: notifyForm.email,
         },
         testOnly: Boolean(testOnly),
         adminEndpoint,
@@ -358,6 +360,10 @@ export default function AdminMeet() {
               Telegram: {statsData?.telegramCount ?? '—'}
               {statsData?.telegramTotal !== undefined ? ` из ${statsData.telegramTotal}` : ''}
             </StatusBadge>
+            <StatusBadge $tone="warning">
+              Email: {statsData?.emailCount ?? '—'}
+              {statsData?.emailTotal !== undefined ? ` из ${statsData.emailTotal}` : ''}
+            </StatusBadge>
           </StatsRow>
         </NotifyHeader>
 
@@ -378,6 +384,14 @@ export default function AdminMeet() {
                 onChange={(e) => setNotifyForm((f) => ({ ...f, telegram: e.target.checked }))}
               />
               <span>Telegram-бот ({statsData?.telegramCount ?? 0})</span>
+            </CheckboxRow>
+            <CheckboxRow>
+              <input
+                type="checkbox"
+                checked={notifyForm.email}
+                onChange={(e) => setNotifyForm((f) => ({ ...f, email: e.target.checked }))}
+              />
+              <span>Email ({statsData?.emailCount ?? 0})</span>
             </CheckboxRow>
           </ChannelsRow>
 
@@ -444,9 +458,10 @@ export default function AdminMeet() {
                 description={`Уведомление уйдёт подписчикам: ${[
                   notifyForm.webPush ? `Web Push (${statsData?.pushCount ?? 0})` : null,
                   notifyForm.telegram ? `Telegram (${statsData?.telegramCount ?? 0})` : null,
+                  notifyForm.email ? `Email (${statsData?.emailCount ?? 0})` : null,
                 ]
                   .filter(Boolean)
-                  .join(' и ')}.`}
+                  .join(', ')}.`}
                 okText="Разослать"
                 cancelText="Отмена"
                 onConfirm={() => sendNotificationMutation.mutate({ testOnly: false })}
@@ -455,7 +470,10 @@ export default function AdminMeet() {
                   type="button"
                   $variant="primary"
                   $size="sm"
-                  disabled={sendNotificationMutation.isPending || (!notifyForm.webPush && !notifyForm.telegram)}
+                  disabled={
+                    sendNotificationMutation.isPending ||
+                    (!notifyForm.webPush && !notifyForm.telegram && !notifyForm.email)
+                  }
                 >
                   <SendOutlined /> {sendNotificationMutation.isPending ? 'Отправка...' : 'Разослать'}
                 </ActionButton>
@@ -476,6 +494,14 @@ export default function AdminMeet() {
                 <div>
                   Telegram — доставлено: <b>{lastResult.telegram.sent}</b>, заблокировали бота:{' '}
                   <b>{lastResult.telegram.blocked}</b>, ошибок: <b>{lastResult.telegram.failed}</b>
+                </div>
+              )}
+              {lastResult.email && (
+                <div>
+                  Email — доставлено: <b>{lastResult.email.sent}</b>, ошибок:{' '}
+                  <b>{lastResult.email.failed}</b>
+                  {lastResult.email.error ? ` (${lastResult.email.error})` : ''}
+                  {!lastResult.email.error && lastResult.email.lastError ? ` (${lastResult.email.lastError})` : ''}
                 </div>
               )}
             </ResultBox>

@@ -1,5 +1,5 @@
 "use client"
-import styled from "styled-components";
+import styled, {keyframes} from "styled-components";
 import {useState, useEffect, useRef, useCallback} from "react";
 import {Form, Input, Button} from "antd";
 import {useQueryClient} from "@tanstack/react-query";
@@ -186,6 +186,205 @@ const HoneypotField = styled.div`
   pointer-events: none;
 `;
 
+const stepFadeIn = keyframes`
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+`;
+
+const StepPanel = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 1.2rem;
+  animation: ${stepFadeIn} 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+`;
+
+const TgNoticeCallout = styled.div`
+  display: flex;
+  align-items: flex-start;
+  gap: 0.9rem;
+  padding: ${({$compact}) => ($compact ? '0.85rem 1.1rem' : '1rem 1.2rem')};
+  border-radius: ${customTheme.radius.r10};
+  background-color: #f0f6ff;
+  border: 1px solid #cce0ff;
+  color: ${customTheme.color.primaryDark};
+  font-size: 1.25rem;
+  line-height: 1.4;
+
+  @media (max-width: ${customTheme.breakpoint.mobile}) {
+    padding: 0.8rem 1rem;
+    gap: 0.75rem;
+    font-size: 1.2rem;
+    line-height: 1.35;
+  }
+`;
+
+const CalloutIcon = styled.span`
+  flex-shrink: 0;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background-color: rgba(0, 76, 157, 0.12);
+  color: ${customTheme.color.primary};
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 0.1rem;
+
+  svg {
+    width: 1.2rem;
+    height: 1.2rem;
+  }
+`;
+
+const CalloutContent = styled.div`
+  flex: 1;
+  min-width: 0;
+
+  strong {
+    font-weight: 600;
+    color: ${customTheme.color.primaryDark};
+  }
+`;
+
+const CalloutInlineAction = styled.button`
+  background: none;
+  border: none;
+  padding: 0;
+  margin-left: 0.5rem;
+  color: ${customTheme.color.primary};
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  transition: opacity 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+
+  &:hover {
+    opacity: 0.78;
+  }
+`;
+
+const ScenarioList = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+`;
+
+const ScenarioCard = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1.4rem;
+  border-radius: ${customTheme.radius.r15};
+  background-color: ${customTheme.color.lightBlue};
+  border: 1px solid #d5e4f7;
+
+  @media (max-width: ${customTheme.breakpoint.mobile}) {
+    padding: 1.2rem;
+    gap: 0.9rem;
+  }
+`;
+
+const ScenarioHeader = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+`;
+
+const ScenarioTitle = styled.div`
+  font-size: 1.45rem;
+  font-weight: 600;
+  color: ${customTheme.color.primaryDark};
+  line-height: 1.3;
+
+  @media (max-width: ${customTheme.breakpoint.mobile}) {
+    font-size: 1.38rem;
+  }
+`;
+
+const ScenarioDesc = styled.div`
+  font-size: 1.25rem;
+  color: ${customTheme.color.grey};
+  line-height: 1.4;
+
+  @media (max-width: ${customTheme.breakpoint.mobile}) {
+    font-size: 1.2rem;
+  }
+`;
+
+const ScenarioButtonCard = styled.button`
+  width: 100%;
+  text-align: left;
+  font-family: ${customTheme.font.primary};
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.2rem;
+  padding: 1.3rem 1.4rem;
+  border-radius: ${customTheme.radius.r15};
+  background-color: ${customTheme.color.white};
+  border: 1px solid #dce3ec;
+  cursor: pointer;
+  transition:
+    border-color 0.45s cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 0.45s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+
+  &:hover {
+    border-color: ${customTheme.color.primary};
+    background-color: #fafcff;
+    transform: translateY(-1px);
+  }
+
+  &:active {
+    transform: translateY(0);
+  }
+
+  @media (max-width: ${customTheme.breakpoint.mobile}) {
+    padding: 1.15rem 1.2rem;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+    &:hover {
+      transform: none;
+    }
+  }
+`;
+
+const ScenarioArrow = styled.span`
+  flex-shrink: 0;
+  width: 2.8rem;
+  height: 2.8rem;
+  border-radius: 50%;
+  background-color: ${customTheme.color.lightBlue};
+  color: ${customTheme.color.primary};
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.5rem;
+  line-height: 1;
+`;
+
+const InfoCircleIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <circle cx="12" cy="12" r="10" />
+    <line x1="12" y1="16" x2="12" y2="12" />
+    <line x1="12" y1="8" x2="12.01" y2="8" />
+  </svg>
+);
+
 const AuthForm = ({
   onClose,
   redirectTo = PROTECTED_PAGES.PROFILE,
@@ -194,6 +393,7 @@ const AuthForm = ({
 }) => {
   const shouldRedirect = redirectOnSuccess !== undefined ? redirectOnSuccess : !onClose;
   const [activeTab, setActiveTab] = useState("login"); // "login" | "register"
+  const [registerStep, setRegisterStep] = useState("choice"); // "choice" | "email"
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showForgot, setShowForgot] = useState(false);
   const [forgotSent, setForgotSent] = useState(false);
@@ -350,6 +550,7 @@ const AuthForm = ({
               onClick={() => {
                 setActiveTab("login");
                 setShowForgot(false);
+                setRegisterStep("choice");
               }}
             >
               Вход
@@ -360,6 +561,7 @@ const AuthForm = ({
               onClick={() => {
                 setActiveTab("register");
                 setShowForgot(false);
+                setRegisterStep("choice");
               }}
             >
               Регистрация
@@ -480,98 +682,154 @@ const AuthForm = ({
               Войти
             </Button>
           </StyledForm>
+        ) : registerStep === "choice" ? (
+          <StepPanel key="register-choice">
+            <TgNoticeCallout role="note">
+              <CalloutIcon>
+                <InfoCircleIcon />
+              </CalloutIcon>
+              <CalloutContent>
+                <strong>Уже входили через Telegram?</strong> Не создавайте новый аккаунт — email и пароль можно привязать позже в настройках профиля.
+              </CalloutContent>
+            </TgNoticeCallout>
+
+            <ScenarioList>
+              <ScenarioCard>
+                <ScenarioHeader>
+                  <ScenarioTitle>Уже был в клубе или добавлял авто</ScenarioTitle>
+                  <ScenarioDesc>
+                    Войдите через Telegram, чтобы сохранить свой профиль и гараж.
+                  </ScenarioDesc>
+                </ScenarioHeader>
+                <TgButtonWrap>
+                  <AuthButton onSuccess={handleTelegramSuccess} redirectTo={redirectTo} />
+                </TgButtonWrap>
+              </ScenarioCard>
+
+              <ScenarioButtonCard
+                type="button"
+                onClick={() => setRegisterStep("email")}
+                data-testid="register-new-email-btn"
+              >
+                <ScenarioHeader>
+                  <ScenarioTitle>Я здесь впервые</ScenarioTitle>
+                  <ScenarioDesc>
+                    Создать новый аккаунт по email и паролю
+                  </ScenarioDesc>
+                </ScenarioHeader>
+                <ScenarioArrow aria-hidden="true">→</ScenarioArrow>
+              </ScenarioButtonCard>
+            </ScenarioList>
+          </StepPanel>
         ) : (
-          <StyledForm
-            form={registerForm}
-            layout="vertical"
-            variant="filled"
-            onFinish={handleRegister}
-            disabled={isSubmitting}
-            requiredMark={false}
-          >
-            <HoneypotField aria-hidden="true">
-              <label htmlFor="vag-reg-website">Website</label>
-              <input
-                id="vag-reg-website"
-                type="text"
-                name="website"
-                value={honeypot}
-                onChange={(e) => setHoneypot(e.target.value)}
-                tabIndex={-1}
-                autoComplete="off"
-              />
-            </HoneypotField>
+          <StepPanel key="register-email">
+            <TgNoticeCallout $compact role="note">
+              <CalloutIcon>
+                <InfoCircleIcon />
+              </CalloutIcon>
+              <CalloutContent>
+                Если раньше входили через Telegram, не создавайте дубль.
+                <CalloutInlineAction
+                  type="button"
+                  onClick={() => setRegisterStep("choice")}
+                >
+                  ← Вернуться к выбору
+                </CalloutInlineAction>
+              </CalloutContent>
+            </TgNoticeCallout>
 
-            <Form.Item
-              label="Имя"
-              name="name"
-              rules={[
-                {required: true, message: 'Введите ваше имя'},
-                {min: 2, message: 'Минимум 2 символа'},
-              ]}
+            <StyledForm
+              form={registerForm}
+              layout="vertical"
+              variant="filled"
+              onFinish={handleRegister}
+              disabled={isSubmitting}
+              requiredMark={false}
             >
-              <Input placeholder="Как к вам обращаться" autoComplete="name" />
-            </Form.Item>
+              <HoneypotField aria-hidden="true">
+                <label htmlFor="vag-reg-website">Website</label>
+                <input
+                  id="vag-reg-website"
+                  type="text"
+                  name="website"
+                  value={honeypot}
+                  onChange={(e) => setHoneypot(e.target.value)}
+                  tabIndex={-1}
+                  autoComplete="off"
+                />
+              </HoneypotField>
 
-            <Form.Item
-              label="Email"
-              name="email"
-              rules={[
-                {required: true, message: 'Введите адрес email'},
-                {type: 'email', message: 'Некорректный формат email'},
-              ]}
-            >
-              <Input placeholder="example@mail.ru" autoComplete="email" />
-            </Form.Item>
+              <Form.Item
+                label="Имя"
+                name="name"
+                rules={[
+                  {required: true, message: 'Введите ваше имя'},
+                  {min: 2, message: 'Минимум 2 символа'},
+                ]}
+              >
+                <Input placeholder="Как к вам обращаться" autoComplete="name" />
+              </Form.Item>
 
-            <Form.Item
-              label="Пароль"
-              name="password"
-              rules={[
-                {required: true, message: 'Придумайте пароль'},
-                {min: 8, message: 'Пароль должен быть не менее 8 символов'},
-              ]}
-            >
-              <Input.Password
-                placeholder="Минимум 8 символов"
-                autoComplete="new-password"
-              />
-            </Form.Item>
+              <Form.Item
+                label="Email"
+                name="email"
+                rules={[
+                  {required: true, message: 'Введите адрес email'},
+                  {type: 'email', message: 'Некорректный формат email'},
+                ]}
+              >
+                <Input placeholder="example@mail.ru" autoComplete="email" />
+              </Form.Item>
 
-            <Form.Item
-              label="Подтвердите пароль"
-              name="confirmPassword"
-              dependencies={['password']}
-              rules={[
-                {required: true, message: 'Повторите пароль'},
-                ({getFieldValue}) => ({
-                  validator(_, value) {
-                    if (!value || getFieldValue('password') === value) {
-                      return Promise.resolve();
-                    }
-                    return Promise.reject(new Error('Пароли не совпадают'));
-                  },
-                }),
-              ]}
-            >
-              <Input.Password
-                placeholder="Повторите пароль"
-                autoComplete="new-password"
-              />
-            </Form.Item>
+              <Form.Item
+                label="Пароль"
+                name="password"
+                rules={[
+                  {required: true, message: 'Придумайте пароль'},
+                  {min: 8, message: 'Пароль должен быть не менее 8 символов'},
+                ]}
+              >
+                <Input.Password
+                  placeholder="Минимум 8 символов"
+                  autoComplete="new-password"
+                />
+              </Form.Item>
 
-            <Button
-              className="btn default l submit-btn"
-              type="primary"
-              htmlType="submit"
-              loading={isSubmitting}
-            >
-              Зарегистрироваться
-            </Button>
-          </StyledForm>
+              <Form.Item
+                label="Подтвердите пароль"
+                name="confirmPassword"
+                dependencies={['password']}
+                rules={[
+                  {required: true, message: 'Повторите пароль'},
+                  ({getFieldValue}) => ({
+                    validator(_, value) {
+                      if (!value || getFieldValue('password') === value) {
+                        return Promise.resolve();
+                      }
+                      return Promise.reject(new Error('Пароли не совпадают'));
+                    },
+                  }),
+                ]}
+              >
+                <Input.Password
+                  placeholder="Повторите пароль"
+                  autoComplete="new-password"
+                />
+              </Form.Item>
+
+              <Button
+                className="btn default l submit-btn"
+                type="primary"
+                htmlType="submit"
+                loading={isSubmitting}
+              >
+                Зарегистрироваться
+              </Button>
+            </StyledForm>
+          </StepPanel>
         )}
 
-        {!showForgot && (
+        {!showForgot && !(activeTab === "register" && registerStep === "choice") && (
           <>
             <DividerWrap>
               <span>или через Telegram</span>

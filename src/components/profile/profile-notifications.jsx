@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import styled from 'styled-components';
-import { Checkbox, Switch } from 'antd';
-import { BellOutlined, SendOutlined } from '@ant-design/icons';
+import { Switch } from 'antd';
+import { BellOutlined, MailOutlined, SendOutlined } from '@ant-design/icons';
 import toast from 'react-hot-toast';
 import { useQueryClient } from '@tanstack/react-query';
 import { customTheme } from '@/styles/theme';
@@ -92,11 +92,18 @@ export default function ProfileNotifications({ user }) {
   const queryClient = useQueryClient();
   const userData = user?.data || user;
   const hasTelegram = Number(userData?.chatId) > 0;
+  const userEmail = String(userData?.email || '').trim();
+  const hasEmail = Boolean(userEmail);
 
   const [telegramEnabled, setTelegramEnabled] = useState(
     Boolean(userData?.notifyMeetTelegram),
   );
   const [savingTelegram, setSavingTelegram] = useState(false);
+
+  const [emailEnabled, setEmailEnabled] = useState(
+    Boolean(userData?.notifyMeetEmail),
+  );
+  const [savingEmail, setSavingEmail] = useState(false);
 
   const [pushSupported, setPushSupported] = useState(false);
   const [iosNeedsPwa, setIosNeedsPwa] = useState(false);
@@ -109,6 +116,12 @@ export default function ProfileNotifications({ user }) {
       setTelegramEnabled(Boolean(userData.notifyMeetTelegram));
     }
   }, [userData?.notifyMeetTelegram]);
+
+  useEffect(() => {
+    if (userData?.notifyMeetEmail !== undefined) {
+      setEmailEnabled(Boolean(userData.notifyMeetEmail));
+    }
+  }, [userData?.notifyMeetEmail]);
 
   useEffect(() => {
     const ios = isIosDevice();
@@ -181,8 +194,8 @@ export default function ProfileNotifications({ user }) {
     };
   }, []);
 
-  const handleToggleTelegram = async (e) => {
-    const nextVal = e.target.checked;
+  const handleToggleTelegram = async (checked) => {
+    const nextVal = Boolean(checked);
     if (savingTelegram) return;
     setTelegramEnabled(nextVal);
     setSavingTelegram(true);
@@ -197,6 +210,25 @@ export default function ProfileNotifications({ user }) {
       toast.error(err?.response?.data?.error || 'Не удалось сохранить настройку');
     } finally {
       setSavingTelegram(false);
+    }
+  };
+
+  const handleToggleEmail = async (checked) => {
+    const nextVal = Boolean(checked);
+    if (savingEmail) return;
+    setEmailEnabled(nextVal);
+    setSavingEmail(true);
+    try {
+      await NotificationsService.updateEmailPreference(nextVal);
+      queryClient.invalidateQueries({ queryKey: ['user'] });
+      toast.success(
+        nextVal ? 'Email-уведомления о встречах включены' : 'Email-уведомления отключены',
+      );
+    } catch (err) {
+      setEmailEnabled(!nextVal);
+      toast.error(err?.response?.data?.error || 'Не удалось сохранить настройку');
+    } finally {
+      setSavingEmail(false);
     }
   };
 
@@ -276,11 +308,32 @@ export default function ProfileNotifications({ user }) {
               : 'Привяжите Telegram в блоке «Безопасность и вход» выше, чтобы получать уведомления от бота.'}
           </span>
         </RowInfo>
-        <Checkbox
+        <Switch
           checked={hasTelegram ? telegramEnabled : false}
+          loading={savingTelegram}
           disabled={!hasTelegram || savingTelegram}
           onChange={handleToggleTelegram}
           aria-label="Уведомлять в Telegram"
+        />
+      </Row>
+
+      <Row>
+        <RowInfo>
+          <strong>
+            <MailOutlined /> Уведомлять на Email
+          </strong>
+          <span>
+            {hasEmail
+              ? `Письма о новых встречах клуба на ${userEmail} (ответить можно на connect@vagclub21.ru).`
+              : 'Привяжите email в блоке «Безопасность и вход» выше, чтобы получать рассылки о встречах на почту.'}
+          </span>
+        </RowInfo>
+        <Switch
+          checked={hasEmail ? emailEnabled : false}
+          loading={savingEmail}
+          disabled={!hasEmail || savingEmail}
+          onChange={handleToggleEmail}
+          aria-label="Уведомлять на Email"
         />
       </Row>
     </Card>

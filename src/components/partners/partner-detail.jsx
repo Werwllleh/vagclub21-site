@@ -20,6 +20,7 @@ import Link from "next/link";
 import dynamic from "next/dynamic";
 
 // Карта ниже первого экрана — грузим лениво, не тянем её JS в основной чанк
+import { trackPartnerView, trackPartnerClick, appendPartnerUtm } from "@/services/partner-stats.service";
 const YandexMap = dynamic(() => import("@/components/yandex-map"), {ssr: false});
 import React, {useState, useEffect} from "react";
 import PartnersLabels, {PartnersLabelsWrapper} from "@/components/partners/partners-labels";
@@ -574,6 +575,19 @@ const PartnerDetail = ({partnerData, breadcrumbs = []}) => {
     }
   }, [user, pendingInstruction])
 
+  // Трекинг уникального просмотра страницы партнёра
+  useEffect(() => {
+    if (partnerData?.slug) {
+      trackPartnerView(partnerData.slug);
+    }
+  }, [partnerData?.slug]);
+
+  const handleTrackClick = (target) => () => {
+    if (partnerData?.slug) {
+      trackPartnerClick(partnerData.slug, target);
+    }
+  };
+
   const closeAuthModal = () => {
     setPendingInstruction(false)
     setIsAuthModalActive(false)
@@ -657,7 +671,12 @@ const PartnerDetail = ({partnerData, breadcrumbs = []}) => {
                 {partnerData?.address && (
                   <PartnerInfoAddress>
                     {partnerData?.contacts?.yandexMaps ? (
-                      <Link href={partnerData?.contacts?.yandexMaps} target="_blank" rel="noopener noreferrer">
+                      <Link
+                        href={partnerData?.contacts?.yandexMaps}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onClick={handleTrackClick('yandex_maps')}
+                      >
                         | {partnerData.address}
                       </Link>) : (
                       <p>
@@ -679,7 +698,7 @@ const PartnerDetail = ({partnerData, breadcrumbs = []}) => {
                       <ul>
                         {partnerData.contacts.phones.map((phone) => (
                           <li key={phone.id}>
-                            <Link href={`tel:${phone.phone}`}>
+                            <Link href={`tel:${phone.phone}`} onClick={handleTrackClick('phone')}>
                             <span>
                               <SvgIcon name="phone"/>
                             </span>
@@ -696,7 +715,13 @@ const PartnerDetail = ({partnerData, breadcrumbs = []}) => {
                       <ul>
                         {partnerData.contacts?.telegram && (
                           <li>
-                            <Link href={partnerData.contacts.telegram} target="_blank" rel="noopener noreferrer" aria-label={`Telegram ${partnerData.title || ''}`.trim()}>
+                            <Link
+                              href={partnerData.contacts.telegram}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              aria-label={`Telegram ${partnerData.title || ''}`.trim()}
+                              onClick={handleTrackClick('telegram')}
+                            >
                             <span>
                               <SvgIcon name="telegram"/>
                             </span>
@@ -705,7 +730,13 @@ const PartnerDetail = ({partnerData, breadcrumbs = []}) => {
                         )}
                         {partnerData.contacts?.instagram && (
                           <li>
-                            <Link href={partnerData.contacts.instagram} target="_blank" rel="noopener noreferrer" aria-label={`Instagram ${partnerData.title || ''}`.trim()}>
+                            <Link
+                              href={partnerData.contacts.instagram}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              aria-label={`Instagram ${partnerData.title || ''}`.trim()}
+                              onClick={handleTrackClick('instagram')}
+                            >
                             <span>
                               <SvgIcon name="instagram"/>
                             </span>
@@ -714,7 +745,13 @@ const PartnerDetail = ({partnerData, breadcrumbs = []}) => {
                         )}
                         {partnerData.contacts?.vk && (
                           <li>
-                            <Link href={partnerData.contacts.vk} target="_blank" rel="noopener noreferrer" aria-label={`ВКонтакте ${partnerData.title || ''}`.trim()}>
+                            <Link
+                              href={partnerData.contacts.vk}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              aria-label={`ВКонтакте ${partnerData.title || ''}`.trim()}
+                              onClick={handleTrackClick('vk')}
+                            >
                             <span>
                               <SvgIcon name="vk"/>
                             </span>
@@ -723,7 +760,13 @@ const PartnerDetail = ({partnerData, breadcrumbs = []}) => {
                         )}
                         {partnerData.contacts?.max && (
                           <li>
-                            <Link href={partnerData.contacts.max} target="_blank" rel="noopener noreferrer" aria-label={`MAX ${partnerData.title || ''}`.trim()}>
+                            <Link
+                              href={partnerData.contacts.max}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              aria-label={`MAX ${partnerData.title || ''}`.trim()}
+                              onClick={handleTrackClick('max')}
+                            >
                             <span>
                               <SvgIcon name="max_messenger"/>
                             </span>
@@ -732,7 +775,13 @@ const PartnerDetail = ({partnerData, breadcrumbs = []}) => {
                         )}
                         {partnerData.contacts?.avito && (
                           <li>
-                            <Link href={partnerData.contacts.avito} target="_blank" rel="noopener noreferrer" aria-label={`Авито ${partnerData.title || ''}`.trim()}>
+                            <Link
+                              href={partnerData.contacts.avito}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              aria-label={`Авито ${partnerData.title || ''}`.trim()}
+                              onClick={handleTrackClick('avito')}
+                            >
                             <span>
                               <SvgIcon name="avito"/>
                             </span>
@@ -741,7 +790,13 @@ const PartnerDetail = ({partnerData, breadcrumbs = []}) => {
                         )}
                         {partnerData.contacts?.site && (
                           <li>
-                            <Link href={partnerData.contacts.site} target="_blank" rel="noopener noreferrer" aria-label={`Сайт ${partnerData.title || ''}`.trim()}>
+                            <Link
+                              href={appendPartnerUtm(partnerData.contacts.site, partnerData.slug)}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              aria-label={`Сайт ${partnerData.title || ''}`.trim()}
+                              onClick={handleTrackClick('site')}
+                            >
                             <span>
                               <SvgIcon name="site"/>
                             </span>
@@ -757,7 +812,7 @@ const PartnerDetail = ({partnerData, breadcrumbs = []}) => {
                       <ul>
                         {partnerData.contacts.emails.map((email) => (
                           <li key={email.id}>
-                            <Link href={`mailto:${email.email}`}>
+                            <Link href={`mailto:${email.email}`} onClick={handleTrackClick('email')}>
                             <span>
                               <SvgIcon name="email"/>
                             </span>

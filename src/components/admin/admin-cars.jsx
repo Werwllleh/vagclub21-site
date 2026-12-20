@@ -2,10 +2,12 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import styled from 'styled-components';
 import { Modal, Pagination, Popconfirm } from 'antd';
 import {
   AimOutlined,
+  BellOutlined,
   CarOutlined,
   DeleteOutlined,
   EditOutlined,
@@ -25,6 +27,8 @@ import toast from 'react-hot-toast';
 import AdminService from '@/services/admin.service';
 import UploadService from '@/services/upload.service';
 import CarImageFocalModal from '@/components/car-image-focal-modal';
+import AdminCarTransferRequests from './admin-car-transfer-requests';
+import { normalizeCarNumber } from '@/utils/patterns';
 import { useUser } from '@/hooks/useUser';
 import { isFullAdmin } from '@/config/roles';
 import { PUBLIC_API_URL } from '@/constants';
@@ -410,6 +414,23 @@ const buildCarUrl = (car) => {
 export default function AdminCars() {
   const { user } = useUser();
   const queryClient = useQueryClient();
+  const searchParams = useSearchParams();
+  const urlTab = searchParams.get('tab');
+
+  const [activeTab, setActiveTab] = useState(() => (urlTab === 'requests' ? 'requests' : 'cars'));
+
+  useEffect(() => {
+    if (urlTab === 'requests' || urlTab === 'cars') {
+      setActiveTab(urlTab);
+    }
+  }, [urlTab]);
+
+  const { data: statsData } = useQuery({
+    queryKey: ['admin-stats'],
+    queryFn: () => AdminService.getStats(),
+    staleTime: 60_000,
+  });
+  const pendingTransferCount = statsData?.data?.pendingCarTransferRequests || 0;
 
   const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
@@ -688,6 +709,28 @@ export default function AdminCars() {
         </PageTitleGroup>
       </PageHeader>
 
+      <FilterRow style={{ marginBottom: '2rem' }}>
+        <FilterPill
+          type="button"
+          $active={activeTab === 'cars'}
+          onClick={() => setActiveTab('cars')}
+        >
+          <CarOutlined /> Все автомобили ({total})
+        </FilterPill>
+        <FilterPill
+          type="button"
+          $active={activeTab === 'requests'}
+          onClick={() => setActiveTab('requests')}
+        >
+          <BellOutlined /> Заявки на перенос{pendingTransferCount > 0 ? ` (${pendingTransferCount})` : ''}
+        </FilterPill>
+      </FilterRow>
+
+      {activeTab === 'requests' ? (
+        <AdminCard>
+          <AdminCarTransferRequests />
+        </AdminCard>
+      ) : (
       <AdminCard>
         <Toolbar>
           <SearchWrap>
@@ -865,6 +908,7 @@ export default function AdminCars() {
           </>
         )}
       </AdminCard>
+      )}
 
       {/* Модалка редактирования авто и фото */}
       <Modal
@@ -932,7 +976,7 @@ export default function AdminCars() {
                 <FieldLabel>Госномер</FieldLabel>
                 <TextInput
                   value={carForm.number}
-                  onChange={(e) => setCarForm((f) => ({ ...f, number: e.target.value }))}
+                  onChange={(e) => setCarForm((f) => ({ ...f, number: normalizeCarNumber(e.target.value) }))}
                 />
               </FormField>
             </FormGrid>

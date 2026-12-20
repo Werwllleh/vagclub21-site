@@ -328,6 +328,7 @@ export default function AdminShell({ children }) {
   const partnersAttentionCount =
     (statsData?.data?.cms?.partner?.on_check || 0) +
     (statsData?.data?.pendingAttachRequests || 0);
+  const carsAttentionCount = statsData?.data?.pendingCarTransferRequests || 0;
 
   const visibleSections = ADMIN_SECTIONS.map((sec) => ({
     ...sec,
@@ -344,7 +345,12 @@ export default function AdminShell({ children }) {
         {section.items.map((item) => {
           const Icon = item.icon;
           const active = isActivePath(pathname, item.href, item.exact);
-          const badgeCount = item.href === '/admin/partners' ? partnersAttentionCount : 0;
+          const badgeCount =
+            item.href === '/admin/partners'
+              ? partnersAttentionCount
+              : item.href === '/admin/cars'
+              ? carsAttentionCount
+              : 0;
           return (
             <NavItemLink
               key={item.href}

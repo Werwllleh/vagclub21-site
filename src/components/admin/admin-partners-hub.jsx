@@ -5,11 +5,13 @@ import { useSearchParams } from 'next/navigation';
 import styled from 'styled-components';
 import { Drawer, Modal, Popconfirm, Spin } from 'antd';
 import {
+  BarChartOutlined,
   BellOutlined,
   CarOutlined,
   CheckCircleOutlined,
   DeleteOutlined,
   EditOutlined,
+  EyeOutlined,
   LinkOutlined,
   PlusOutlined,
   ShopOutlined,
@@ -20,6 +22,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import AdminCmsService from '@/services/admin-cms.service';
 import AdminService from '@/services/admin.service';
+import PartnerStatsService, { PARTNER_STATS_PERIODS } from '@/services/partner-stats.service';
+import PartnerStatsModal from '@/components/partners/partner-stats-modal';
 import AdminPartners from './admin-partners';
 import AdminAttachRequests from './admin-attach-requests';
 import MediaPicker, { resolveMediaUrl } from './media-picker';
@@ -87,6 +91,47 @@ const BindList = styled.div`
   max-height: 52dvh;
   overflow-y: auto;
   margin-top: 1.2rem;
+`;
+
+const PartnerActionsRow = styled(ItemActions)`
+  flex-wrap: nowrap;
+  gap: 0.6rem;
+  width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+
+  @media (min-width: 768px) {
+    width: auto;
+    overflow-x: visible;
+    gap: 0.8rem;
+  }
+
+  @media (max-width: 640px) {
+    && > ${ActionButton} {
+      padding: 0 0.85rem;
+      font-size: 1.2rem;
+      gap: 0.4rem;
+      height: 3.4rem;
+      min-width: 0;
+      flex-shrink: 0;
+    }
+
+    && > ${ActionButton}:last-child {
+      margin-left: auto;
+      width: 3.4rem;
+      padding: 0;
+    }
+  }
+
+  @media (max-width: 440px) {
+    && > ${ActionButton}:not(:last-child) .anticon {
+      display: none;
+    }
+  }
 `;
 
 const BindUserRow = styled.div`
@@ -250,6 +295,17 @@ export default function AdminPartnersHub() {
   const [bindModalOpen, setBindModalOpen] = useState(false);
   const [bindingPartner, setBindingPartner] = useState(null);
   const [bindSearch, setBindSearch] = useState('');
+
+  const [statsPeriod, setStatsPeriod] = useState('30');
+  const [statsPartner, setStatsPartner] = useState(null);
+
+  const { data: partnerStatsData } = useQuery({
+    queryKey: ['admin-partners-stats', statsPeriod],
+    queryFn: () => PartnerStatsService.getAdminPartnersStats(statsPeriod),
+    staleTime: 30_000,
+    enabled: tab === 'companies',
+  });
+  const statsBySlug = partnerStatsData?.stats || {};
 
   const { data: usersData, isLoading: usersLoading } = useQuery({
     queryKey: ['admin-users-for-partner-bind'],
@@ -578,11 +634,25 @@ export default function AdminPartnersHub() {
                 ЧС
               </FilterPill>
             </FilterRow>
-            <SearchInput
-              placeholder="Поиск компании..."
-              value={search}
-              onChange={(e) => { setSearch(e.target.value); setPage(1); }}
-            />
+            <div style={{ display: 'flex', gap: '1rem', alignItems: 'center', flexWrap: 'wrap' }}>
+              <SelectInput
+                value={statsPeriod}
+                onChange={(e) => setStatsPeriod(e.target.value)}
+                aria-label="Период статистики партнёров"
+                style={{ width: 'auto', minWidth: '14rem' }}
+              >
+                {PARTNER_STATS_PERIODS.map((p) => (
+                  <option key={p.key} value={p.key}>
+                    Статистика: {p.label}
+                  </option>
+                ))}
+              </SelectInput>
+              <SearchInput
+                placeholder="Поиск компании..."
+                value={search}
+                onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+              />
+            </div>
           </Toolbar>
 
           {partnersLoading ? (
@@ -613,6 +683,16 @@ export default function AdminPartnersHub() {
                             )}
                             {partner.verified && <StatusBadge $tone="info">Проверена</StatusBadge>}
                             {partner.discount && <span>Скидка {partner.discount}%</span>}
+                            {partner.slug && (() => {
+                              const st = statsBySlug[partner.slug];
+                              const views = st?.views ?? 0;
+                              const clicks = st?.totalClicks ?? 0;
+                              return (
+                                <StatusBadge $tone={views > 0 || clicks > 0 ? 'info' : 'neutral'}>
+                                  <EyeOutlined /> {views} · переходы: {clicks}
+                                </StatusBadge>
+                              );
+                            })()}
                             {(() => {
                               const owners = ownersByCompanyId.get(Number(partner.id)) || [];
                               if (!owners.length) {
@@ -628,7 +708,7 @@ export default function AdminPartnersHub() {
                           </ItemSub>
                         </ItemMeta>
                       </ItemMain>
-                      <ItemActions>
+                      <PartnerActionsRow>
                         {partner.on_check && (
                           <ActionButton
                             type="button"
@@ -671,6 +751,15 @@ export default function AdminPartnersHub() {
                             </Popconfirm>
                           );
                         })()}
+                        {partner.slug && (
+                          <ActionButton
+                            type="button"
+                            $size="sm"
+                            onClick={() => setStatsPartner(partner)}
+                          >
+                            <BarChartOutlined /> Статистика
+                          </ActionButton>
+                        )}
                         <ActionButton type="button" $size="sm" onClick={() => openEditPartner(partner)}>
                           <EditOutlined /> Изменить
                         </ActionButton>
@@ -684,7 +773,7 @@ export default function AdminPartnersHub() {
                             <DeleteOutlined />
                           </ActionButton>
                         </Popconfirm>
-                      </ItemActions>
+                      </PartnerActionsRow>
                     </ItemCard>
                   );
                 })}
@@ -1073,6 +1162,14 @@ export default function AdminPartnersHub() {
           </BindList>
         )}
       </Modal>
+
+      <PartnerStatsModal
+        open={Boolean(statsPartner)}
+        onClose={() => setStatsPartner(null)}
+        partner={statsPartner}
+        mode="admin"
+        initialPeriod={statsPeriod}
+      />
     </div>
   );
 }
