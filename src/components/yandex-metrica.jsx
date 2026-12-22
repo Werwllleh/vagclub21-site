@@ -1,27 +1,33 @@
 "use client"
 
-import React, {useEffect} from 'react';
-import {usePathname, useSearchParams} from "next/navigation";
+import React, { useEffect, useRef } from 'react';
+import { usePathname, useSearchParams } from "next/navigation";
 import Script from "next/script";
-import {ymReach} from "@/utils/ym";
-import {YM_METHOD} from "@/constants";
-
+import { ymReach } from "@/utils/ym";
+import { YM_METHOD } from "@/constants";
 
 const base = "https://vagclub21.ru";
 
 const YandexMetrica = () => {
-
   const pathName = usePathname();
   const searchParams = useSearchParams();
+  const prevUrlRef = useRef(null);
 
   useEffect(() => {
+    const params = searchParams.toString();
+    const url = base + pathName + (params ? "?" + params : "");
 
-    if (typeof window !== "undefined" && window.ym) {
-      const params = searchParams.toString();
-      const url = base + pathName + (params ? "?" + params : "");
-      ymReach(YM_METHOD.HIT, url);
+    // Первый хит отправляется автоматически в ym(..., "init", ...) с корректным document.referrer;
+    // при последующих SPA-переходах отправляем hit вручную с предыдущим URL в referer.
+    if (prevUrlRef.current === null) {
+      prevUrlRef.current = url;
+      return;
     }
 
+    if (prevUrlRef.current !== url) {
+      ymReach(YM_METHOD.HIT, url, { referer: prevUrlRef.current });
+      prevUrlRef.current = url;
+    }
   }, [pathName, searchParams]);
 
   return (
@@ -37,13 +43,12 @@ const YandexMetrica = () => {
               k=e.createElement(t),a=e.getElementsByTagName(t)[0],
               k.async=1,k.src=r,a.parentNode.insertBefore(k,a)
             })(window, document, "script", "https://mc.yandex.ru/metrika/tag.js", "ym");
-    
+
             ym(${Number(process.env.NEXT_PUBLIC_YMETRIKA)}, "init", {
-              defer: true,
-              clickmap:true,
-              webvisor: true,
-              trackLinks:true,
-              accurateTrackBounce:true
+              clickmap: true,
+              trackLinks: true,
+              accurateTrackBounce: true,
+              webvisor: true
             });
           `}
       </Script>
@@ -51,7 +56,7 @@ const YandexMetrica = () => {
         <div>
           <img
             src={`https://mc.yandex.ru/watch/${Number(process.env.NEXT_PUBLIC_YMETRIKA)}`}
-            style={{position: "absolute", left: "-9999px"}}
+            style={{ position: "absolute", left: "-9999px" }}
             alt=""
           />
         </div>

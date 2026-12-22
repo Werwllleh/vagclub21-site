@@ -1,24 +1,72 @@
 {
+  "id": "/",
   "name": "VAGClub21 — Автоклуб Чебоксары",
   "short_name": "VAGClub21",
   "description": "Автоклуб VAGClub21 в Чебоксарах: встречи, гараж участников, партнёры и новости.",
-  "start_url": "/",
+  "start_url": "/?source=pwa",
+  "scope": "/",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait-primary",
   "background_color": "#182232",
   "theme_color": "#004c9d",
   "lang": "ru",
+  "dir": "ltr",
+  "categories": ["auto", "social", "lifestyle"],
   "icons": [
     {
       "src": "/icons/icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
     },
     {
       "src": "/icons/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-192-maskable.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icons/icon-512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Клубные встречи",
+      "short_name": "Встречи",
+      "description": "Дата, место и подробности ближайшей встречи VAGClub21",
+      "url": "/meet",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Партнёры клуба",
+      "short_name": "Партнёры",
+      "description": "Скидки и сервисы партнёров VAGClub21",
+      "url": "/partners",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Гараж участников",
+      "short_name": "Гараж",
+      "description": "Автомобили участников автоклуба",
+      "url": "/cars",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Мой профиль",
+      "short_name": "Профиль",
+      "description": "Личный кабинет и настройки уведомлений",
+      "url": "/profile",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     }
   ]
 }

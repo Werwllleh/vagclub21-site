@@ -21,7 +21,7 @@ const EXPO_OUT = [0.16, 1, 0.3, 1];
 const PromptShell = styled(motion.aside)`
   position: fixed;
   right: 1.8rem;
-  bottom: 1.8rem;
+  bottom: calc(1.8rem + env(safe-area-inset-bottom, 0px));
   z-index: 940;
   width: min(38rem, calc(100vw - 2.4rem));
   border-radius: 1.8rem;
@@ -45,7 +45,7 @@ const PromptShell = styled(motion.aside)`
   @media (max-width: 640px) {
     left: 1.2rem;
     right: 1.2rem;
-    bottom: 1.2rem;
+    bottom: calc(1.2rem + env(safe-area-inset-bottom, 0px));
     width: auto;
     padding: 1.4rem 1.5rem;
     border-radius: 1.6rem;
@@ -208,7 +208,11 @@ export default function MeetPushPrompt() {
       try {
         cookieAccepted = localStorage.getItem('cookie_accept') === '1';
       } catch {}
-      if (!cookieAccepted || document.querySelector('[data-car-photo-reminder="true"]')) {
+      if (
+        !cookieAccepted ||
+        document.querySelector('[data-car-photo-reminder="true"]') ||
+        document.querySelector('[data-pwa-install-prompt="true"]')
+      ) {
         pollTimer = setTimeout(tryShow, 1500);
         return;
       }
@@ -261,6 +265,7 @@ export default function MeetPushPrompt() {
     <AnimatePresence>
       {visible && (
         <PromptShell
+          data-meet-push-prompt="true"
           role="dialog"
           aria-label="Уведомления о клубных встречах"
           initial={reduced ? { opacity: 0 } : { opacity: 0, y: 24, scale: 0.98 }}

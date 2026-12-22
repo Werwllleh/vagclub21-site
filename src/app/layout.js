@@ -16,8 +16,27 @@ import {getMeet, getTechnicalWorkStatus, getCurrentYear, REVALIDATE_FAST} from "
 import JsonLd from "@/components/seo/json-ld";
 import {generateOrganizationAndWebSiteJsonLd} from "@/lib/schema-org";
 
+export const viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
+  themeColor: '#004c9d',
+};
+
 export const metadata = {
   metadataBase: new URL('https://vagclub21.ru'),
+  manifest: '/manifest.json',
+  appleWebApp: {
+    capable: true,
+    title: 'VAGClub21',
+    statusBarStyle: 'black-translucent',
+  },
+  formatDetection: {
+    telephone: false,
+  },
+  icons: {
+    apple: [{ url: '/icons/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
+  },
   title: {
     default: PUBLIC_PAGES.HOME.SEO_TITLE,
     template: '%s | VAGClub21'
@@ -68,9 +87,6 @@ export default async function RootLayout({children}) {
   return (
     <html lang="ru" data-scroll-behavior="smooth">
     <head>
-      <link rel="manifest" href="/manifest.json"/>
-      <link rel="apple-touch-icon" href="/icons/icon-192.png"/>
-      <meta name="theme-color" content="#004c9d"/>
       <link rel="preload" href="/fonts/Montserrat-Regular.woff2" as="font" type="font/woff2" crossOrigin="anonymous"/>
       <link rel="preload" href="/fonts/Montserrat-SemiBold.woff2" as="font" type="font/woff2" crossOrigin="anonymous"/>
       <JsonLd data={generateOrganizationAndWebSiteJsonLd()} />

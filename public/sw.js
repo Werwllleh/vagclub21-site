@@ -1,9 +1,61 @@
-self.addEventListener('install', () => {
-  self.skipWaiting();
+const CACHE_NAME = 'vagclub21-offline-v2';
+const OFFLINE_URL = '/offline.html';
+const PRECACHE_URLS = [OFFLINE_URL, '/icons/icon-192.png'];
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches
+      .open(CACHE_NAME)
+      .then((cache) => cache.addAll(PRECACHE_URLS))
+      .catch(() => {})
+      .then(() => self.skipWaiting()),
+  );
 });
 
 self.addEventListener('activate', (event) => {
-  event.waitUntil(self.clients.claim());
+  event.waitUntil(
+    caches
+      .keys()
+      .then((keys) =>
+        Promise.all(
+          keys
+            .filter((key) => key !== CACHE_NAME)
+            .map((key) => caches.delete(key)),
+        ),
+      )
+      .then(() => self.clients.claim()),
+  );
+});
+
+// Лёгкий network-first только для HTML-навигации: не кешируем API и чанки Next.js,
+// чтобы никогда не вызывать ChunkLoadError или устаревшие данные после релиза.
+self.addEventListener('fetch', (event) => {
+  const { request } = event;
+  if (request.method !== 'GET' || request.mode !== 'navigate') return;
+
+  let url;
+  try {
+    url = new URL(request.url);
+  } catch {
+    return;
+  }
+
+  if (url.origin !== self.location.origin) return;
+  if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/_next/')) return;
+
+  event.respondWith(
+    fetch(request).catch(async () => {
+      const cache = await caches.open(CACHE_NAME);
+      const cached = await cache.match(OFFLINE_URL);
+      return (
+        cached ||
+        new Response('Нет подключения к интернету', {
+          status: 503,
+          headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+        })
+      );
+    }),
+  );
 });
 
 self.addEventListener('push', (event) => {

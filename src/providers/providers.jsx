@@ -21,6 +21,7 @@ import Overlay from "@/components/overlay";
 import AppContent from "@/components/app-content";
 import CarPhotoReminder from "@/components/cars/car-photo-reminder";
 import MeetPushPrompt from "@/components/notifications/meet-push-prompt";
+import PwaManager from "@/components/pwa/pwa-manager";
 import AnimateCursor from "@/components/animate-cursor";
 import {tryAutoReloadOnChunkError} from "@/lib/chunk-error";
 
@@ -188,6 +189,7 @@ const Providers = ({children, initialTechnicalWork = null}) => {
               {children}
               <CarPhotoReminder />
               <MeetPushPrompt />
+              <PwaManager />
               {/*<AnimateCursor />*/}
             </AppContent>
           </ConfigProvider>
