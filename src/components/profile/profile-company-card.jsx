@@ -225,6 +225,7 @@ const ProfileCompanyCard = ({ company }) => {
         onCancel={closeModal}
         footer={false}
         width="auto"
+        destroyOnHidden
       >
         <PartnerForm type={TYPE.UPDATE} onClose={closeModal} values={company} />
       </Modal>

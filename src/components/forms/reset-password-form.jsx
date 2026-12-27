@@ -164,7 +164,7 @@ const ResetPasswordInner = () => {
       <FormBody>
         <FormTitle>Новый пароль</FormTitle>
         <FormSubtitle>
-          Придумайте новый надёжный пароль (минимум 6 символов)
+          Придумайте новый надёжный пароль (минимум 8 символов)
         </FormSubtitle>
 
         <StyledForm
@@ -180,11 +180,11 @@ const ResetPasswordInner = () => {
             name="password"
             rules={[
               { required: true, message: "Введите новый пароль" },
-              { min: 6, message: "Пароль должен быть не менее 6 символов" },
+              { min: 8, message: "Пароль должен быть не менее 8 символов" },
             ]}
           >
             <Input.Password
-              placeholder="Минимум 6 символов"
+              placeholder="Минимум 8 символов"
               autoComplete="new-password"
             />
           </Form.Item>

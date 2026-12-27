@@ -7,21 +7,19 @@ export async function getUserData(accessToken) {
       headers: {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${accessToken}`,
-        Cookie: `accessToken=${accessToken}`
+        Cookie: `accessToken=${accessToken}`,
       },
       credentials: 'include',
+      cache: 'no-store',
     });
 
-    // Проверяем статус ответа
-    if (!response.ok) {
-      // throw new Error(`Failed to fetch user data: ${response.status} ${response.statusText}`);
-      return await response.json();
-    }
-
-    return await response.json();
-
+    const data = await response.json().catch(() => ({}));
+    return {
+      ...(data && typeof data === 'object' ? data : {}),
+      _status: response.status,
+    };
   } catch (error) {
     console.error('Error fetching user data:', error.message);
-    throw error; // Передаем ошибку дальше
+    return { user: null, _status: 500 };
   }
 }

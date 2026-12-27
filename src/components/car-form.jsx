@@ -763,7 +763,10 @@ const CarForm = ({carIndex, initialValues, type, step = 1, images = [], onClose,
             placeholder="Например: это мой старый аккаунт в Telegram (@username), потерял доступ / купил этот автомобиль у участника клуба..."
           />
           <div className="car-form__transfer-hint">
-            Минимум 15 символов ({transferComment.trim().length}/15). При подаче заявки текущий владелец получит уведомление в Telegram.
+            Минимум 15 символов ({transferComment.trim().length}/15).{' '}
+            {transferConflict?.ownerHasTelegram
+              ? 'Текущий владелец и администратор получат уведомление в Telegram.'
+              : 'Заявка будет передана на проверку администратору клуба.'}
           </div>
         </div>
       </Modal>

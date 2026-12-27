@@ -1,5 +1,5 @@
 "use client";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import styled from "styled-components";
 import { Button, Modal, Form, Input } from "antd";
 import {
@@ -96,6 +96,8 @@ const StatusRow = styled.div`
 
 const ActionRow = styled.div`
   display: flex;
+  flex-wrap: wrap;
+  gap: 1.2rem;
   justify-content: flex-start;
 
   button {
@@ -134,12 +136,45 @@ const StyledModalForm = styled(Form)`
 const ProfileSecurity = ({ user }) => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isLinkingTg, setIsLinkingTg] = useState(false);
   const [form] = Form.useForm();
   const queryClient = useQueryClient();
 
   const email = user?.data?.email;
   const hasPassword = Boolean(user?.data?.hasPassword);
   const isTelegramLinked = Number(user?.data?.chatId) > 0;
+  const tgUsername = user?.data?.telegramUsername;
+
+  useEffect(() => {
+    if (isTelegramLinked || typeof document === 'undefined') return;
+    if (document.getElementById('telegram-widget-script')) return;
+    const script = document.createElement('script');
+    script.id = 'telegram-widget-script';
+    script.src = 'https://telegram.org/js/telegram-widget.js?22';
+    script.async = true;
+    document.body.appendChild(script);
+  }, [isTelegramLinked]);
+
+  const handleLinkTelegram = () => {
+    const botId = process.env.NEXT_PUBLIC_BOT_ID;
+    if (!window.Telegram?.Login?.auth) {
+      toast.error('Виджет Telegram ещё загружается, попробуйте через секунду');
+      return;
+    }
+    window.Telegram.Login.auth({ bot_id: botId, request_access: 'write' }, async (tgData) => {
+      if (!tgData) return;
+      setIsLinkingTg(true);
+      try {
+        const res = await authService.linkTelegram(tgData);
+        toast.success(res?.data?.message || 'Telegram успешно подключён!');
+        await queryClient.invalidateQueries({ queryKey: ['user'] });
+      } catch (err) {
+        toast.error(err?.response?.data?.error || 'Не удалось привязать Telegram');
+      } finally {
+        setIsLinkingTg(false);
+      }
+    });
+  };
 
   const openModal = () => {
     form.setFieldsValue({
@@ -233,7 +268,7 @@ const ProfileSecurity = ({ user }) => {
             <span className="value">
               {isTelegramLinked ? (
                 <span className="status-active">
-                  <CheckCircleOutlined /> Подключен
+                  <CheckCircleOutlined /> Подключен{tgUsername ? ` (@${tgUsername.replace(/^@+/, '')})` : ''}
                 </span>
               ) : (
                 <span className="status-inactive">Не подключен</span>
@@ -250,6 +285,16 @@ const ProfileSecurity = ({ user }) => {
           >
             {hasPassword ? 'Изменить Email или пароль' : 'Установить Email и пароль'}
           </Button>
+          {!isTelegramLinked && (
+            <Button
+              type="default"
+              className="btn default"
+              loading={isLinkingTg}
+              onClick={handleLinkTelegram}
+            >
+              Подключить Telegram
+            </Button>
+          )}
         </ActionRow>
       </SecurityCard>
 
@@ -290,14 +335,17 @@ const ProfileSecurity = ({ user }) => {
           </Form.Item>
 
           <Form.Item
-            label="Новый пароль"
+            label={hasPassword ? 'Новый пароль (необязательно)' : 'Новый пароль'}
             name="password"
             rules={[
-              { required: true, message: 'Введите новый пароль' },
-              { min: 6, message: 'Пароль должен быть не менее 6 символов' },
+              ...(hasPassword ? [] : [{ required: true, message: 'Введите пароль' }]),
+              { min: 8, message: 'Пароль должен быть не менее 8 символов' },
             ]}
           >
-            <Input.Password placeholder="Минимум 6 символов" autoComplete="new-password" />
+            <Input.Password
+              placeholder={hasPassword ? 'Оставьте пустым, чтобы не менять пароль' : 'Минимум 8 символов'}
+              autoComplete="new-password"
+            />
           </Form.Item>
 
           <Form.Item
@@ -305,12 +353,12 @@ const ProfileSecurity = ({ user }) => {
             name="confirmPassword"
             dependencies={['password']}
             rules={[
-              { required: true, message: 'Повторите пароль' },
               ({ getFieldValue }) => ({
                 validator(_, value) {
-                  if (!value || getFieldValue('password') === value) {
-                    return Promise.resolve();
-                  }
+                  const pwd = getFieldValue('password');
+                  if (!pwd && !value) return Promise.resolve();
+                  if (pwd && !value) return Promise.reject(new Error('Повторите новый пароль'));
+                  if (pwd === value) return Promise.resolve();
                   return Promise.reject(new Error('Пароли не совпадают'));
                 },
               }),

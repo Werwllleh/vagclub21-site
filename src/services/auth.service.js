@@ -51,6 +51,14 @@ class AuthService {
     return await instance.post('/auth/set-credentials', { email, password, currentPassword });
   }
 
+  async linkTelegram(data) {
+    const response = await instance.post('/auth/link-telegram', { data });
+    if (response.status === 200) {
+      AuthTokenService.setSession();
+    }
+    return response;
+  }
+
   async forgotPassword({ email }) {
     return await axiosClassic.post('/auth/forgot-password', { email });
   }
@@ -68,11 +76,11 @@ class AuthService {
   }
 
   async logout() {
-    const response = await axiosClassic.post('/auth/logout')
-
-    AuthTokenService.clearSession();
-
-    return response
+    try {
+      return await axiosClassic.post('/auth/logout');
+    } finally {
+      AuthTokenService.clearSession();
+    }
   }
 }
 

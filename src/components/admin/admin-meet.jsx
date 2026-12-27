@@ -212,7 +212,15 @@ export default function AdminMeet() {
     onSuccess: (res) => {
       setLastResult(res);
       refetchStats();
-      toast.success(res?.testOnly ? 'Тестовое уведомление отправлено' : 'Рассылка завершена');
+      const totalSent =
+        Number(res?.webPush?.sent || 0) +
+        Number(res?.telegram?.sent || 0) +
+        Number(res?.email?.sent || 0);
+      if (res?.testOnly && totalSent === 0) {
+        toast.error('Тестовое уведомление никуда не доставлено — проверьте вашу подписку на выбранные каналы');
+      } else {
+        toast.success(res?.testOnly ? `Тестовое уведомление отправлено (${totalSent})` : 'Рассылка завершена');
+      }
     },
     onError: (err) => {
       toast.error(err?.response?.data?.error || err?.message || 'Ошибка отправки уведомления');

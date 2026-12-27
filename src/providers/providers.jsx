@@ -37,6 +37,7 @@ const LENIS_PREVENT_SELECTOR = [
   '.ant-picker-dropdown',
   '.ant-image-preview-root',
   '.ant-image-preview',
+  '.pswp',
   '.ant-dropdown',
   'textarea',
   '[data-lenis-prevent]',
@@ -68,7 +69,7 @@ const hasActiveBlockingOverlay = () => {
   if (typeof document === 'undefined') return false;
   if (document.documentElement.classList.contains('block')) return true;
   if (document.body.style.overflow === 'hidden') return true;
-  if (document.querySelector('.ant-drawer-open')) return true;
+  if (document.querySelector('.ant-drawer-open, .pswp--open')) return true;
   const modalWraps = document.querySelectorAll(
     '.ant-modal-wrap, .ant-image-preview-wrap, .ant-image-preview',
   );

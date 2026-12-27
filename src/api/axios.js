@@ -4,31 +4,27 @@ import axios from "axios";
 import authService from "@/services/auth.service";
 import authTokenService from "@/services/auth-token.service";
 
-
 const axiosOptions = {
   baseURL: API_URL,
   headers: getContentType(),
-  withCredentials: true
-}
+  withCredentials: true,
+};
 
 const axiosOptionsCms = {
   baseURL: API_CMS_URL,
-  withCredentials: true
-}
+  withCredentials: true,
+};
 
-export const axiosClassic = axios.create(axiosOptions)
+export const axiosClassic = axios.create(axiosOptions);
 
 export const axiosCmsClassic = axios.create({
   baseURL: API_CMS_URL,
-  withCredentials: true
-})
+  withCredentials: true,
+});
 
-export const instance = axios.create(axiosOptions)
+export const instance = axios.create(axiosOptions);
 
-export const instanceCms = axios.create(axiosOptionsCms)
-
-// Токены отправляются автоматически через httpOnly-куки (withCredentials),
-// заголовок Authorization больше не нужен — токен из JS недоступен.
+export const instanceCms = axios.create(axiosOptionsCms);
 
 let isRefreshing = false;
 let failedQueue = [];
@@ -52,7 +48,14 @@ const attachRefreshInterceptor = (client) => {
       if (!originalRequest) throw error;
 
       const statusCode = error?.response?.status || error?.status;
+      const errorCode = error?.response?.data?.code;
       const errorMessage = errorCatch(error);
+
+      // Если токен повреждён или аккаунт заблокирован — сразу сбрасываем клиентский маркер сессии
+      if (statusCode === 403 && (errorCode === 'USER_BANNED' || errorMessage === 'invalid token')) {
+        authTokenService.clearSession();
+        throw error;
+      }
 
       if (
         (statusCode === 401 ||
@@ -86,9 +89,9 @@ const attachRefreshInterceptor = (client) => {
       }
 
       throw error;
-    }
+    },
   );
 };
 
+// Refresh-интерцептор подключается только к бэкенду vagclub21-server (не к Payload CMS)
 attachRefreshInterceptor(instance);
-attachRefreshInterceptor(instanceCms);

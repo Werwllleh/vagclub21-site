@@ -265,28 +265,32 @@ export default function AdminStats() {
       )}
 
       <Cards>
-        <CardLink href="/admin/users">
-          <CardLabel>Пользователи</CardLabel>
-          <CardValue>{val(stats?.users)}</CardValue>
-        </CardLink>
+        {canFullAdmin && (
+          <CardLink href="/admin/users">
+            <CardLabel>Пользователи</CardLabel>
+            <CardValue>{val(stats?.users)}</CardValue>
+          </CardLink>
+        )}
         <Card>
           <CardLabel>Автомобили</CardLabel>
           <CardValue>{val(stats?.cars)}</CardValue>
         </Card>
-        <CardLink href="/admin/partners">
-          <CardLabel>Партнёры</CardLabel>
-          <CardValue>{val(cms?.partner?.total ?? stats?.partners)}</CardValue>
-          {(onCheckCount > 0 || pendingAttachCount > 0) && (
-            <CardMeta>
-              {[
-                onCheckCount > 0 ? `На проверке: ${onCheckCount}` : null,
-                pendingAttachCount > 0 ? `Заявки: ${pendingAttachCount}` : null,
-              ]
-                .filter(Boolean)
-                .join(' · ')}
-            </CardMeta>
-          )}
-        </CardLink>
+        {canFullAdmin && (
+          <CardLink href="/admin/partners">
+            <CardLabel>Партнёры</CardLabel>
+            <CardValue>{val(cms?.partner?.total ?? stats?.partners)}</CardValue>
+            {(onCheckCount > 0 || pendingAttachCount > 0) && (
+              <CardMeta>
+                {[
+                  onCheckCount > 0 ? `На проверке: ${onCheckCount}` : null,
+                  pendingAttachCount > 0 ? `Заявки: ${pendingAttachCount}` : null,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </CardMeta>
+            )}
+          </CardLink>
+        )}
         <CardLink href="/admin/blog">
           <CardLabel>Статьи блога</CardLabel>
           <CardValue>{val(cms?.blog_posts?.total)}</CardValue>

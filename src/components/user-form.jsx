@@ -38,7 +38,7 @@ const UserForm = ({initialValues, type, setStep}) => {
       if (type === 'update') {
         const res = await UserService.updateUser(values);
 
-        if (res.status === 200 || res.status === 409) {
+        if (res.status === 200) {
           await queryClient.invalidateQueries({queryKey: ['user']});
           toast.success(res.data?.message || 'Данные обновлены');
         } else {
@@ -69,12 +69,15 @@ const UserForm = ({initialValues, type, setStep}) => {
           <Form.Item
             label="Имя"
             name="name"
-            rules={[{ required: true, message: 'Обязательное поле!' }]}
+            rules={[
+              { required: true, whitespace: true, message: 'Обязательное поле!' },
+              { min: 2, message: 'Минимум 2 символа' },
+            ]}
           >
-            <Input/>
+            <Input placeholder="Как к вам обращаться" />
           </Form.Item>
           <Form.Item label="Профиль в Instagram" name="instagram">
-            <Input placeholder=""/>
+            <Input placeholder="username (без @ или ссылка)" />
           </Form.Item>
         </div>
         <div className="user-form__form--footer">

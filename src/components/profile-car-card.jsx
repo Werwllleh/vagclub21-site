@@ -3,7 +3,8 @@ import React, { useRef, useState } from 'react';
 import Link from "next/link";
 import styled from "styled-components";
 import CarForm from "@/components/car-form";
-import { Button, Image, Modal } from "antd";
+import { Button, Modal } from "antd";
+import { LightboxGroup, LightboxImage } from "@/components/UI/lightbox";
 import { Swiper, SwiperSlide } from 'swiper/react';
 import { Pagination } from 'swiper/modules';
 import 'swiper/css';
@@ -67,22 +68,12 @@ const MediaBox = styled.div`
     flex-shrink: 0;
   }
 
-  .ant-image.ant-image {
+  img.lightbox-trigger {
     width: 100%;
     height: 100%;
+    object-fit: cover;
     display: block;
-
-    img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-      -webkit-user-drag: none;
-    }
-
-    .ant-image-cover {
-      display: none;
-    }
+    -webkit-user-drag: none;
   }
 `;
 
@@ -289,7 +280,12 @@ const ProfileCarCard = ({ carId, data }) => {
         <MediaBox>
           {data?.year && <YearBadge>{data.year}</YearBadge>}
           {data?.carsImages?.length ? (
-            <Image.PreviewGroup>
+            <LightboxGroup
+              items={data.carsImages.map((image) => ({
+                src: `${PUBLIC_API_URL}/image/${image.source}`,
+                alt: fullName,
+              }))}
+            >
               <Swiper
                 modules={[Pagination]}
                 spaceBetween={0}
@@ -298,26 +294,23 @@ const ProfileCarCard = ({ carId, data }) => {
                 pagination={{ enabled: true, clickable: true }}
                 slidesPerView={1}
               >
-                {data.carsImages.map((image) => (
+                {data.carsImages.map((image, idx) => (
                   <SwiperSlide key={image.id}>
-                    <Image
+                    <LightboxImage
                       src={`${PUBLIC_API_URL}/image/${image.source}`}
+                      index={idx}
                       style={{
                         width: '100%',
                         height: '100%',
                         objectFit: 'cover',
                         objectPosition: getImageObjectPosition(image),
                       }}
-                      preview={{
-                        cover: null,
-                        movable: false,
-                      }}
                       alt={fullName}
                     />
                   </SwiperSlide>
                 ))}
               </Swiper>
-            </Image.PreviewGroup>
+            </LightboxGroup>
           ) : (
             <NoPhotoBox>
               <span>Фото ещё не добавлены</span>

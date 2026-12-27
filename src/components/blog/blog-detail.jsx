@@ -8,12 +8,13 @@ import { useRouter } from 'next/navigation';
 import dayjs from 'dayjs';
 import 'dayjs/locale/ru';
 import { RichText } from '@payloadcms/richtext-lexical/react';
-import { Image } from 'antd';
+import { LightboxGroup, LightboxImage } from '@/components/UI/lightbox';
 import {
   CalendarOutlined,
   CheckCircleOutlined,
   ClockCircleOutlined,
   EditOutlined,
+  ExpandOutlined,
   EyeOutlined,
 } from '@ant-design/icons';
 import toast from 'react-hot-toast';
@@ -169,20 +170,11 @@ const CoverWrap = styled.div`
   background-color: ${customTheme.color.lightBlue};
   cursor: zoom-in;
 
-  .ant-image.ant-image {
-    display: block;
+  img {
     width: 100%;
-
-    img {
-      width: 100%;
-      max-height: 56rem;
-      object-fit: cover;
-      display: block;
-    }
-
-    .ant-image-cover {
-      display: none;
-    }
+    max-height: 56rem;
+    object-fit: cover;
+    display: block;
   }
 `;
 
@@ -290,42 +282,128 @@ const ContentCard = styled.div`
   }
 `;
 
-const GallerySection = styled.div`
-  margin-top: 3rem;
+const GallerySection = styled.section`
+  width: 100%;
+  max-width: 100%;
+  margin: 4rem auto 0;
 
-  h2 {
-    font-family: ${customTheme.font.primary};
-    font-size: 2rem;
-    color: ${customTheme.color.primaryDark};
-    margin: 0 0 1.6rem;
+  @media (min-width: ${customTheme.breakpoint.tablet}) {
+    margin-top: 5.2rem;
   }
 `;
 
-const GalleryGrid = styled.div`
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 1.4rem;
+const GalleryHeader = styled.div`
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1.2rem;
+  margin-bottom: 1.8rem;
+  padding-bottom: 1.2rem;
+  border-bottom: 1px solid rgba(24, 34, 50, 0.08);
 
-  @media (min-width: ${customTheme.breakpoint.mobile}) {
-    grid-template-columns: repeat(2, 1fr);
+  @media (min-width: ${customTheme.breakpoint.tablet}) {
+    margin-bottom: 2.2rem;
   }
 
-  .ant-image.ant-image {
-    display: block;
+  h2 {
+    font-family: ${customTheme.font.primary};
+    font-size: clamp(2rem, 2.6vw, 2.6rem);
+    font-weight: 600;
+    color: ${customTheme.color.primaryDark};
+    margin: 0;
+  }
+`;
+
+const GalleryCount = styled.span`
+  font-size: 1.35rem;
+  font-weight: 500;
+  color: ${customTheme.color.grey};
+  white-space: nowrap;
+`;
+
+const GalleryMasonry = styled.div`
+  column-count: ${({ $count }) => ($count >= 2 ? 2 : 1)};
+  column-gap: 0;
+  font-size: 0;
+  line-height: 0;
+
+  @media (min-width: 640px) {
+    column-count: ${({ $count }) => Math.min($count, 2)};
+  }
+
+  @media (min-width: 1024px) {
+    column-count: ${({ $count }) => Math.min($count, 3)};
+  }
+
+  @media (min-width: 1400px) {
+    column-count: ${({ $count }) => ($count >= 6 ? 4 : Math.min($count, 3))};
+  }
+`;
+
+const ZoomBadge = styled.span`
+  position: absolute;
+  right: 1.2rem;
+  bottom: 1.2rem;
+  z-index: 2;
+  width: 3.6rem;
+  height: 3.6rem;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: rgba(24, 34, 50, 0.72);
+  color: ${customTheme.color.white};
+  font-size: 1.5rem;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(6px) scale(0.92);
+  transition:
+    opacity 0.55s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+`;
+
+const GalleryItem = styled.div`
+  position: relative;
+  display: inline-block;
+  vertical-align: top;
+  width: 100%;
+  break-inside: avoid;
+  page-break-inside: avoid;
+  margin-bottom: 0;
+  border-radius: 0;
+  border: 1px solid ${customTheme.color.white};
+  overflow: hidden;
+  background-color: ${customTheme.color.lightBlue};
+  transform: translateZ(0);
+
+  img {
     width: 100%;
-    border-radius: ${customTheme.radius.r15};
-    overflow: hidden;
-    cursor: zoom-in;
+    height: auto;
+    display: block;
+    object-fit: cover;
+    transition: transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+  }
 
-    img {
-      width: 100%;
-      aspect-ratio: 16 / 10;
-      object-fit: cover;
-      display: block;
+  @media (hover: hover) {
+    &:hover {
+      img {
+        transform: scale(1.035);
+      }
+
+      ${ZoomBadge} {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
     }
+  }
 
-    .ant-image-cover {
-      display: none;
+  @media (prefers-reduced-motion: reduce) {
+    img {
+      transition: none;
     }
   }
 `;
@@ -436,9 +514,12 @@ export default function BlogDetail({ post, isPreview = false, breadcrumbs = [] }
 
           {coverSrc ? (
             <CoverWrap>
-              <Image
+              <LightboxImage
                 src={coverSrc}
                 alt={post.coverImage?.alt || post.title}
+                width={post.coverImage?.width}
+                height={post.coverImage?.height}
+                loading="eager"
                 style={{
                   width: '100%',
                   maxHeight: '56rem',
@@ -446,7 +527,6 @@ export default function BlogDetail({ post, isPreview = false, breadcrumbs = [] }
                   objectPosition: getImageObjectPosition(post.coverImage),
                   display: 'block',
                 }}
-                preview={{ cover: null, movable: false }}
               />
             </CoverWrap>
           ) : null}
@@ -458,27 +538,51 @@ export default function BlogDetail({ post, isPreview = false, breadcrumbs = [] }
               <p>Текст статьи пока пуст.</p>
             )}
           </ContentCard>
-
-          {gallery.length > 0 && (
-            <GallerySection>
-              <h2>Фотографии</h2>
-              <Image.PreviewGroup items={gallery.map((img) => getMediaSrc(img))}>
-                <GalleryGrid>
-                  {gallery.map((img) => (
-                    <Image
-                      key={img.id}
-                      src={getMediaSrc(img)}
-                      alt={img.alt || post.title}
-                      loading="lazy"
-                      style={{ width: '100%', aspectRatio: '16 / 10', objectFit: 'cover', display: 'block' }}
-                      preview={{ cover: null, movable: false }}
-                    />
-                  ))}
-                </GalleryGrid>
-              </Image.PreviewGroup>
-            </GallerySection>
-          )}
         </ArticleWrap>
+
+        {gallery.length > 0 && (
+          <GallerySection data-blog-gallery="masonry">
+            <GalleryHeader>
+              <h2>Фотографии</h2>
+              <GalleryCount>{gallery.length} фото</GalleryCount>
+            </GalleryHeader>
+            <LightboxGroup
+              items={gallery.map((img) => ({
+                src: getMediaSrc(img),
+                width: img.width,
+                height: img.height,
+                alt: img.alt || post.title,
+              }))}
+            >
+              <GalleryMasonry $count={gallery.length}>
+                {gallery.map((img, idx) => {
+                  const hasDims = Number(img.width) > 0 && Number(img.height) > 0;
+                  return (
+                    <GalleryItem key={img.id}>
+                      <LightboxImage
+                        src={getMediaSrc(img)}
+                        alt={img.alt || post.title}
+                        width={img.width}
+                        height={img.height}
+                        index={idx}
+                        loading="lazy"
+                        style={{
+                          width: '100%',
+                          height: 'auto',
+                          display: 'block',
+                          ...(hasDims ? { aspectRatio: `${img.width} / ${img.height}` } : {}),
+                        }}
+                      />
+                      <ZoomBadge aria-hidden="true">
+                        <ExpandOutlined />
+                      </ZoomBadge>
+                    </GalleryItem>
+                  );
+                })}
+              </GalleryMasonry>
+            </LightboxGroup>
+          </GallerySection>
+        )}
       </Container>
     </AnimateSection>
   );

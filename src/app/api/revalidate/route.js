@@ -36,7 +36,8 @@ export async function POST(request) {
       .filter((p) => p.startsWith('/'));
 
     for (const tag of tags) {
-      revalidateTag(tag, 'max');
+      // { expire: 0 } — немедленная инвалидация (без отдачи устаревшей страницы на первом хите)
+      revalidateTag(tag, { expire: 0 });
     }
 
     if (all) {

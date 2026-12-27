@@ -8,7 +8,7 @@ import { EffectFade, Pagination } from 'swiper/modules';
 import 'swiper/css';
 import 'swiper/css/effect-fade';
 import 'swiper/css/pagination';
-import { Image as AntImage } from 'antd';
+import { LightboxGroup, LightboxImage } from '@/components/UI/lightbox';
 import { SendOutlined } from '@ant-design/icons';
 import Loader from '@/components/loader';
 import { RichText } from '@payloadcms/richtext-lexical/react';
@@ -65,7 +65,14 @@ const ProductDetail = ({ slug, initialData = null, breadcrumbs = [] }) => {
                     <div className="product-detail__images">
                       <div className="product-detail__stage">
                         {product?.mark && <ProductLabel type={product.mark} />}
-                        <AntImage.PreviewGroup items={images.map((i) => i.url)}>
+                        <LightboxGroup
+                          items={images.map((i) => ({
+                            src: i.url,
+                            width: i.width,
+                            height: i.height,
+                            alt: i.alt || product.name,
+                          }))}
+                        >
                           <Swiper
                             modules={[EffectFade, Pagination]}
                             effect="fade"
@@ -84,17 +91,19 @@ const ProductDetail = ({ slug, initialData = null, breadcrumbs = [] }) => {
                           >
                             {images.map((image, idx) => (
                               <SwiperSlide key={image.id || image.url}>
-                                <AntImage
+                                <LightboxImage
                                   loading={idx === 0 ? 'eager' : 'lazy'}
                                   src={image.url}
                                   alt={image.alt || product.name}
-                                  preview={{ cover: null, movable: false }}
+                                  width={image.width}
+                                  height={image.height}
+                                  index={idx}
                                   style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                                 />
                               </SwiperSlide>
                             ))}
                           </Swiper>
-                        </AntImage.PreviewGroup>
+                        </LightboxGroup>
 
                         {images.length > 1 && (
                           <>

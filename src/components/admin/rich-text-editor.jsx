@@ -678,7 +678,19 @@ export default function RichTextEditor({
           editor.chain().focus('end').insertContent(blocks).run();
         }
       } else {
-        editor.commands.setContent(nextDoc, { emitUpdate: true });
+        // Сохраняем уже вставленные в документ изображения и карусели, чтобы ИИ не стирал медиа
+        const prevNodes = Array.isArray(editor.getJSON()?.content) ? editor.getJSON().content : [];
+        const preservedMedia = prevNodes.filter(
+          (n) => n?.type === 'inlineImage' || n?.type === 'imageCarousel',
+        );
+        const mergedContent = [
+          ...(Array.isArray(nextDoc?.content) ? nextDoc.content : []),
+          ...preservedMedia,
+        ];
+        editor.commands.setContent(
+          { type: 'doc', content: mergedContent.length ? mergedContent : [{ type: 'paragraph' }] },
+          { emitUpdate: true },
+        );
       }
 
       setAiModalOpen(false);

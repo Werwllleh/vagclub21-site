@@ -40,7 +40,7 @@ const Page = async () => {
   let isCurrent = false;
   if (meet?.date) {
     const tz = meet.date_tz || 'Europe/Moscow';
-    const eventDate = dayjs(meet.date).tz(tz, true);
+    const eventDate = dayjs(meet.date).tz(tz);
     isCurrent = dayjs().isBefore(eventDate);
   }
 

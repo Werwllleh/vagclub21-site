@@ -149,7 +149,7 @@ export default function AdminAttachRequests() {
                   <RequestInfo>
                     <ItemTitle>
                       {req.companySlug ? (
-                        <Link href={`/partners/${req.companySlug}`} target="_blank">
+                        <Link href={`/partner/${req.companySlug}`} target="_blank">
                           {req.companyTitle || `Компания #${req.companyId}`}
                         </Link>
                       ) : (

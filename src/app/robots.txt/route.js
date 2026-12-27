@@ -13,6 +13,7 @@ export function GET() {
         'Disallow: /register',
         'Disallow: /reset-password',
         'Disallow: /admin',
+        'Disallow: /meet/preview',
         'Disallow: /api/',
         'Disallow: /*?*section=*',
         'Disallow: /*?*auth=*',

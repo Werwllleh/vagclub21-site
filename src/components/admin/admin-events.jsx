@@ -375,7 +375,7 @@ const FILTER_TABS = [
   {
     key: 'admin',
     label: 'Действия админов',
-    types: 'admin_user_updated,admin_role_changed,admin_car_updated,admin_car_deleted,admin_car_owner_changed,admin_company_attached,admin_company_detached',
+    types: 'admin_user_updated,admin_role_changed,admin_car_updated,admin_car_deleted,admin_car_owner_changed,admin_car_transfer_approved,admin_car_transfer_rejected,admin_company_attached,admin_company_detached,admin_company_attach_rejected,admin_meet_notified,admin_ai_used',
   },
 ];
 
@@ -529,6 +529,36 @@ const EVENT_META = {
       const target = ev?.targetUser?.name || `#${p?.targetChatId ?? '—'}`;
       return `Отвязка компании «${p?.title || `#${p?.companyId}`}» от ${target}`;
     },
+  },
+  admin_company_attach_rejected: {
+    color: '#dc2626',
+    badge: 'Админ · Отказ привязки',
+    isAdmin: true,
+    text: (p) => `Отклонена заявка на компанию «${p?.title || `#${p?.companyId}`}»`,
+  },
+  admin_car_transfer_approved: {
+    color: '#16a34a',
+    badge: 'Админ · Перенос авто',
+    isAdmin: true,
+    text: (p) => `Одобрен перенос авто ${p?.carTitle || p?.carNumber || `#${p?.carId}`}`,
+  },
+  admin_car_transfer_rejected: {
+    color: '#dc2626',
+    badge: 'Админ · Отказ переноса',
+    isAdmin: true,
+    text: (p) => `Отклонён перенос авто ${p?.carTitle || p?.carNumber || `#${p?.carId}`}`,
+  },
+  admin_meet_notified: {
+    color: '#0284c7',
+    badge: 'Админ · Рассылка',
+    isAdmin: true,
+    text: (p) => `Рассылка о встрече: «${p?.title || 'Уведомление'}»`,
+  },
+  admin_ai_used: {
+    color: '#7c3aed',
+    badge: 'Админ · ИИ',
+    isAdmin: true,
+    text: (p) => `ИИ-генерация (${p?.endpoint || 'text'}): ${p?.status === 'ok' ? 'успешно' : 'ошибка'}`,
   },
   company_attach_requested: {
     color: '#f59e0b',

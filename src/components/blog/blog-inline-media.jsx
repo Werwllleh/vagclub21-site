@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import styled from 'styled-components';
-import { Image } from 'antd';
+import { LightboxGroup, LightboxImage } from '@/components/UI/lightbox';
 import { Swiper, SwiperSlide } from 'swiper/react';
 import { EffectFade, Keyboard, Pagination } from 'swiper/modules';
 import 'swiper/css';
@@ -38,25 +38,16 @@ const ImageFrame = styled.div`
   background-color: #f4f7fb;
   cursor: zoom-in;
 
-  .ant-image.ant-image {
-    display: block;
+  img {
     width: 100%;
-
-    img {
-      width: 100%;
-      max-height: 60rem;
-      object-fit: cover;
-      display: block;
-      transition: transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
-    }
-
-    .ant-image-cover {
-      display: none;
-    }
+    max-height: 60rem;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
   }
 
   @media (hover: hover) {
-    &:hover .ant-image.ant-image img {
+    &:hover img {
       transform: scale(1.025);
     }
   }
@@ -128,30 +119,20 @@ const CarouselBox = styled.div`
         z-index: 3;
       }
 
-      .ant-image.ant-image {
-        display: block;
-        width: 100%;
-        height: 100%;
+      img.lightbox-trigger {
         position: relative;
         z-index: 2;
-
-        img {
-          width: 100%;
-          height: 100%;
-          object-fit: cover;
-          object-position: center;
-          display: block;
-          transform: scale(1.05);
-          transition: transform 0.9s cubic-bezier(0.16, 1, 0.3, 1);
-        }
-
-        .ant-image-cover {
-          display: none;
-        }
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center;
+        display: block;
+        transform: scale(1.05);
+        transition: transform 0.9s cubic-bezier(0.16, 1, 0.3, 1);
       }
 
       &.swiper-slide-active {
-        .ant-image.ant-image img {
+        img.lightbox-trigger {
           transform: scale(1);
         }
       }
@@ -314,7 +295,7 @@ export function BlogInlineImage({ fields }) {
   return (
     <Figure $wide={isWide}>
       <ImageFrame>
-        <Image
+        <LightboxImage
           src={src}
           alt={alt}
           loading="lazy"
@@ -323,10 +304,6 @@ export function BlogInlineImage({ fields }) {
             maxHeight: '60rem',
             objectFit: 'cover',
             display: 'block',
-          }}
-          preview={{
-            cover: null,
-            movable: false,
           }}
         />
       </ImageFrame>
@@ -373,7 +350,7 @@ export function BlogInlineCarousel({ fields }) {
   return (
     <CarouselFigure>
       <CarouselBox>
-        <Image.PreviewGroup items={previewItems}>
+        <LightboxGroup items={items.map((it) => ({ src: it.src, alt: it.alt }))}>
           <Swiper
             modules={[EffectFade, Pagination, Keyboard]}
             effect="fade"
@@ -393,26 +370,23 @@ export function BlogInlineCarousel({ fields }) {
           >
             {items.map((item, idx) => (
               <SwiperSlide key={`${item.src}-${idx}`}>
-                <Image
+                <LightboxImage
                   loading={idx === 0 ? 'eager' : 'lazy'}
                   fetchPriority={idx === 0 ? 'high' : 'auto'}
                   src={item.src}
                   alt={item.alt}
+                  index={idx}
                   style={{
                     height: '100%',
                     width: '100%',
                     objectFit: 'cover',
                     objectPosition: 'center',
                   }}
-                  preview={{
-                    cover: null,
-                    movable: false,
-                  }}
                 />
               </SwiperSlide>
             ))}
           </Swiper>
-        </Image.PreviewGroup>
+        </LightboxGroup>
 
         {items.length > 1 && (
           <>

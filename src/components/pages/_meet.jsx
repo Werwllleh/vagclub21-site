@@ -18,29 +18,35 @@ import AnimateSection from "@/components/blocks/animate-section";
 import dayjs from "dayjs";
 import utc from 'dayjs/plugin/utc';
 import timezone from 'dayjs/plugin/timezone';
+import 'dayjs/locale/ru';
 import H1 from "@/components/UI/h1";
 
 dayjs.extend(utc);
 dayjs.extend(timezone);
 
 
-const Meet = ({meetData, initialIsCurrent = false, breadcrumbs = []}) => {
+const Meet = ({meetData, initialIsCurrent = false, forceCurrent = false, breadcrumbs = []}) => {
 
   // useMeet ждёт формат {data: {meet}} — оборачиваем серверный JSON
   const {meet, isLoading, meetDate, meetTimezone} = useMeet(meetData ? {data: meetData} : undefined);
 
-  const [isCurrent, setIsCurrent] = useState(initialIsCurrent);
+  const [isCurrent, setIsCurrent] = useState(forceCurrent || initialIsCurrent);
   const [isMounted, setIsMounted] = useState(false);
 
   useEffect(() => {
     setIsMounted(true);
 
+    if (forceCurrent) {
+      setIsCurrent(true);
+      return;
+    }
+
     if (meetDate) {
       const now = dayjs();
-      const eventDate = dayjs(meetDate).tz(meetTimezone, true);
+      const eventDate = dayjs(meetDate).tz(meetTimezone || 'Europe/Moscow');
       setIsCurrent(now.isBefore(eventDate));
     }
-  }, [meetDate, meetTimezone]);
+  }, [meetDate, meetTimezone, forceCurrent]);
 
   // isMounted убран из условия: он блокировал SSR-рендер (сервер отдавал только лоадер)
   if (isLoading) {
@@ -81,7 +87,8 @@ const Meet = ({meetData, initialIsCurrent = false, breadcrumbs = []}) => {
                     <h3 className="meet-info__group-title">Дата встречи:</h3>
                     <time dateTime={meet.date}>
                       {dayjs(meet?.date)
-                        .tz(meet?.date_tz, true)
+                        .tz(meet?.date_tz || 'Europe/Moscow')
+                        .locale('ru')
                         .format('DD MMMM YYYY HH:mm')
                       }
                     </time>

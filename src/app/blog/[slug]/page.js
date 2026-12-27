@@ -4,6 +4,7 @@ import { generateArticleJsonLd, generateBreadcrumbsJsonLd } from '@/lib/schema-o
 import JsonLd from '@/components/seo/json-ld';
 import BlogDetail from '@/components/blog/blog-detail';
 import { getBlogPostBySlug, getBlogPostForPreview } from '@/server/cms-data';
+import { getNewTokensByRefresh } from '@/server-actions/utils/get-new-tokens-by-refresh';
 import { cleanMetaText, extractLexicalPlainText, truncateMetaText } from '@/lib/seo-text';
 
 export const dynamic = 'force-dynamic';
@@ -11,8 +12,17 @@ export const dynamic = 'force-dynamic';
 async function loadPost(slug, preview) {
   if (preview) {
     const cookieStore = await cookies();
-    const accessToken = cookieStore.get('accessToken')?.value;
-    const previewDoc = await getBlogPostForPreview(slug, accessToken);
+    let accessToken = cookieStore.get('accessToken')?.value;
+    const refreshToken = cookieStore.get('refreshToken')?.value;
+
+    let previewDoc = accessToken ? await getBlogPostForPreview(slug, accessToken) : null;
+    if (!previewDoc && refreshToken) {
+      const refreshed = await getNewTokensByRefresh(refreshToken).catch(() => null);
+      if (refreshed?.accessToken) {
+        accessToken = refreshed.accessToken;
+        previewDoc = await getBlogPostForPreview(slug, accessToken);
+      }
+    }
     if (previewDoc) {
       return { post: previewDoc, isPreview: true };
     }

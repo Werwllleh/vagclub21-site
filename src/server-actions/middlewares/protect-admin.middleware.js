@@ -10,6 +10,7 @@ import {PROTECTED_PAGES} from "@/config/pages/protected.config";
 // Разделы, доступные только ADMIN и SUPERADMIN (не контент-менеджеру).
 const FULL_ADMIN_ONLY_PREFIXES = [
   `${PROTECTED_PAGES.ADMIN}/users`,
+  `${PROTECTED_PAGES.ADMIN}/cars`,
   `${PROTECTED_PAGES.ADMIN}/partners`,
   `${PROTECTED_PAGES.ADMIN}/settings`,
 ];

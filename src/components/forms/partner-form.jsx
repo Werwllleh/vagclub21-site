@@ -329,7 +329,7 @@ const PartnerForm = ({type, onSuccess, onClose, values}) => {
   const [form] = Form.useForm();
 
   const isUpdate = type === TYPE.UPDATE;
-  const {data: currentUser} = useUser();
+  const { user: currentUser } = useUser();
   const canUseAi = hasAdminAccess(currentUser?.roles);
 
   const uploadInlinePartnerMedia = async (file) => {

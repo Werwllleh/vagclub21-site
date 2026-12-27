@@ -11,7 +11,7 @@ import 'swiper/css/pagination';
 import Link from "next/link";
 import Drive2Icon from "@/components/icons/drive2-icon";
 import {useEffect, useMemo, useRef, useState} from "react";
-import {Image} from "antd";
+import { LightboxGroup, LightboxImage } from "@/components/UI/lightbox";
 import CarsOthers from "@/components/cars/cars-others";
 import SvgIcon from "@/components/svg-icon";
 import styled from "styled-components";
@@ -157,30 +157,20 @@ const Gallery = styled.div`
                 z-index: 3;
             }
 
-            .ant-image.ant-image {
+            img.lightbox-trigger {
                 display: block;
                 width: 100%;
                 height: 100%;
                 position: relative;
                 z-index: 2;
-
-                img {
-                    width: 100%;
-                    height: 100%;
-                    object-fit: cover;
-                    object-position: center;
-                    display: block;
-                    transform: scale(1.05);
-                    transition: transform 0.9s cubic-bezier(0.16, 1, 0.3, 1);
-                }
-
-                .ant-image-cover {
-                    display: none;
-                }
+                object-fit: cover;
+                object-position: center;
+                transform: scale(1.05);
+                transition: transform 0.9s cubic-bezier(0.16, 1, 0.3, 1);
             }
 
             &.swiper-slide-active {
-                .ant-image.ant-image img {
+                img.lightbox-trigger {
                     transform: scale(1);
                 }
             }
@@ -784,7 +774,7 @@ const CarDetail = ({carData, breadcrumbs = []}) => {
               <Gallery>
                 {carImages.length > 0 ? (
                   <>
-                    <Image.PreviewGroup items={previewItems}>
+                    <LightboxGroup items={previewItems}>
                       <Swiper
                         modules={[EffectFade, Pagination]}
                         effect="fade"
@@ -803,26 +793,23 @@ const CarDetail = ({carData, breadcrumbs = []}) => {
                       >
                         {carImages.map((image, index) => (
                           <SwiperSlide key={image.url}>
-                            <Image
+                            <LightboxImage
                               loading={index === 0 ? "eager" : "lazy"}
                               fetchPriority={index === 0 ? "high" : "auto"}
                               src={image.url}
+                              index={index}
                               style={{
                                 height: "100%",
                                 width: "100%",
                                 objectFit: "cover",
                                 objectPosition: getImageObjectPosition(image),
                               }}
-                              preview={{
-                                cover: null,
-                                movable: false,
-                              }}
                               alt={`${fullName} ${carData?.number || ''} #${index + 1}`}
                             />
                           </SwiperSlide>
                         ))}
                       </Swiper>
-                    </Image.PreviewGroup>
+                    </LightboxGroup>
 
                     {carImages.length > 1 && (
                       <>
