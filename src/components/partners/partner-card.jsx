@@ -27,24 +27,22 @@ const PartnerCardLabel = styled.span`
     &::before {
         content: '';
         position: absolute;
-        top: 0;
-        left: -100%;
-        width: 100%;
-        height: 100%;
+        inset: 0;
+        transform: translate3d(-100%, 0, 0);
         background: linear-gradient(
                 90deg,
                 transparent,
-                rgba(255, 255, 255, 0.8),
+                rgba(255, 255, 255, 0.75),
                 transparent
         );
     }
 
-    @keyframes shimmer {
+    @keyframes partnerLabelShimmer {
         0% {
-            left: -100%;
+            transform: translate3d(-100%, 0, 0);
         }
         100% {
-            left: 100%;
+            transform: translate3d(100%, 0, 0);
         }
     }
 `
@@ -58,18 +56,24 @@ const PartnerCardLogo = styled.div`
     background-color: ${customTheme.color.greyLight};
     border-radius: ${customTheme.radius.r15} ${customTheme.radius.r15} 0 0;
     overflow: hidden;
-    
-    &:after {
-        background: #fff;
+
+    &::after {
+        background: linear-gradient(
+                90deg,
+                transparent,
+                rgba(255, 255, 255, 0.55),
+                transparent
+        );
         content: "";
-        height: 150%;
-        left: -120%;
-        opacity: .4;
+        height: 180%;
+        left: 0;
+        opacity: 0;
         position: absolute;
-        top: -50px;
-        transform: rotate(35deg);
-        transition: all 1.5s cubic-bezier(.19, 1, .19, 1);
-        width: 6rem;
+        top: -40%;
+        width: 45%;
+        pointer-events: none;
+        transform: translate3d(-160%, 0, 0) rotate(28deg);
+        transition: transform 0.95s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.55s cubic-bezier(0.16, 1, 0.3, 1);
         z-index: 1;
     }
 
@@ -78,13 +82,15 @@ const PartnerCardLogo = styled.div`
         width: 100%;
         height: 10rem;
         max-width: 20rem;
-        transition: transform ${customTheme.transition.small};
+        transition: transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+        will-change: transform;
     }
 
     svg {
         width: 10rem;
         height: 10rem;
         color: ${customTheme.color.grey};
+        transition: transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
     }
 `
 
@@ -93,6 +99,10 @@ const PartnerCardButton = styled.span`
     margin-inline: auto;
     border-radius: ${customTheme.radius.r7};
     width: 90%;
+    transition:
+        background-color 0.55s cubic-bezier(0.16, 1, 0.3, 1),
+        color 0.55s cubic-bezier(0.16, 1, 0.3, 1),
+        border-color 0.55s cubic-bezier(0.16, 1, 0.3, 1);
 `
 
 const PartnerCardItem = styled(Link)`
@@ -103,37 +113,90 @@ const PartnerCardItem = styled(Link)`
     border: 1px solid ${customTheme.color.primary};
     border-radius: ${customTheme.radius.r15};
     height: 100%;
+    background-color: ${customTheme.color.white};
+    transform: translate3d(0, 0, 0);
+    transition:
+        transform 0.6s cubic-bezier(0.16, 1, 0.3, 1),
+        border-color 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+
+    &::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        box-shadow: 0 14px 32px -6px rgba(10, 35, 75, 0.18), 0 4px 12px -2px rgba(10, 35, 75, 0.08);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+    }
 
     @media (min-width: ${customTheme.breakpoint.tablet}) {
         min-height: 40rem;
     }
 
-    &:hover {
+    @media (hover: hover) and (min-width: ${customTheme.breakpoint.tablet}) {
+        &:hover {
+            transform: translate3d(0, -3px, 0);
 
-        @media (min-width: ${customTheme.breakpoint.tablet}) {
-            box-shadow: 0 .7rem 1rem .5rem rgba(0, 0, 0, 0.23);
+            &::before {
+                opacity: 1;
+            }
 
             ${PartnerCardLogo} {
-                &:after {
-                    left: 120%;
-                    transition: all 2s cubic-bezier(.19, 1, .22, 1);
+                &::after {
+                    opacity: 1;
+                    transform: translate3d(320%, 0, 0) rotate(28deg);
                 }
-                
-                img {
-                    transform: scale(1.025);
+
+                img,
+                svg {
+                    transform: scale(1.035);
                 }
             }
 
             ${PartnerCardButton} {
                 background-color: ${customTheme.color.primary};
                 color: ${customTheme.color.white};
+                border-color: ${customTheme.color.primary};
             }
 
             ${PartnerCardLabel} {
                 &::before {
-                    animation: shimmer 1s ease-in-out;
+                    animation: partnerLabelShimmer 0.9s cubic-bezier(0.16, 1, 0.3, 1);
                 }
             }
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        transition: none;
+
+        &::before {
+            transition: none;
+        }
+
+        &:hover {
+            transform: none;
+        }
+
+        ${PartnerCardLogo} {
+            &::after {
+                display: none;
+            }
+
+            img,
+            svg {
+                transition: none;
+                transform: none;
+            }
+        }
+
+        ${PartnerCardButton} {
+            transition: none;
+        }
+
+        ${PartnerCardLabel}::before {
+            animation: none;
         }
     }
 `
